@@ -1,0 +1,38 @@
+{
+  "background_color": "#0d2f24",
+  "description": "Painel do supervisor: cadastre funcionários e escalas 5x2, controle folgas, ocorrências e relatórios.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Escala de Funcionários — Admin",
+  "orientation": "portrait",
+  "scope": "/admin/",
+  "short_name": "Escala Admin",
+  "start_url": "/admin/",
+  "theme_color": "#0d2f24"
+}

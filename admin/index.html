@@ -9,7 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Escala Teste" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Escala de Funcionários — Admin Teste</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1526,24 +1528,10 @@
 
     /* ---------- PWA: manifesto + instalação ---------- */
     (function(){
-      /* Manifesto fora do caminho crítico: só monta o blob quando o
-         navegador estiver ocioso, para não atrasar a primeira pintura. */
-      function buildManifest(){
-        try{
-          var manifest = {
-            name:'Escala de Funcionários — Admin Teste', short_name:'Escala Teste',
-            start_url:'.', scope:'.', display:'standalone',
-            background_color:'#0d2f24', theme_color:'#0d2f24',
-            description:'Versão de teste do painel do supervisor — escala 5x2 híbrida.'
-          };
-          var link = document.createElement('link');
-          link.rel = 'manifest';
-          link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/json'}));
-          document.head.appendChild(link);
-        }catch(e){}
+      /* Service worker do app (arquivo real, escopo /admin/). */
+      if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+        navigator.serviceWorker.register('./sw.js').catch(function(){});
       }
-      if('requestIdleCallback' in window) requestIdleCallback(buildManifest, {timeout:1500});
-      else setTimeout(buildManifest, 600);
       var deferred = null;
       window.addEventListener('beforeinstallprompt', function(ev){ ev.preventDefault(); deferred = ev; });
       document.getElementById('btnInstall').addEventListener('click', function(){
