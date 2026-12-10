@@ -19,54 +19,53 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" /></noscript>
     <style>
       :root{
-        --bg:#edf1ec; --surface:#ffffff; --surface2:#f3f6f1; --ink:#15251d; --muted:#5c6f63;
-        --line:#d9e1d5; --green:#0d2f24; --green2:#164734; --green3:#1d5c43;
-        --gold:#bd942a; --gold2:#d9b64a; --gold-soft:#f4e9c8;
+        --bg:#f7f8f7; --surface:#ffffff; --surface2:#f4f6f4; --ink:#1c2b22; --muted:#64766a;
+        --line:#e3e8e4; --green:#14532d; --green2:#1b6b47; --green3:#23805a;
+        --gold:#1b6b47; --gold2:#2e8b62; --gold-soft:#e8f2ec;
         --red:#c0392b; --red-soft:#f6cfcb; --red-ink:#7b1f1a;
         --grn:#2e7d32; --grn-soft:#c8e6c9; --grn-ink:#1b4d1f;
         --purple:#68479e; --purple-bg:#efe9f8; --orange:#bc6414; --orange-bg:#fbf0df;
-        --shadow:0 6px 22px rgba(13,47,36,.10); --radius:14px;
+        --shadow:0 1px 3px rgba(0,0,0,.06); --radius:12px;
       }
       @media (prefers-color-scheme: dark){
         :root{
-          --bg:#081410; --surface:#10231b; --surface2:#142a20; --ink:#e9f0e7; --muted:#9db3a4;
-          --line:#24402f; --gold-soft:#3a3115; --red-soft:#5a231f; --red-ink:#f2b8b0;
+          --bg:#0c1712; --surface:#122019; --surface2:#182a20; --ink:#e9f0e7; --muted:#9db3a4;
+          --line:#22392c; --gold-soft:#1d2f26; --red-soft:#5a231f; --red-ink:#f2b8b0;
           --grn-soft:#1d4023; --grn-ink:#a9d6ae; --purple-bg:#2a2140; --orange-bg:#3a2a14;
-          --shadow:0 6px 22px rgba(0,0,0,.45);
+          --shadow:0 1px 3px rgba(0,0,0,.35);
         }
       }
       *{box-sizing:border-box}
       html{-webkit-text-size-adjust:100%;overflow-x:clip}
       body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,sans-serif;font-size:14px;line-height:1.4;overflow-x:clip}
-      h1,h2,h3{font-family:"Playfair Display",serif;margin:0;line-height:1.15}
+      h1,h2,h3{font-family:inherit;margin:0;line-height:1.2;font-weight:700}
       button{font-family:inherit;cursor:pointer}
       input,select,textarea{font-family:inherit;font-size:.86rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:.42rem .55rem;width:100%}
-      input:focus,select:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+      input:focus,select:focus,textarea:focus{outline:2px solid var(--green3);outline-offset:0;border-color:var(--green3)}
       label{font-size:.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:.2rem;letter-spacing:.02em}
       .wrap{max-width:1180px;margin:0 auto;padding:.7rem .8rem 1.4rem}
 
-      .topbar{position:sticky;top:0;z-index:40;background:var(--green);color:#f5efdb;box-shadow:0 2px 14px rgba(0,0,0,.25)}
+      .topbar{position:sticky;top:0;z-index:40;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
       .topbar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem;flex-wrap:wrap}
-      .topbar .role{font-size:.68rem;font-weight:800;letter-spacing:.14em;color:var(--gold2)}
+      .topbar .role{font-size:.68rem;font-weight:800;letter-spacing:.14em;color:var(--green3)}
       .topbar .date{font-size:.92rem;font-weight:700}
       .topbar .sp{flex:1}
-      .tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(217,182,74,.5);color:#f5efdb;border-radius:9px;padding:.3rem .6rem;font-size:.76rem;font-weight:700;min-height:36px;display:inline-flex;align-items:center;gap:.35rem}
-      .testbadge{background:var(--gold);color:#231a02;font-size:.64rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;letter-spacing:.05em;white-space:nowrap}
-      #sbStatus{font-size:.68rem;font-weight:700;letter-spacing:.04em;color:#d8b25a;border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:.28rem .6rem;white-space:nowrap}
+      .tbtn{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:.3rem .6rem;font-size:.76rem;font-weight:700;min-height:36px;display:inline-flex;align-items:center;gap:.35rem}
+      .testbadge{background:var(--surface2);color:var(--muted);border:1px solid var(--line);font-size:.64rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;letter-spacing:.05em;white-space:nowrap}
+      #sbStatus{font-size:.68rem;font-weight:700;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.28rem .6rem;white-space:nowrap}
 
-      .hero{background:linear-gradient(135deg,var(--green) 0%,var(--green2) 60%,var(--green3) 100%);color:#f7f2df;border-radius:var(--radius);padding:.9rem 1rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
-      .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;border:22px solid rgba(217,182,74,.16)}
-      .hero h2{font-size:1.25rem;color:#fff;position:relative;z-index:1}
-      .hero h2 em{font-style:normal;color:var(--gold2)}
-      .hero .sub{font-size:.78rem;color:#cfdcc9;margin-top:.15rem;position:relative;z-index:1}
-      .hero-stats{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;position:relative;z-index:1}
-      .hstat{background:rgba(255,255,255,.07);border:1px solid rgba(217,182,74,.35);border-radius:11px;padding:.45rem .65rem;min-width:86px;flex:1}
-      .hstat b{display:block;font-size:1.25rem;color:#fff;line-height:1}
-      .hstat span{font-size:.66rem;font-weight:700;color:#cfe0c8;letter-spacing:.04em}
-      .hero-actions{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;position:relative;z-index:1}
+      .hero{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:.9rem 1rem}
+      .hero h2{font-size:1.25rem;color:var(--ink)}
+      .hero h2 em{font-style:normal;color:var(--green3)}
+      .hero .sub{font-size:.78rem;color:var(--muted);margin-top:.15rem}
+      .hero-stats{display:flex;gap:1rem;margin-top:.7rem;flex-wrap:wrap}
+      .hstat{background:transparent;border:none;border-radius:0;padding:.2rem 0;min-width:86px;flex:1}
+      .hstat b{display:block;font-size:1.25rem;color:var(--green2);line-height:1}
+      .hstat span{font-size:.66rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
+      .hero-actions{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
       .btn{border:none;border-radius:10px;padding:.5rem .8rem;font-size:.8rem;font-weight:800;min-height:38px;display:inline-flex;align-items:center;gap:.4rem;justify-content:center}
-      .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241b02}
-      .btn-ghost{background:transparent;border:1px solid rgba(217,182,74,.6);color:#f5efdb}
+      .btn-gold{background:var(--green2);color:#fff}
+      .btn-ghost{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
       .btn-green{background:var(--green2);color:#fff}
       .btn-soft{background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
       .btn-danger{background:var(--red);color:#fff}
@@ -78,7 +77,7 @@
       .sec-head h3{font-size:1.02rem}
       .sec-head .hint{font-size:.72rem;color:var(--muted)}
       .sec-head .sp{flex:1}
-      .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:.75rem}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:.75rem}
       .mini{font-size:.68rem;color:var(--muted)}
       .empty{padding:1.1rem;text-align:center;color:var(--muted);font-size:.8rem}
 
@@ -87,23 +86,23 @@
       .navbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:1rem;color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
 
       /* ===== Planilha ===== */
-      .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+      .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
       table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:.72rem}
       table.grid th,table.grid td{padding:0;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
-      table.grid thead th{background:var(--green);color:#e9dfba;font-size:.72rem;font-weight:800;padding:.34rem 0;position:sticky;top:0;z-index:2}
-      table.grid thead tr.wd th{background:var(--green2);color:#b9cdb2;font-size:.6rem;font-weight:700;padding:.2rem 0}
+      table.grid thead th{background:#eef3ef;color:var(--ink);font-size:.72rem;font-weight:800;padding:.34rem 0;position:sticky;top:0;z-index:2}
+      table.grid thead tr.wd th{background:var(--surface2);color:var(--muted);font-size:.6rem;font-weight:700;padding:.2rem 0}
       table.grid thead th.emp,table.grid tbody td.emp,table.grid tfoot td.emp{position:sticky;left:0;background:var(--surface);text-align:left;padding:.3rem .55rem;min-width:150px;max-width:150px;z-index:3;box-shadow:2px 0 4px rgba(0,0,0,.06)}
-      table.grid thead th.emp{background:var(--green);z-index:4}
+      table.grid thead th.emp{background:#eef3ef;z-index:4}
       table.grid thead th.tot,table.grid tbody td.tot{position:sticky;right:0;background:var(--surface2);font-weight:800;min-width:44px;z-index:3;box-shadow:-2px 0 4px rgba(0,0,0,.06)}
-      table.grid thead th.tot{background:var(--green);color:#e9dfba;z-index:4}
+      table.grid thead th.tot{background:#eef3ef;color:var(--ink);z-index:4}
       table.grid tbody td.tot{font-size:.78rem}
       td.emp b{font-size:.74rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       td.emp small{font-size:.62rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       td.emp .rowbtns{margin-top:.2rem;display:flex;gap:.25rem}
       td.emp .rowbtns button{border:1px solid var(--line);background:var(--surface);border-radius:6px;font-size:.6rem;font-weight:700;padding:.1rem .35rem;min-height:22px;color:var(--muted)}
       .cell{width:34px;height:36px;border:none;background:transparent;font-size:.8rem;font-weight:800;color:var(--muted);border-radius:0;display:block;margin:0 auto}
-      .cell:hover{outline:2px solid var(--gold);outline-offset:-2px}
-      .cell.today-col{box-shadow:inset 0 0 0 2px var(--gold)}
+      .cell:hover{outline:2px solid var(--green3);outline-offset:-2px}
+      .cell.today-col{box-shadow:inset 0 0 0 2px var(--green3)}
       .c-T{background:var(--red);color:#fff}
       .c-T.def{background:var(--red-soft);color:var(--red-ink)}
       .c-F{background:var(--grn);color:#fff}
@@ -125,8 +124,8 @@
       /* Funcionários e cargos */
       .cols2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:start}
       .list{display:flex;flex-direction:column;gap:.45rem}
-      .row-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.55rem .65rem;display:flex;gap:.6rem;align-items:center;box-shadow:var(--shadow);width:100%;color:var(--ink);text-align:left}
-      .avatar{width:38px;height:38px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--green2),var(--green3));color:#f3e9c8;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold)}
+      .row-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.55rem .65rem;display:flex;gap:.6rem;align-items:center;width:100%;color:var(--ink);text-align:left}
+      .avatar{width:38px;height:38px;flex:none;border-radius:50%;background:#e8f2ec;color:var(--green2);font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
       .row-item .grow{flex:1;min-width:0}
       .row-item b{font-size:.86rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .row-item small{font-size:.7rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -137,9 +136,9 @@
       .cargo-form input{flex:1}
       .pick-list{display:flex;flex-direction:column;gap:.3rem;margin-top:.35rem}
       .pick-list button{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:.45rem .6rem;font-size:.84rem;font-weight:700;text-align:left;color:var(--ink)}
-      .sel-chip{display:inline-flex;align-items:center;gap:.4rem;background:var(--gold-soft);border:1px solid var(--gold);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.78rem;font-weight:800;margin-top:.35rem}
+      .sel-chip{display:inline-flex;align-items:center;gap:.4rem;background:#e8f2ec;border:1px solid var(--green3);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.78rem;font-weight:800;margin-top:.35rem}
       .sel-chip button{border:none;background:transparent;font-size:1rem;line-height:1;color:var(--muted)}
-      .notice{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
+      .notice{background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--green3);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
 
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
       .overlay.open{display:flex}
@@ -149,7 +148,7 @@
       .fgrid{display:grid;grid-template-columns:1fr;gap:.55rem}
       .sheet-actions{display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap}
       .sheet-actions .btn{flex:1}
-      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--green);color:#f5efdb;border:1px solid var(--gold);border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
       @media (min-width:860px){
@@ -180,9 +179,9 @@
       .sheet-wide{max-width:920px}
       .rep-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
       .rep-chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:.4rem .7rem;font-size:.76rem;font-weight:800;color:var(--ink);min-height:34px}
-      .rep-chip.active{background:var(--green);color:#f5efdb;border-color:var(--green)}
+      .rep-chip.active{background:var(--green2);color:#fff;border-color:var(--green2)}
       .rep-month{display:flex;align-items:center;gap:.45rem;margin:.4rem 0 .6rem}
-      .rep-month h4{flex:1;text-align:center;margin:0;font-size:1rem;font-family:"Playfair Display",serif}
+      .rep-month h4{flex:1;text-align:center;margin:0;font-size:1rem;font-weight:700}
       .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.5rem;margin-bottom:.7rem}
       .kpi{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem}
       .kpi b{display:block;font-size:1.3rem;color:var(--green);line-height:1.1}
@@ -199,7 +198,7 @@
       .num-AT{color:var(--orange);font-weight:800}
       .num-FE{color:var(--purple);font-weight:800}
       .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:70px}
-      .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+      .bar i{display:block;height:100%;background:var(--green3)}
       tr.low td{background:var(--red-soft);color:var(--red-ink)}
       .rep-note{font-size:.72rem;color:var(--muted);margin-top:.55rem}
 
@@ -366,6 +365,7 @@
           </div>
           <div><label for="occTipo">Tipo de ocorrência *</label><select id="occTipo" required></select></div>
           <div><label for="occDetalhes">Detalhes / observação</label><textarea id="occDetalhes" rows="3" placeholder="Ex.: chegou 40 minutos atrasado por causa do trânsito…"></textarea></div>
+          <div><label for="occFoto">Foto (opcional)</label><input id="occFoto" type="file" accept="image/*" /><div id="occFotoPrev" style="margin-top:.4rem"></div><div class="notice" id="occFotoNotice" style="display:none">A foto não foi salva porque a coluna <b>foto</b> ainda não existe no Supabase. Rode a query de criação da coluna <b>foto</b> na tabela <b>ocorrencias</b> e as fotos passarão a ser salvas.</div></div>
         </div>
         <div class="sheet-actions">
           <button class="btn btn-soft" type="button" data-close>Fechar</button>
@@ -557,14 +557,29 @@
     }
     function occToDb(o){
       /* O campo "min" (minutos) não tem coluna no Supabase: ele é
-         descartado na ida e volta (hora/motivo/obs são preservados). */
-      return { id: o.id, funcionario_id: o.empId, tipo: o.tipo, data: o.data,
+         descartado na ida e volta (hora/motivo/obs são preservados).
+         A foto só é enviada quando a coluna "foto" existe no
+         Supabase (ver probeFotoColumn): enviar o campo sem a coluna
+         faria o Supabase rejeitar o lote inteiro de ocorrências. */
+      var row = { id: o.id, funcionario_id: o.empId, tipo: o.tipo, data: o.data,
         hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '' };
+      if(fotoColOk && o.foto) row.foto = o.foto;
+      return row;
     }
     function occFromDb(r){
       return { id: r.id, empId: r.funcionario_id, tipo: r.tipo, data: r.data,
         hora: r.hora || '', min: '', motivo: r.motivo || '', obs: r.observacao || '',
+        foto: r.foto || '',
         created: r.created_at ? Date.parse(r.created_at) : Date.now() };
+    }
+    /* ---------- Coluna "foto" (ocorrências) ----------
+       A coluna pode ainda não existir no Supabase (o usuário cria
+       com o ALTER TABLE depois). A sonda é separada e nunca derruba
+       o load principal: se falhar, as fotos simplesmente não são
+       enviadas (ver occToDb) e o usuário vê um aviso no painel. */
+    var fotoColOk = false;
+    function probeFotoColumn(){
+      return sbGet('ocorrencias', '?select=foto&limit=1').then(function(){ fotoColOk = true; }).catch(function(){ fotoColOk = false; });
     }
     function noteToDb(n){
       return { id: n.id, funcionario_id: n.empId, categoria: n.cat,
@@ -633,12 +648,12 @@
         return loadCargos().then(function(cargos){
           state.cargos = cargos;
           return loadTiposOcc().then(function(tipos){ state.tiposOcc = tipos; });
-        });
+        }).then(function(){ return probeFotoColumn(); });
       }).catch(function(err){
         /* Falha de conexão: mostra os dados de exemplo só na tela,
            sem gravá-los no Supabase. O botão "Restaurar exemplo"
            é que insere o exemplo no banco, quando o usuário pede. */
-        sbLoaded = false; sbOnline = false;
+        sbLoaded = false; sbOnline = false; fotoColOk = false;
         state = seedData();
         state.cargos = loadLocalCargos();
         state.tiposOcc = loadLocalTiposOcc();
@@ -989,6 +1004,51 @@
 
     /* ---------- Ocorrências ---------- */
     var occSelEmp = null;
+    var occFotoData = null;   /* data URL da foto escolhida (opcional) */
+    var occFotoDropped = false; /* true quando uma foto foi descartada por falta da coluna */
+    function renderOccFotoPrev(){
+      var box = document.getElementById('occFotoPrev'); if(!box) return;
+      if(!occFotoData){ box.innerHTML = ''; return; }
+      box.innerHTML = '<img src="'+occFotoData+'" alt="Foto da ocorrência" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)" />'
+        + ' <button type="button" class="btn btn-soft btn-sm" id="occFotoRemove">Remover foto</button>';
+      var rm = document.getElementById('occFotoRemove');
+      if(rm) rm.addEventListener('click', function(){
+        occFotoData = null;
+        var inp = document.getElementById('occFoto'); if(inp) inp.value = '';
+        renderOccFotoPrev();
+      });
+    }
+    /* Reduz a foto no navegador (máx. 800px no lado maior, JPEG ~0.7)
+       para caber como texto na coluna "foto" sem pesar o banco. */
+    function downscalePhoto(file, cb){
+      var reader = new FileReader();
+      reader.onerror = function(){ cb(null); };
+      reader.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ cb(null); };
+        img.onload = function(){
+          try{
+            var max = 800, scale = Math.min(1, max / Math.max(img.width, img.height));
+            var cw = Math.max(1, Math.round(img.width * scale));
+            var ch = Math.max(1, Math.round(img.height * scale));
+            var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+            cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+            cb(cv.toDataURL('image/jpeg', 0.7));
+          }catch(err){ cb(null); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    document.getElementById('occFoto').addEventListener('change', function(){
+      var f = this.files && this.files[0];
+      if(!f){ occFotoData = null; renderOccFotoPrev(); return; }
+      downscalePhoto(f, function(dataUrl){
+        if(!dataUrl){ toast('Não foi possível ler essa foto.'); occFotoData = null; }
+        else occFotoData = dataUrl;
+        renderOccFotoPrev();
+      });
+    });
     function renderOccurrences(){
       var sel = document.getElementById('occTipo');
       if(sel){
@@ -1001,13 +1061,15 @@
         var inUse = (state.occurrences || []).some(function(o){ return (o.tipo||'').toLowerCase() === n.toLowerCase(); });
         return '<span class="chip">'+esc(n)+(inUse ? '' : ' <button type="button" data-del-occtype="'+esc(n)+'" title="Remover tipo">×</button>')+'</span>';
       }).join('');
+      document.getElementById('occFotoNotice').style.display = (occFotoDropped && !fotoColOk) ? 'block' : 'none';
       var list = (state.occurrences || []).slice().sort(function(a,b){
         return (b.data + (b.hora||'')).localeCompare(a.data + (a.hora||''));
       });
       var el = document.getElementById('occList');
       el.innerHTML = list.length ? list.map(function(o){
         var emp = empById(o.empId);
-        return '<div class="row-item"><span class="avatar">'+esc(emp ? initials(emp.nome) : '?')+'</span>'
+        var thumb = o.foto ? '<a href="'+esc(o.foto)+'" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="'+esc(o.foto)+'" alt="Foto da ocorrência" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none" /></a>' : '';
+        return '<div class="row-item"><span class="avatar">'+esc(emp ? initials(emp.nome) : '?')+'</span>' + thumb
           + '<span class="grow"><b>'+esc(emp ? emp.nome : 'Funcionário removido')+' · '+esc(o.tipo)+'</b>'
           + '<small>'+fmtBR(o.data)+(o.hora ? ' · '+esc(o.hora) : '')+((o.obs || o.motivo) ? ' · '+esc(o.obs || o.motivo) : '')+'</small></span>'
           + '<button type="button" class="btn btn-soft btn-sm" data-del-occ="'+o.id+'">Excluir</button></div>';
@@ -1046,14 +1108,20 @@
       var detalhes = document.getElementById('occDetalhes').value.trim();
       if(!data){ toast('Informe a data da ocorrência.'); return; }
       if(!tipo){ toast('Escolha o tipo da ocorrência.'); return; }
+      var fotoDroppedNow = !!(occFotoData && !fotoColOk);
+      if(fotoDroppedNow) occFotoDropped = true;
       state.occurrences.push({ id: uid(), empId: occSelEmp, tipo: tipo, data: data,
         hora: hora || '', min: '', motivo: detalhes || tipo, obs: detalhes,
-        created: Date.now() });
+        foto: occFotoData || '', created: Date.now() });
       occSelEmp = null;
+      occFotoData = null;
       document.getElementById('occData').value = todayISO();
       document.getElementById('occHora').value = '';
       document.getElementById('occDetalhes').value = '';
-      save(); renderOccurrences(); render(); toast('Ocorrência registrada.');
+      var fotoInp = document.getElementById('occFoto'); if(fotoInp) fotoInp.value = '';
+      renderOccFotoPrev();
+      save(); renderOccurrences(); render();
+      toast(fotoDroppedNow ? 'Ocorrência registrada (foto não salva — falta a coluna foto no Supabase).' : 'Ocorrência registrada.');
     });
     document.getElementById('occTypeForm').addEventListener('submit', function(ev){
       ev.preventDefault();
@@ -1318,7 +1386,7 @@
           }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td>'
           + d.occTypes.map(function(tp){ return '<td class="num">'+(d.occTotals[tp]||0)+'</td>'; }).join('')
           + '<td class="num"><b>'+d.occList.length+'</b></td></tr></tfoot></table>'
-          + '<h4 style="margin:.9rem 0 .4rem;font-family:Playfair Display,serif">Lista de ocorrências</h4>'
+          + '<h4 style="margin:.9rem 0 .4rem">Lista de ocorrências</h4>'
           + '<table class="rep">' + repTableHead([{label:'Data'},{label:'Funcionário'},{label:'Tipo'},{label:'Detalhes'}]) + '<tbody>' + d.occList.map(function(o){
             var emp = empById(o.empId);
             return '<tr><td>'+fmtBR(o.data)+(o.hora ? ' ' + esc(o.hora) : '')+'</td><td>'+esc(emp ? emp.nome : 'Funcionário removido')+'</td><td>'+esc(o.tipo)+'</td><td>'+esc(o.obs || o.motivo || '—')+'</td></tr>';
