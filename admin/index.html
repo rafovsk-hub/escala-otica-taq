@@ -327,6 +327,7 @@
           <div class="date" id="topDate">—</div>
         </div>
         <span class="testbadge">VERSÃO DE TESTE</span>
+        <span id="sbStatus" style="font-size:.68rem;font-weight:700;letter-spacing:.04em;color:#d8b25a;border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:.28rem .6rem;white-space:nowrap">Supabase: conectando…</span>
         <div class="sp"></div>
         <button class="tbtn" id="btnInstall" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
@@ -659,17 +660,190 @@
       }catch(err){ return null; }
     }
 
+    /* ---------- Supabase (banco compartilhado) ----------
+       Os dados vivem nas tabelas escalas / funcionarios / marcacoes /
+       ocorrencias / anotacoes do projeto Supabase. A chave abaixo é a
+       chave "publishable" (pública, feita para uso no navegador).
+       Nada mais é salvo em localStorage: o estado em memória é a
+       cópia de trabalho e save() sincroniza tudo com o Supabase. */
+    var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
+    var SB_REST = SUPABASE_URL + '/rest/v1/';
+    var sbLoaded = false;   /* true quando o load inicial leu o Supabase */
+    var sbOnline = false;   /* true quando a última operação deu certo */
+    var sbSyncChain = Promise.resolve();
+    function sbHeaders(){
+      return { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+    }
+    function sbReq(table, opts){
+      opts = opts || {};
+      var headers = sbHeaders();
+      if(opts.prefer) headers['Prefer'] = opts.prefer;
+      return fetch(SB_REST + table + (opts.query || ''), {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      }).then(function(res){
+        if(!res.ok) return res.text().then(function(txt){ throw new Error(table + ' ' + res.status + ' ' + txt); });
+        return res.status === 204 ? null : res.json();
+      });
+    }
+    function sbGet(table, query){ return sbReq(table, { query: query || '?select=*&order=id' }); }
+    function sbUpsert(table, rows){
+      if(!rows || !rows.length) return Promise.resolve(null);
+      return sbReq(table, { method: 'POST', query: '?on_conflict=id', body: rows,
+        prefer: 'return=representation,resolution=merge-duplicates' });
+    }
+    function sbDeleteIds(table, ids){
+      if(!ids || !ids.length) return Promise.resolve(null);
+      var q = '?id=in.(' + ids.map(function(id){ return encodeURIComponent(String(id)); }).join(',') + ')';
+      return sbReq(table, { method: 'DELETE', query: q });
+    }
+    function setSbStatus(ok){
+      var el = document.getElementById('sbStatus');
+      if(!el) return;
+      el.textContent = ok ? 'Supabase: conectado' : 'Supabase: offline — verifique a conexão';
+      el.style.color = ok ? '#3ecf83' : '#f0825f';
+      el.style.borderColor = ok ? 'rgba(62,207,131,.5)' : 'rgba(240,130,95,.5)';
+    }
+
+    /* ---------- Mapeamento front <-> Supabase ---------- */
+    var MARK_DB = { FE:'FOLGA_EXTRA', TX:'TRABALHO_EXTRA', FER:'FERIAS', AT:'ATESTADO', FA:'FALTA' };
+    var MARK_FRONT = { FOLGA_EXTRA:'FE', TRABALHO_EXTRA:'TX', FERIAS:'FER', ATESTADO:'AT', FALTA:'FA' };
+    function scaleToDb(s){
+      return { id: s.id, nome: s.nome,
+        tipo: (s.tipo === 'fixa' || s.tipo === 'rodizio') ? '5x2' : s.tipo,
+        modo: s.tipo === 'rodizio' ? 'rodizio' : 'fixa',
+        dias_trabalho: s.diasTrab || [], dias_folga: s.folgas || [],
+        ciclo_inicio: s.ciclo || null, entrada: s.entrada || null, saida: s.saida || null,
+        intervalo_min: +s.intervalo || 0, folgas_extras_mes: +s.extrasMes || 0,
+        observacao: s.obs || '' };
+    }
+    function scaleFromDb(r){
+      return { id: r.id, nome: r.nome,
+        tipo: r.tipo === '5x2' ? (r.modo || 'fixa') : r.tipo,
+        folgas: r.dias_folga || [], diasTrab: r.dias_trabalho || [],
+        ciclo: r.ciclo_inicio || '', entrada: r.entrada || '', saida: r.saida || '',
+        intervalo: r.intervalo_min == null ? 60 : r.intervalo_min,
+        extrasMes: r.folgas_extras_mes == null ? 0 : r.folgas_extras_mes,
+        obs: r.observacao || '' };
+    }
+    function empToDb(e){
+      return { id: e.id, nome: e.nome, cpf: e.cpf || '', rg: e.rg || '',
+        cargo: e.cargo || '', setor: e.setor || '', telefone: e.tel || '',
+        email: e.email || '', admissao: e.adm || null,
+        situacao: e.situacao || 'ativo', observacao: e.obs || '',
+        escala_id: e.scaleId || null };
+    }
+    function empFromDb(r){
+      return { id: r.id, nome: r.nome, cpf: r.cpf || '', rg: r.rg || '',
+        cargo: r.cargo || '', setor: r.setor || '', tel: r.telefone || '',
+        email: r.email || '', adm: r.admissao || '', situacao: r.situacao || 'ativo',
+        obs: r.observacao || '', scaleId: r.escala_id || '' };
+    }
+    function markToDb(key, code){
+      var parts = key.split('|');
+      return { id: key, funcionario_id: parts[0], data: parts[1],
+        tipo: MARK_DB[code] || 'FOLGA_EXTRA', motivo: '', observacao: '' };
+    }
+    function marksFromDb(rows){
+      var m = {};
+      (rows || []).forEach(function(r){
+        var code = MARK_FRONT[r.tipo]; if(!code) return;
+        m[r.funcionario_id + '|' + r.data] = code;
+      });
+      return m;
+    }
+    function occToDb(o){
+      /* O campo "min" (minutos) não tem coluna no Supabase: ele é
+         descartado na ida e volta (hora/motivo/obs são preservados). */
+      return { id: o.id, funcionario_id: o.empId, tipo: o.tipo, data: o.data,
+        hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '' };
+    }
+    function occFromDb(r){
+      return { id: r.id, empId: r.funcionario_id, tipo: r.tipo, data: r.data,
+        hora: r.hora || '', min: '', motivo: r.motivo || '', obs: r.observacao || '',
+        created: r.created_at ? Date.parse(r.created_at) : Date.now() };
+    }
+    function noteToDb(n){
+      return { id: n.id, funcionario_id: n.empId, categoria: n.cat,
+        texto: n.texto, data: n.data };
+    }
+    function noteFromDb(r){
+      return { id: r.id, empId: r.funcionario_id, data: r.data,
+        cat: r.categoria || 'Geral', texto: r.texto || '' };
+    }
+
     var state;
     function load(){
-      try{
-        var raw = localStorage.getItem(LS_KEY);
-        if(raw){ state = JSON.parse(raw); if(state && state.employees && state.scales) return; }
-        var oldRaw = localStorage.getItem(LS_OLD);
-        if(oldRaw){ var mig = migrateOld(JSON.parse(oldRaw)); if(mig){ state = mig; save(); return; } }
-      }catch(e){}
-      state = seedData(); save();
+      return Promise.all([
+        sbGet('escalas'), sbGet('funcionarios'), sbGet('marcacoes'),
+        sbGet('ocorrencias'), sbGet('anotacoes')
+      ]).then(function(res){
+        state = {
+          scales: (res[0] || []).map(scaleFromDb),
+          employees: (res[1] || []).map(empFromDb),
+          marks: marksFromDb(res[2]),
+          occurrences: (res[3] || []).map(occFromDb),
+          notes: (res[4] || []).map(noteFromDb)
+        };
+        sbLoaded = true; sbOnline = true; setSbStatus(true);
+      }).catch(function(err){
+        /* Falha de conexão: mostra os dados de exemplo só na tela,
+           sem gravá-los no Supabase. O botão "Restaurar exemplo"
+           é que insere o exemplo no banco, quando o usuário pede. */
+        sbLoaded = false; sbOnline = false;
+        state = seedData();
+        setSbStatus(false);
+        setTimeout(function(){ toast('Não foi possível conectar ao Supabase — mostrando dados de exemplo locais.'); }, 0);
+      });
     }
-    function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+    /* save() sincroniza o estado inteiro com o Supabase: insere/atualiza
+       tudo o que existe na tela e apaga no banco o que foi excluído
+       nela (só apaga quando o load inicial funcionou, para nunca
+       apagar dados reais por causa de uma falha de conexão).
+       As chamadas são enfileiradas para não se sobreporem. */
+    function save(){
+      sbSyncChain = sbSyncChain.then(syncState).catch(function(){});
+      return sbSyncChain;
+    }
+    function syncState(){
+      var markRows = Object.keys(state.marks).map(function(k){ return markToDb(k, state.marks[k]); });
+      var cur = {
+        escalas: state.scales.map(function(s){ return s.id; }),
+        funcionarios: state.employees.map(function(e){ return e.id; }),
+        marcacoes: markRows.map(function(m){ return m.id; }),
+        ocorrencias: state.occurrences.map(function(o){ return o.id; }),
+        anotacoes: state.notes.map(function(n){ return n.id; })
+      };
+      return sbUpsert('escalas', state.scales.map(scaleToDb))
+        .then(function(){ return sbUpsert('funcionarios', state.employees.map(empToDb)); })
+        .then(function(){ return sbUpsert('marcacoes', markRows); })
+        .then(function(){ return sbUpsert('ocorrencias', state.occurrences.map(occToDb)); })
+        .then(function(){ return sbUpsert('anotacoes', state.notes.map(noteToDb)); })
+        .then(function(){
+          if(!sbLoaded) return null;
+          return Promise.all([
+            sbGet('escalas', '?select=id'), sbGet('funcionarios', '?select=id'),
+            sbGet('marcacoes', '?select=id'), sbGet('ocorrencias', '?select=id'),
+            sbGet('anotacoes', '?select=id')
+          ]).then(function(existing){
+            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes'];
+            var jobs = [];
+            existing.forEach(function(rows, i){
+              var gone = (rows || []).map(function(r){ return r.id; })
+                .filter(function(id){ return cur[tables[i]].indexOf(id) < 0; });
+              if(gone.length) jobs.push(sbDeleteIds(tables[i], gone));
+            });
+            return Promise.all(jobs);
+          });
+        })
+        .then(function(){ sbOnline = true; setSbStatus(true); })
+        .catch(function(err){
+          sbOnline = false; setSbStatus(false);
+          toast('Não foi possível salvar no Supabase — verifique a conexão.');
+        });
+    }
     function empById(id){ for(var i=0;i<state.employees.length;i++) if(state.employees[i].id===id) return state.employees[i]; return null; }
     function scaleById(id){ if(!id||!state.scales) return null; for(var i=0;i<state.scales.length;i++) if(state.scales[i].id===id) return state.scales[i]; return null; }
     function scaleOf(e){ return e ? scaleById(e.scaleId) : null; }
@@ -1379,8 +1553,7 @@
     })();
 
     /* ---------- Início ---------- */
-    load();
-    renderToday();
+    load().then(function(){ renderToday(); });
     </script>
   </body>
 </html>

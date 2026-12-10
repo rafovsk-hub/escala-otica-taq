@@ -518,85 +518,122 @@
 /* ================= DADOS DE EXEMPLO (versão de teste) ================= */
 var STORE_KEY = "minha-escala-funcionario:v1:quem";
 
-var SCALES = {
-  adm:  { nome:"Administrativa 5×2", tipo:"5×2", modo:"fixa",   diasTrabalho:[1,2,3,4,5], diasLabel:"Segunda a sexta", entrada:"08:00", saida:"17:00", intervalo:"1h de almoço", anchor:null },
-  oper: { nome:"Operacional 5×2 — Rodízio", tipo:"5×2", modo:"rodizio", diasTrabalho:null, diasLabel:"5 dias de trabalho × 2 de folga, em ciclo", entrada:"07:00", saida:"16:00", intervalo:"1h de almoço", anchor:null },
-  aten: { nome:"Atendimento 6×1", tipo:"6×1", modo:"fixa",   diasTrabalho:[1,2,3,4,5,6], diasLabel:"Segunda a sábado", entrada:"09:00", saida:"18:00", intervalo:"1h de almoço", anchor:null },
-  plant:{ nome:"Plantão 12×36", tipo:"12×36", modo:"plantao", diasTrabalho:null, diasLabel:"12h de trabalho × 36h de descanso", entrada:"19:00", saida:"07:00", intervalo:"1h no plantão", anchor:null },
-  com:  { nome:"Comercial 5×2", tipo:"5×2", modo:"fixa",   diasTrabalho:[2,3,4,5,6], diasLabel:"Terça a sábado", entrada:"08:30", saida:"17:30", intervalo:"1h de almoço", anchor:null }
-};
+/* ================= SUPABASE (banco compartilhado, só leitura) =================
+   As escalas, os funcionários, as marcações e as ocorrências vêm do
+   Supabase — o mesmo banco que o painel do supervisor escreve.
+   A chave abaixo é a chave "publishable" (pública, feita para uso no
+   navegador). Este aplicativo NÃO escreve no banco: só o id do
+   funcionário escolhido continua guardado no navegador (localStorage,
+   chave minha-escala-funcionario:v1:quem), para abrir direto na
+   escala dele na próxima vez. */
+var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
+var SB_REST = SUPABASE_URL + '/rest/v1/';
+var sbOnline = false;
+function sbGet(table){
+  return fetch(SB_REST + table + '?select=*&order=id', {
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+  }).then(function(res){
+    if(!res.ok) throw new Error(table + ' ' + res.status);
+    return res.json();
+  });
+}
+var MARK_SLUG = { FOLGA_EXTRA:'folga-extra', TRABALHO_EXTRA:'trabalho-extra', FERIAS:'ferias', ATESTADO:'atestado', FALTA:'falta' };
+var DIAS_NOME = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+function intervaloLabel(min){
+  min = +min || 0;
+  if(min === 60) return '1h de almoço';
+  if(min % 60 === 0) return (min / 60) + 'h de almoço';
+  return min + ' min de intervalo';
+}
+function scaleFromDb(r){
+  /* tipo do banco: '5x2'|'6x1'|'6x2'|'12x36'; modo: 'fixa'|'rodizio'.
+     No modelo deste aplicativo o "modo" decide a regra do ciclo:
+     12x36 usa "plantao", 6x1/6x2 usam o próprio tipo como modo. */
+  var modo = r.tipo === '12x36' ? 'plantao' : (r.tipo === '6x1' || r.tipo === '6x2') ? r.tipo : (r.modo || 'fixa');
+  var diasTrabalho = (r.dias_trabalho && r.dias_trabalho.length) ? r.dias_trabalho.slice() : null;
+  if(!diasTrabalho && modo === 'fixa' && r.dias_folga && r.dias_folga.length){
+    diasTrabalho = [0,1,2,3,4,5,6].filter(function(d){ return r.dias_folga.indexOf(d) < 0; });
+  }
+  var diasLabel;
+  if(diasTrabalho && diasTrabalho.length){
+    diasLabel = diasTrabalho.map(function(d){ return DIAS_NOME[d]; }).join(', ');
+    diasLabel = diasLabel.charAt(0).toUpperCase() + diasLabel.slice(1);
+  } else if(modo === 'rodizio'){ diasLabel = '5 dias de trabalho × 2 de folga, em ciclo'; }
+  else if(modo === 'plantao'){ diasLabel = '12h de trabalho × 36h de descanso'; }
+  else if(modo === '6x1'){ diasLabel = '6 dias de trabalho × 1 de folga, em ciclo'; }
+  else if(modo === '6x2'){ diasLabel = '6 dias de trabalho × 2 de folga, em ciclo'; }
+  else { diasLabel = 'Conforme a escala'; }
+  return { nome: r.nome, tipo: r.tipo, modo: modo, diasTrabalho: diasTrabalho,
+    diasLabel: diasLabel, entrada: r.entrada || '', saida: r.saida || '',
+    intervalo: intervaloLabel(r.intervalo_min), anchor: r.ciclo_inicio || null };
+}
+function marksFromDb(rows, empId){
+  /* Marcações do banco são um dia por linha. Férias e atestados de
+     dias seguidos viram um período de/ate, como este aplicativo
+     já espera; os demais tipos ficam como marca de um dia só. */
+  var list = (rows || []).filter(function(r){ return r.funcionario_id === empId; })
+    .map(function(r){
+      return { tipo: MARK_SLUG[r.tipo] || 'folga-extra', data: r.data,
+        motivo: r.motivo || r.observacao || '' };
+    })
+    .sort(function(a, b){ return a.data < b.data ? -1 : 1; });
+  var out = [];
+  list.forEach(function(m){
+    var prev = out[out.length - 1];
+    if((m.tipo === 'ferias' || m.tipo === 'atestado') && prev && prev.tipo === m.tipo
+       && prev.ate && m.data === toISO(addDays(parseISO(prev.ate), 1))){
+      prev.ate = m.data;
+    } else if(m.tipo === 'ferias' || m.tipo === 'atestado'){
+      out.push({ tipo: m.tipo, de: m.data, ate: m.data, motivo: m.motivo });
+    } else {
+      out.push(m);
+    }
+  });
+  return out;
+}
+function loadFromSupabase(){
+  return Promise.all([
+    sbGet('escalas'), sbGet('funcionarios'), sbGet('marcacoes'), sbGet('ocorrencias')
+  ]).then(function(res){
+    var dbScales = res[0] || [], dbEmps = res[1] || [], dbMarks = res[2] || [], dbOccs = res[3] || [];
+    SCALES = {};
+    dbScales.forEach(function(r){ SCALES[r.id] = scaleFromDb(r); });
+    EMPLOYEES = dbEmps.map(function(r){
+      var sc = SCALES[r.escala_id];
+      return { id: r.id, nome: r.nome, cargo: r.cargo || '', setor: r.setor || '',
+        escala: r.escala_id || '',
+        anchor: (sc && sc.anchor) || r.admissao || '2026-12-07',
+        marks: marksFromDb(dbMarks, r.id),
+        ocorrencias: (dbOccs || []).filter(function(o){ return o.funcionario_id === r.id; })
+          .map(function(o){
+            /* Tipos do supervisor que não existem na lista deste
+               aplicativo (ex.: "saida_antecipada") viram aviso-cedo;
+               "chegada_antecipada" já existe na lista. */
+            var tipo = o.tipo;
+            if(tipo === 'saida_antecipada') tipo = 'aviso-cedo';
+            if(tipo === 'aviso_atraso') tipo = 'aviso-tarde';
+            if(tipo === 'aviso_saida') tipo = 'aviso-cedo';
+            return { tipo: tipo, data: o.data, hora: o.hora || '',
+              motivo: o.motivo || '', obs: o.observacao || '' };
+          }) };
+    }).filter(function(e){ return e.escala && SCALES[e.escala]; });
+    sbOnline = true;
+  }).catch(function(err){
+    /* Sem conexão com o Supabase não mostramos dados de exemplo
+       antigos: a lista fica vazia e o aviso explica o motivo. */
+    sbOnline = false;
+    SCALES = {}; EMPLOYEES = [];
+    renderEmpList('');
+    var list = document.getElementById('empList');
+    if(list) list.innerHTML = '<p class="empty-note">Não foi possível carregar as escalas do Supabase. Verifique a conexão com a internet e tente de novo.</p>';
+    toast('Sem conexão com o Supabase — as escalas não puderam ser carregadas.');
+    throw err;
+  });
+}
 
-/* marks: tipo → ferias | atestado | folga-extra | trabalho-extra ; férias usam de/ate */
-var EMPLOYEES = [
-  { id:"ana", nome:"Ana Paula Ferreira", cargo:"Auxiliar Administrativa", setor:"Administrativo", escala:"adm",
-    marks:[
-      {tipo:"folga-extra", data:"2026-12-18", motivo:"Folga extra concedida pelo supervisor"},
-      {tipo:"ferias", de:"2026-12-21", ate:"2027-01-04", motivo:"Férias anuais — 15 dias"}
-    ],
-    ocorrencias:[
-      {tipo:"aviso-tarde", data:"2026-12-11", hora:"09:30", motivo:"Consulta médica", obs:"Avisou com antecedência ao supervisor."},
-      {tipo:"hora-extra", data:"2026-11-27", hora:"18:20", motivo:"Fechamento do mês", obs:"Ficou 1h20 além do horário."}
-    ]},
-  { id:"bruno", nome:"Bruno Santos Oliveira", cargo:"Operador de Produção", setor:"Produção", escala:"oper", anchor:"2026-11-30",
-    marks:[
-      {tipo:"atestado", de:"2026-12-03", ate:"2026-12-04", motivo:"Atestado médico — lombalgia (2 dias)"},
-      {tipo:"trabalho-extra", data:"2026-12-13", motivo:"Trabalho extra — cobertura de demanda"}
-    ],
-    ocorrencias:[
-      {tipo:"atestado", data:"2026-12-03", hora:"", motivo:"Lombalgia", obs:"Atestado de 2 dias entregue ao supervisor."},
-      {tipo:"atraso", data:"2026-11-24", hora:"07:25", motivo:"Trânsito", obs:"Chegou 25 min depois do horário."}
-    ]},
-  { id:"carla", nome:"Carla Mendes Rocha", cargo:"Atendente", setor:"Atendimento", escala:"aten",
-    marks:[
-      {tipo:"atestado", de:"2026-12-08", ate:"2026-12-08", motivo:"Atestado médico — gripe (1 dia)"},
-      {tipo:"folga-extra", data:"2026-12-24", motivo:"Folga extra — véspera de Natal"}
-    ],
-    ocorrencias:[
-      {tipo:"atestado", data:"2026-12-08", hora:"", motivo:"Gripe", obs:"Atestado de 1 dia."},
-      {tipo:"aviso-cedo", data:"2026-12-16", hora:"16:30", motivo:"Compromisso familiar", obs:"Pediu para sair 1h30 mais cedo."}
-    ]},
-  { id:"diego", nome:"Diego Almeida Costa", cargo:"Técnico de Plantão", setor:"Operações", escala:"plant", anchor:"2026-12-01",
-    marks:[
-      {tipo:"trabalho-extra", data:"2026-12-25", motivo:"Trabalho extra — plantão de Natal"}
-    ],
-    ocorrencias:[
-      {tipo:"hora-extra", data:"2026-12-05", hora:"08:10", motivo:"Passagem de plantão estendida", obs:"Saiu 1h10 depois do previsto."}
-    ]},
-  { id:"fernanda", nome:"Fernanda Lima Souza", cargo:"Vendedora", setor:"Comercial", escala:"com",
-    marks:[
-      {tipo:"ferias", de:"2026-11-16", ate:"2026-11-30", motivo:"Férias anuais — 15 dias (já gozadas)"},
-      {tipo:"folga-extra", data:"2027-01-02", motivo:"Folga extra — compensação"}
-    ],
-    ocorrencias:[
-      {tipo:"aviso-cedo", data:"2026-12-10", hora:"16:00", motivo:"Buscar filho na escola", obs:"Sai 1h30 mais cedo, com aviso prévio."},
-      {tipo:"chegada-cedo", data:"2026-12-02", hora:"07:50", motivo:"Abriu a loja", obs:"Chegou 40 min antes para abertura."}
-    ]},
-  { id:"gabriel", nome:"Gabriel Pereira Nunes", cargo:"Operador de Produção", setor:"Produção", escala:"oper", anchor:"2026-12-03",
-    marks:[
-      {tipo:"folga-extra", data:"2026-12-09", motivo:"Folga extra — banco de horas"},
-      {tipo:"atestado", de:"2026-11-10", ate:"2026-11-11", motivo:"Atestado médico — virose (2 dias)"}
-    ],
-    ocorrencias:[
-      {tipo:"atestado", data:"2026-11-10", hora:"", motivo:"Virose", obs:"Atestado de 2 dias."},
-      {tipo:"falta", data:"2026-11-19", hora:"", motivo:"Problema de transporte", obs:"Falta registrada pelo supervisor."}
-    ]},
-  { id:"juliana", nome:"Juliana Castro Ribeiro", cargo:"Analista de RH", setor:"Administrativo", escala:"adm",
-    marks:[
-      {tipo:"atestado", de:"2026-11-23", ate:"2026-11-24", motivo:"Atestado médico — enxaqueca (2 dias)"},
-      {tipo:"trabalho-extra", data:"2026-12-12", motivo:"Trabalho extra — processo seletivo"}
-    ],
-    ocorrencias:[
-      {tipo:"atraso", data:"2026-12-04", hora:"08:35", motivo:"Trânsito intenso", obs:"Chegou 35 min depois do horário."},
-      {tipo:"atestado", data:"2026-11-23", hora:"", motivo:"Enxaqueca", obs:"Atestado de 2 dias."}
-    ]},
-  { id:"marcos", nome:"Marcos Vinícius Prado", cargo:"Técnico de Plantão", setor:"Operações", escala:"plant", anchor:"2026-12-02",
-    marks:[
-      {tipo:"ferias", de:"2026-12-14", ate:"2026-12-28", motivo:"Férias anuais — 15 dias"}
-    ],
-    ocorrencias:[
-      {tipo:"aviso-tarde", data:"2026-12-12", hora:"20:00", motivo:"Consulta odontológica", obs:"Chega 1h depois no plantão, com cobertura combinada."}
-    ]}
-];
+var SCALES = {};
+var EMPLOYEES = [];
 
 var HOLIDAYS = { "2026-12-25":"Natal", "2027-01-01":"Confraternização Universal" };
 
@@ -607,7 +644,8 @@ var STATUS = {
   "atestado":       { label:"Atestado",        curto:"Atestado", color:"var(--atestado)",    icon:"✚" },
   "folga-extra":    { label:"Folga extra",     curto:"Folga ex.",color:"var(--extra-off)",   icon:"◆" },
   "trabalho-extra": { label:"Trabalho extra",  curto:"Trab. ex.",color:"var(--extra-work)",  icon:"◆" },
-  "feriado":        { label:"Feriado",         curto:"Feriado",  color:"var(--feriado)",     icon:"★" }
+  "feriado":        { label:"Feriado",         curto:"Feriado",  color:"var(--feriado)",     icon:"★" },
+  "falta":          { label:"Falta",           curto:"Falta",    color:"var(--atestado)",   icon:"✕" }
 };
 
 var OCC_TYPES = {
@@ -643,6 +681,11 @@ function baseStatus(emp, d){
     var cyc = diffDays(d, parseISO(emp.anchor)) % 7; if(cyc<0) cyc+=7;
     return cyc < 5 ? "trabalho" : "folga";
   }
+  if(sc.modo==="6x1" || sc.modo==="6x2"){
+    var cycN = sc.modo==="6x1" ? 7 : 8;
+    var cyc2 = diffDays(d, parseISO(emp.anchor)) % cycN; if(cyc2<0) cyc2+=cycN;
+    return cyc2 < 6 ? "trabalho" : "folga";
+  }
   /* 12x36 */
   var dd = diffDays(d, parseISO(emp.anchor)) % 2; if(dd<0) dd+=2;
   return dd===0 ? "trabalho" : "folga";
@@ -673,6 +716,7 @@ function dayDetailText(emp, d, info){
     case "atestado": return "Atestado médico registrado pelo supervisor. "+esc(info.mark.motivo||"");
     case "folga-extra": return "Folga extra concedida pelo supervisor. "+esc(info.mark.motivo||"");
     case "trabalho-extra": return "Trabalho extra lançado pelo supervisor — dia de trabalho fora da escala normal. Horário: "+horas+". "+esc(info.mark.motivo||"");
+    case "falta": return "Falta registrada pelo supervisor neste dia. "+esc(info.mark.motivo||"");
     case "feriado": return esc(info.mark.motivo||"Feriado")+" — sem expediente nesta escala.";
   }
   return "";
@@ -1100,11 +1144,16 @@ $("mateSearch").addEventListener("input", function(){ renderTeam(this.value); })
 $("mateBackdrop").addEventListener("click", closeMate);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeMate(); });
 function refresh(){
-  if(state.emp){
-    renderDash();
-    if(state.tab==="team") renderTeam($("mateSearch").value);
+  loadFromSupabase().then(function(){
+    renderEmpList($("searchInput").value || "");
+    if(state.emp){
+      var again = null;
+      EMPLOYEES.forEach(function(e){ if(e.id === state.emp.id) again = e; });
+      if(again){ state.emp = again; renderDash(); if(state.tab==="team") renderTeam($("mateSearch").value); }
+      else { changeEmployee(); }
+    }
     toast("Sua escala foi atualizada.");
-  }
+  }).catch(function(){ /* o aviso de erro já foi mostrado em loadFromSupabase */ });
 }
 $("btnRefreshTop").addEventListener("click", refresh);
 $("calPrev").addEventListener("click", function(){
@@ -1130,13 +1179,13 @@ if("serviceWorker" in navigator && (location.protocol==="https:" || location.hos
 }
 
 /* ================= INÍCIO ================= */
-renderEmpList("");
 paintInstallCards();
-(function restore(){
+loadFromSupabase().then(function(){
+  renderEmpList("");
   var saved=null;
   try{ saved=localStorage.getItem(STORE_KEY); }catch(e){}
   if(saved) chooseEmployee(saved, false);
-})();
+}).catch(function(){ /* lista vazia + aviso já mostrados em loadFromSupabase */ });
 </script>
 </body>
 </html>
