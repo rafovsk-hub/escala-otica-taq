@@ -19,9 +19,9 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" /></noscript>
     <style>
       :root{
-        --bg:#0d2f24; --surface:#123528; --surface2:#16402f; --ink:#f4efe4; --muted:#b9c9bd;
-        --line:#2c5a44; --green:#14532d; --green2:#1b6b47; --green3:#4caf7d;
-        --gold:#d4af37; --gold2:#e0c25e; --gold-soft:#1d3a2c;
+        --bg:#0d2f24; --surface:#ffffff; --surface2:#eef3ef; --ink:#1c2b22; --muted:#64766a;
+        --line:#d5ddd7; --green:#14532d; --green2:#1b6b47; --green3:#23805a;
+        --gold:#b8912a; --gold2:#d4af37; --gold-soft:#e8f2ec;
         --red:#c0392b; --red-soft:#f6cfcb; --red-ink:#7b1f1a;
         --grn:#2e7d32; --grn-soft:#c8e6c9; --grn-ink:#1b4d1f;
         --purple:#68479e; --purple-bg:#efe9f8; --orange:#bc6414; --orange-bg:#fbf0df;
@@ -29,10 +29,10 @@
       }
       @media (prefers-color-scheme: dark){
         :root{
-          --bg:#0c1712; --surface:#122019; --surface2:#182a20; --ink:#e9f0e7; --muted:#9db3a4;
-          --line:#22392c; --gold-soft:#1d2f26; --red-soft:#5a231f; --red-ink:#f2b8b0;
-          --grn-soft:#1d4023; --grn-ink:#a9d6ae; --purple-bg:#2a2140; --orange-bg:#3a2a14;
-          --shadow:0 1px 3px rgba(0,0,0,.35);
+          --bg:#0d2f24; --surface:#ffffff; --surface2:#eef3ef; --ink:#1c2b22; --muted:#64766a;
+          --line:#d5ddd7; --gold-soft:#e8f2ec; --red-soft:#f6cfcb; --red-ink:#7b1f1a;
+          --grn-soft:#c8e6c9; --grn-ink:#1b4d1f; --purple-bg:#efe9f8; --orange-bg:#fbf0df;
+          --shadow:none;
         }
       }
       *{box-sizing:border-box}
@@ -125,7 +125,7 @@
       .cols2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:start}
       .list{display:flex;flex-direction:column;gap:.45rem}
       .row-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.55rem .65rem;display:flex;gap:.6rem;align-items:center;width:100%;color:var(--ink);text-align:left}
-      .avatar{width:38px;height:38px;flex:none;border-radius:50%;background:var(--gold-soft);color:var(--gold);font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+      .avatar{width:38px;height:38px;flex:none;border-radius:50%;background:#e8f2ec;color:var(--green2);font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
       .row-item .grow{flex:1;min-width:0}
       .row-item b{font-size:.86rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .row-item small{font-size:.7rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -136,7 +136,7 @@
       .cargo-form input{flex:1}
       .pick-list{display:flex;flex-direction:column;gap:.3rem;margin-top:.35rem}
       .pick-list button{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:.45rem .6rem;font-size:.84rem;font-weight:700;text-align:left;color:var(--ink)}
-      .sel-chip{display:inline-flex;align-items:center;gap:.4rem;background:var(--gold-soft);border:1px solid var(--green3);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.78rem;font-weight:800;margin-top:.35rem}
+      .sel-chip{display:inline-flex;align-items:center;gap:.4rem;background:#e8f2ec;border:1px solid var(--green3);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.78rem;font-weight:800;margin-top:.35rem}
       .sel-chip button{border:none;background:transparent;font-size:1rem;line-height:1;color:var(--muted)}
       .notice{background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--green3);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
 
