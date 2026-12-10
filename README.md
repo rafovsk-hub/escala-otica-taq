@@ -6,23 +6,50 @@ Aplicativo de escala de funcionários 5x2 híbrida (folga fixa e rodízio), com 
 
 - `admin/index.html` — PWA do supervisor (Escala de Funcionários — Admin, versão de teste)
 - `funcionario/index.html` — PWA do funcionário (Minha Escala — Funcionário, versão de teste)
+- `backend/d1-schema.sql` — tabelas do banco Cloudflare D1
+- `backend/d1-seed-exemplo.sql` — dados de exemplo (opcional, só para teste)
+- `functions/api/[[route]].js` — API Cloudflare Pages Functions + D1 (`/api/*`)
 
-## Estado atual — versão de teste
+## Estado atual
 
-Esta é a versão de teste. Os dados ficam salvos no navegador de cada aparelho (localStorage), com 8 funcionários e 5 escalas de exemplo. O admin e o funcionário **ainda não compartilham os dados entre aparelhos**.
+Banco compartilhado escolhido: **Cloudflare D1** (não Supabase — os 2 projetos free do Supabase do Rafael já estão ocupados por assovio-clube e Milhomil).
 
-## Próximo passo — banco compartilhado
+O front-end de teste **ainda lê/escreve no navegador de cada aparelho (localStorage)**. A API D1 já está pronta no repositório; o próximo passo de código é ligar o front-end nela. Até lá, admin e funcionário ainda não compartilham dados entre aparelhos.
 
-Para o admin e o funcionário se comunicarem em aparelhos diferentes, falta ligar os dois PWAs a um banco compartilhado (Supabase):
+## Passo a passo — Cloudflare D1 (faça no painel da Cloudflare)
 
-1. Criar um projeto no Supabase
-2. Rodar o SQL com as tabelas de funcionários, escalas, folgas, ocorrências e anotações
-3. Configurar na Cloudflare Pages as variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY`
+### 1. Criar o banco D1
+- Cloudflare Dashboard > Workers & Pages > D1 > Create
+- Nome do banco: `escala-otica-taq`
+- Guarde o Database ID.
 
-## Publicação na Cloudflare Pages
+### 2. Criar as tabelas
+- No banco `escala-otica-taq` > Console, cole o conteúdo de `backend/d1-schema.sql` e execute.
+- Opcional, só para teste: execute depois `backend/d1-seed-exemplo.sql` (8 funcionários e 5 escalas fictícias).
+- Ou via terminal, com o Wrangler logado:
+  - `npx wrangler d1 execute escala-otica-taq --file backend/d1-schema.sql --remote`
+  - `npx wrangler d1 execute escala-otica-taq --file backend/d1-seed-exemplo.sql --remote`
 
-- Conectar este repositório na Cloudflare Pages
-- Framework: None
+### 3. Conectar o repositório na Cloudflare Pages
+- Workers & Pages > Create > Pages > Connect to Git > `rafovsk-hub/escala-otica-taq`
+- Framework preset: None
 - Build command: (vazio)
-- Output: raiz do repositório
+- Build output directory: `/` (raiz)
 - O admin fica em `/admin/` e o funcionário em `/funcionario/`
+
+### 4. Ligar o D1 ao projeto Pages (binding)
+- No projeto Pages > Settings > Functions > D1 database bindings > Add binding
+- Variable name: `DB`
+- D1 database: `escala-otica-taq`
+- Faça um novo deploy depois de adicionar o binding.
+
+### 5. Testar a API
+Depois do deploy, abra no navegador:
+- `https://SEU-SITE.pages.dev/api/escalas`
+- `https://SEU-SITE.pages.dev/api/funcionarios`
+
+Com o seed de exemplo, os dois devem devolver JSON com as 5 escalas e os 8 funcionários.
+
+## Próximo passo de código (ainda não feito)
+
+Ligar `admin/index.html` e `funcionario/index.html` na API `/api/*`, trocando o localStorage pelo D1, mantendo o localStorage só como cache offline. E, antes de usar com dados reais, proteger a escrita do admin (Cloudflare Access ou login próprio) — hoje a API de teste não tem autenticação.
