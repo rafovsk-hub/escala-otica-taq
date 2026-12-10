@@ -26,25 +26,29 @@ O front-end de teste **ainda lê/escreve no navegador de cada aparelho (localSto
 - Guarde o Database ID.
 
 ### 2. Criar as tabelas
-- No banco `escala-otica-taq` > Console, cole o conteúdo de `backend/d1-schema.sql` e execute.
-- Opcional, só para teste: execute depois `backend/d1-seed-exemplo.sql` (8 funcionários e 5 escalas fictícias).
+- No banco `escala-otica-taq` > Console, cole o conteúdo de `backend/d1-schema-limpo.sql` e execute. Use a versão limpa, sem comentários: a versão com comentários dá o erro “No SQL statements detected” no Console do D1.
+- Opcional, só para teste: execute depois `backend/d1-seed-exemplo-limpo.sql` (8 funcionários e 5 escalas fictícias).
 - Ou via terminal, com o Wrangler logado:
   - `npx wrangler d1 execute escala-otica-taq --file backend/d1-schema.sql --remote`
   - `npx wrangler d1 execute escala-otica-taq --file backend/d1-seed-exemplo.sql --remote`
 
-### 3. Conectar o repositório na Cloudflare Pages
-- Workers & Pages > Create > Pages > Connect to Git > `rafovsk-hub/escala-otica-taq`
-- Framework preset: None
-- Build command: (vazio)
-- Build output directory: `/` (raiz)
-- O admin fica em `/admin/` e o funcionário em `/funcionario/`
+### 3. Conectar o repositório no Worker (deploy automático, estilo Lovable)
+- No projeto `escala-otica-taq` > **Settings > Builds > Connect**
+- Conta Git: `rafovsk-hub` — repositório: `rafovsk-hub/escala-otica-taq`
+- Production branch: `main`
+- Build command: (vazio — não precisa de build)
+- Deploy command: `npx wrangler deploy` (é o padrão)
+- Root directory: (vazio — raiz do repositório)
+- Salve. A partir daí, cada push na `main` dispara um build/deploy sozinho.
+- Se em Settings > Builds ainda aparecer o botão **Connect**, o repositório NÃO está ligado — esse é o motivo de os pushes não deployarem. Os deploys anteriores foram manuais (Wrangler / upload no painel), nunca pelo Git.
+- Para conferir: Deployments > View build history, no rodapé da aba Deployments. Um build do Git aparece lá com o commit; um deploy manual aparece como "Manually deployed" / "Wrangler".
 
-### 4. Ligar o D1 ao projeto Pages (binding)
-- No projeto Pages > Settings > Bindings > Add > D1 database bindings
+### 4. Ligar o D1 ao Worker (binding)
+- No projeto Worker > **Settings > Bindings > Add > D1 database bindings**
 - Variable name: `DB`
 - D1 database: `escala-otica-taq`
 - Faça um novo deploy depois de adicionar o binding.
-- Se não aparecer a aba Bindings, é porque o projeto Pages ainda não foi criado: volte ao passo 3 e conecte o repositório primeiro.
+- Atenção: o binding só desbloqueia depois que o Worker tem um script deployado (`src/index.js`). Um projeto só com arquivos estáticos mostra "Bindings cannot be added to a Worker that only has static assets".
 
 ### 5. Testar a API
 Depois do deploy, abra no navegador:
