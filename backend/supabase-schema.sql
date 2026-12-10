@@ -93,3 +93,11 @@ create policy "teste_liberado" on public.funcionarios for all using (true) with 
 create policy "teste_liberado" on public.marcacoes for all using (true) with check (true);
 create policy "teste_liberado" on public.ocorrencias for all using (true) with check (true);
 create policy "teste_liberado" on public.anotacoes for all using (true) with check (true);
+
+-- Sem o GRANT abaixo o PostgREST devolve 401 / permission denied,
+-- mesmo com a política liberada: a role anon precisa do privilégio na tabela.
+grant select, insert, update, delete on public.escalas to anon, authenticated;
+grant select, insert, update, delete on public.funcionarios to anon, authenticated;
+grant select, insert, update, delete on public.marcacoes to anon, authenticated;
+grant select, insert, update, delete on public.ocorrencias to anon, authenticated;
+grant select, insert, update, delete on public.anotacoes to anon, authenticated;
