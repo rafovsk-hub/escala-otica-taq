@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Escala de Funcionários — Ótica Taq</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0a241a;color:#f4efe4;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .wrap{max-width:560px;width:100%;text-align:center}
+  .brand{font-size:13px;letter-spacing:.35em;color:#d4af37;text-transform:uppercase}
+  h1{font-size:32px;line-height:1.15;margin:14px 0 8px}
+  h1 span{color:#d4af37}
+  p{color:#b9c9bd;font-size:15px;line-height:1.6}
+  .cards{display:grid;gap:14px;margin-top:28px}
+  a.card{display:block;text-decoration:none;background:#123528;border:1px solid #2c5a44;border-radius:18px;padding:22px;text-align:left;color:#f4efe4}
+  a.card:hover{border-color:#d4af37}
+  a.card b{display:block;font-size:19px;margin-bottom:4px}
+  a.card span{color:#b9c9bd;font-size:14px;line-height:1.5}
+  a.card .go{float:right;color:#d4af37;font-size:22px}
+  footer{margin-top:28px;color:#7d9384;font-size:12px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">Ótica Taq</div>
+    <h1>Escala de <span>Funcionários</span></h1>
+    <p>Escolha como você vai entrar. O supervisor gerencia escalas e funcionários; o funcionário só visualiza a própria escala.</p>
+    <div class="cards">
+      <a class="card" href="/admin/">
+        <span class="go">→</span>
+        <b>Supervisor — Admin</b>
+        <span>Cadastrar funcionários e escalas, marcar folgas, ocorrências e relatórios.</span>
+      </a>
+      <a class="card" href="/funcionario/">
+        <span class="go">→</span>
+        <b>Funcionário — Minha Escala</b>
+        <span>Ver a sua escala, folgas e próximos dias de trabalho.</span>
+      </a>
+    </div>
+    <footer>Os dados ficam salvos no Supabase e aparecem nos dois aplicativos.</footer>
+  </div>
+</body>
+</html>
