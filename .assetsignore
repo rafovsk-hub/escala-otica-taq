@@ -1,6 +1,0 @@
-backend/
-functions/
-src/
-wrangler.toml
-README.md
-*.paths
