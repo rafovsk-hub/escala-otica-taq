@@ -7,7 +7,9 @@ Aplicativo de escala de funcionários 5x2 híbrida (folga fixa e rodízio), com 
 - `admin/index.html` — PWA do supervisor (Escala de Funcionários — Admin, versão de teste)
 - `funcionario/index.html` — PWA do funcionário (Minha Escala — Funcionário, versão de teste)
 - `backend/d1-schema.sql` — tabelas do banco Cloudflare D1
+- `backend/d1-schema-limpo.sql` — mesmo schema, sem comentários (use este no Console do D1; a versão com comentários dá o erro “No SQL statements detected”)
 - `backend/d1-seed-exemplo.sql` — dados de exemplo (opcional, só para teste)
+- `backend/d1-seed-exemplo-limpo.sql` — mesmo seed, sem comentários
 - `functions/api/[[route]].js` — API Cloudflare Pages Functions + D1 (`/api/*`)
 
 ## Estado atual
