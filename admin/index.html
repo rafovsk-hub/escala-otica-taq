@@ -202,6 +202,18 @@
       tr.low td{background:var(--red-soft);color:var(--red-ink)}
       .rep-note{font-size:.72rem;color:var(--muted);margin-top:.55rem}
 
+      /* Escala para imprimir (prévia no modal) */
+      .pscale-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+      table.pscale{border-collapse:separate;border-spacing:0;width:100%;font-size:.72rem}
+      table.pscale th,table.pscale td{padding:2px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
+      table.pscale thead th{background:var(--surface2);font-size:.7rem;padding:.3rem .1rem}
+      table.pscale thead th.psc-wd{font-size:.58rem;color:var(--muted);font-weight:700}
+      table.pscale tbody td:first-child,table.pscale tfoot td:first-child{text-align:left;padding:.3rem .5rem;min-width:140px}
+      table.pscale tbody td:first-child b{font-size:.74rem;display:block}
+      table.pscale tbody td:first-child small{font-size:.62rem;color:var(--muted)}
+      .ps-cell{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:.7rem;font-weight:800;border-radius:4px}
+      table.pscale tfoot td{background:var(--surface2);font-weight:800}
+
       /* ===== Versão para impressão / PDF ===== */
       #printSheet{display:none}
       @media print{
@@ -230,6 +242,25 @@
         #printSheet .ps-sign{margin-top:44px;display:flex;justify-content:space-between;gap:20px}
         #printSheet .ps-sign div{flex:1;border-top:1px solid #333;padding-top:5px;font-size:11px}
         #printSheet .ps-note{margin-top:14px;font-size:9px;color:#888}
+        /* Escala para imprimir: grade compacta em paisagem, com as
+           cores das letras garantidas na impressão. */
+        #printSheet table.pscale{font-size:8px}
+        #printSheet table.pscale th,#printSheet table.pscale td{padding:2px 1px;font-size:8px}
+        #printSheet table.pscale th.ps-wd{font-size:6px;letter-spacing:0}
+        #printSheet table.pscale td:first-child{font-size:8px;text-align:left}
+        #printSheet table.pscale td:first-child small{font-size:7px;color:#555}
+        #printSheet table.pscale tfoot td{background:#f4e9c8}
+        #printSheet .psc{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:14px;font-size:8px;font-weight:800;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        #printSheet .psc.lg{width:auto;min-width:20px;padding:0 5px}
+        #printSheet .psc-T{background:#c0392b!important;color:#fff!important}
+        #printSheet .psc-F{background:#2e7d32!important;color:#fff!important}
+        #printSheet .psc-FER{background:#68479e!important;color:#fff!important}
+        #printSheet .psc-AT{background:#bc6414!important;color:#fff!important}
+        #printSheet .psc-FA{background:#7b1f1a!important;color:#fff!important}
+        #printSheet .psc-T.def{background:#f6cfcb!important;color:#7b1f1a!important}
+        #printSheet .psc-F.def{background:#c8e6c9!important;color:#1b4d1f!important}
+        #printSheet .ps-legend{font-size:9px;margin:10px 0 4px;color:#333}
+        #printSheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       }
     </style>
   </head>
@@ -1210,7 +1241,8 @@
       {id:'cobertura', label:'Cobertura por dia'},
       {id:'cargo', label:'Por cargo'},
       {id:'mes', label:'Resumo do mês'},
-      {id:'ocorrencias', label:'Ocorrências'}
+      {id:'ocorrencias', label:'Ocorrências'},
+      {id:'imprimir', label:'Escala para imprimir'}
     ];
     var repYM = null, repType = 'resumo';
     function repMonthTitle(y, m){
@@ -1393,6 +1425,34 @@
           }).join('') + '</tbody></table>';
         return html;
       }
+      if(repType === 'imprimir'){
+        /* Grade completa do mês, igual à planilha: nomes à esquerda,
+           um dia por coluna, totais à direita e cobertura no rodapé. */
+        var days = d.days;
+        var h1 = '<tr><th rowspan="2" style="text-align:left;min-width:140px">Funcionário</th>';
+        for(var pd1=1; pd1<=days; pd1++) h1 += '<th class="num">'+pd1+'</th>';
+        h1 += '<th rowspan="2" class="num">Dias T</th><th rowspan="2" class="num">Dias F</th><th rowspan="2" class="num">Horas</th></tr>';
+        var h2 = '<tr>';
+        for(var pd2=1; pd2<=days; pd2++) h2 += '<th class="num psc-wd">'+DOWS[new Date(d.y, d.m, pd2).getDay()]+'</th>';
+        h2 += '</tr>';
+        var rowsHtml = d.rows.map(function(r){
+          var folgas = r.c.F + r.c.FER;
+          var h = '<tr><td><b>'+esc(r.e.nome)+'</b><br><small>'+esc(r.e.cargo||'—')+'</small></td>';
+          for(var pd=1; pd<=days; pd++){
+            var st = cellState(r.e, new Date(d.y, d.m, pd));
+            h += '<td class="num"><span class="ps-cell '+st.cls+'">'+st.letter+'</span></td>';
+          }
+          h += '<td class="num num-T">'+r.c.T+'</td><td class="num num-F">'+folgas+'</td><td class="num">'+r.c.hours+'h</td></tr>';
+          return h;
+        }).join('');
+        var covHtml = '<tr><td><b>Trabalhando no dia</b></td>';
+        d.cov.forEach(function(c){ covHtml += '<td class="num">'+c.work+'</td>'; });
+        covHtml += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER)+'</td><td class="num">'+t.hours+'h</td></tr>';
+        html += '<div class="pscale-wrap"><table class="pscale"><thead>'+h1+h2+'</thead><tbody>'+rowsHtml+'</tbody><tfoot>'+covHtml+'</tfoot></table></div>'
+          + '<div class="legend"><span class="pill p-T">T · Trabalha</span><span class="pill p-F">F · Folga</span><span class="pill p-AT">AT · Atestado</span><span class="pill p-FER">FE · Férias</span><span class="pill p-FA">FA · Falta</span><span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span></div>'
+          + '<p class="rep-note">Pronta para imprimir e afixar: toque em “Exportar PDF”, escolha “Salvar como PDF” em paisagem (A4) ou imprima direto. As cores das letras saem na impressão.</p>';
+        return html;
+      }
       return '';
     }
     function renderReport(){
@@ -1415,6 +1475,58 @@
     function buildPrintSheet(d){
       if(!d) d = repMonthData(repYM.y, repYM.m);
       var t = d.tot;
+      /* Página em paisagem só para a escala de imprimir (os outros
+         relatórios continuam em retrato): o @page é injetado aqui e
+         trocado de volta quando outro relatório é escolhido. */
+      var pgStyle = document.getElementById('printPageStyle');
+      if(!pgStyle){
+        pgStyle = document.createElement('style');
+        pgStyle.id = 'printPageStyle';
+        document.head.appendChild(pgStyle);
+      }
+      pgStyle.textContent = repType === 'imprimir'
+        ? '@media print{ @page{size:A4 landscape;margin:10mm} }'
+        : '@media print{ @page{size:A4 portrait;margin:14mm} }';
+      if(repType === 'imprimir'){
+        var pDays = d.days;
+        var pCol = '<colgroup><col style="width:30mm">';
+        for(var pc=1; pc<=pDays; pc++) pCol += '<col>';
+        pCol += '<col style="width:11mm"><col style="width:11mm"><col style="width:12mm"></colgroup>';
+        var pH1 = '<tr><th rowspan="2" style="text-align:left">Funcionário</th>';
+        for(var p1=1; p1<=pDays; p1++) pH1 += '<th>'+p1+'</th>';
+        pH1 += '<th rowspan="2">Dias T</th><th rowspan="2">Dias F</th><th rowspan="2">Horas</th></tr>';
+        var pH2 = '<tr>';
+        for(var p2=1; p2<=pDays; p2++) pH2 += '<th class="ps-wd">'+DOWS[new Date(d.y, d.m, p2).getDay()]+'</th>';
+        pH2 += '</tr>';
+        var pRows = '';
+        if(!d.rows.length){
+          pRows = '<tr><td colspan="'+(pDays+4)+'">Sem dados neste mês — cadastre funcionários e marque os dias na planilha para gerar a escala.</td></tr>';
+        } else {
+          pRows = d.rows.map(function(r){
+            var folgas = r.c.F + r.c.FER;
+            var h = '<tr><td style="text-align:left"><b>'+esc(r.e.nome)+'</b><br><small>'+esc(r.e.cargo||'—')+'</small></td>';
+            for(var pd=1; pd<=pDays; pd++){
+              var st = cellState(r.e, new Date(d.y, d.m, pd));
+              h += '<td><span class="psc '+st.cls.replace(/c-/g, 'psc-')+'">'+st.letter+'</span></td>';
+            }
+            h += '<td class="num num-T">'+r.c.T+'</td><td class="num num-F">'+folgas+'</td><td class="num">'+r.c.hours+'h</td></tr>';
+            return h;
+          }).join('');
+        }
+        var pCov = '<tr><td style="text-align:left"><b>Trabalhando no dia</b></td>';
+        d.cov.forEach(function(c){ pCov += '<td class="num">'+c.work+'</td>'; });
+        pCov += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER)+'</td><td class="num">'+t.hours+'h</td></tr>';
+        document.getElementById('printSheet').innerHTML =
+          '<div class="ps-head"><div class="ps-brand">Ótica Taq</div>'
+          + '<h1>Escala de Funcionários</h1>'
+          + '<p>Escala do mês · '+esc(repMonthTitle(d.y, d.m))+'</p></div>'
+          + '<table class="pscale">'+pCol+'<thead>'+pH1+pH2+'</thead><tbody>'+pRows+'</tbody><tfoot>'+pCov+'</tfoot></table>'
+          + '<div class="ps-legend"><span class="psc lg psc-T">T</span> Trabalha &nbsp; <span class="psc lg psc-F">F</span> Folga &nbsp; <span class="psc lg psc-AT">AT</span> Atestado &nbsp; <span class="psc lg psc-FER">FE</span> Férias &nbsp; <span class="psc lg psc-FA">FA</span> Falta &nbsp;·&nbsp; Cor forte = marcado à mão · cor clara = padrão da escala</div>'
+          + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
+          + '<div>Data: ______ / ______ / __________</div></div>'
+          + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · Horas = dias T × 8</p></div>';
+        return;
+      }
       var kpis = '<div class="ps-kpis">'
         + '<div class="ps-kpi"><b>'+t.T+'</b><span>Total dias T</span></div>'
         + '<div class="ps-kpi"><b>'+t.off+'</b><span>Dias F / ausências</span></div>'
