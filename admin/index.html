@@ -18,63 +18,51 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" /></noscript>
     <style>
-      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
-      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
-      * { -webkit-tap-highlight-color: transparent; }
-      button, a, input, select, textarea, label { touch-action: manipulation; }
-      html, body { overflow-x: clip; }
-      img, svg { max-width: 100%; }
-    </style>
-    <style>
       :root{
         --bg:#edf1ec; --surface:#ffffff; --surface2:#f3f6f1; --ink:#15251d; --muted:#5c6f63;
         --line:#d9e1d5; --green:#0d2f24; --green2:#164734; --green3:#1d5c43;
         --gold:#bd942a; --gold2:#d9b64a; --gold-soft:#f4e9c8;
-        --red:#b3372f; --red-bg:#fbeae8; --orange:#bc6414; --orange-bg:#fbf0df;
-        --purple:#68479e; --purple-bg:#efe9f8; --blue:#2e5c8a; --blue-bg:#e8eff7;
-        --teal:#17705f; --teal-bg:#e2f2ec; --gray-bg:#ecefe9;
+        --red:#c0392b; --red-soft:#f6cfcb; --red-ink:#7b1f1a;
+        --grn:#2e7d32; --grn-soft:#c8e6c9; --grn-ink:#1b4d1f;
+        --purple:#68479e; --purple-bg:#efe9f8; --orange:#bc6414; --orange-bg:#fbf0df;
         --shadow:0 6px 22px rgba(13,47,36,.10); --radius:14px;
       }
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#081410; --surface:#10231b; --surface2:#142a20; --ink:#e9f0e7; --muted:#9db3a4;
-          --line:#24402f; --gold-soft:#3a3115;
-          --red-bg:#3a1d1a; --orange-bg:#3a2a14; --purple-bg:#2a2140; --blue-bg:#1b2c42;
-          --teal-bg:#123128; --gray-bg:#1c2b22; --shadow:0 6px 22px rgba(0,0,0,.45);
+          --line:#24402f; --gold-soft:#3a3115; --red-soft:#5a231f; --red-ink:#f2b8b0;
+          --grn-soft:#1d4023; --grn-ink:#a9d6ae; --purple-bg:#2a2140; --orange-bg:#3a2a14;
+          --shadow:0 6px 22px rgba(0,0,0,.45);
         }
       }
       *{box-sizing:border-box}
-      html{-webkit-text-size-adjust:100%}
-      body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,sans-serif;font-size:14px;line-height:1.4;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+      html{-webkit-text-size-adjust:100%;overflow-x:clip}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,sans-serif;font-size:14px;line-height:1.4;overflow-x:clip}
       h1,h2,h3{font-family:"Playfair Display",serif;margin:0;line-height:1.15}
       button{font-family:inherit;cursor:pointer}
       input,select,textarea{font-family:inherit;font-size:.86rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:.42rem .55rem;width:100%}
-      input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+      input:focus,select:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
       label{font-size:.72rem;font-weight:700;color:var(--muted);display:block;margin-bottom:.2rem;letter-spacing:.02em}
-      .wrap{max-width:1180px;margin:0 auto;padding:.7rem .8rem 1rem}
+      .wrap{max-width:1180px;margin:0 auto;padding:.7rem .8rem 1.4rem}
 
-      /* Top bar */
       .topbar{position:sticky;top:0;z-index:40;background:var(--green);color:#f5efdb;box-shadow:0 2px 14px rgba(0,0,0,.25)}
-      .topbar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem}
+      .topbar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem;flex-wrap:wrap}
       .topbar .role{font-size:.68rem;font-weight:800;letter-spacing:.14em;color:var(--gold2)}
       .topbar .date{font-size:.92rem;font-weight:700}
       .topbar .sp{flex:1}
       .tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(217,182,74,.5);color:#f5efdb;border-radius:9px;padding:.3rem .6rem;font-size:.76rem;font-weight:700;min-height:36px;display:inline-flex;align-items:center;gap:.35rem}
-      .tbtn:active{transform:scale(.97)}
       .testbadge{background:var(--gold);color:#231a02;font-size:.64rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;letter-spacing:.05em;white-space:nowrap}
+      #sbStatus{font-size:.68rem;font-weight:700;letter-spacing:.04em;color:#d8b25a;border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:.28rem .6rem;white-space:nowrap}
 
-      /* Hero */
       .hero{background:linear-gradient(135deg,var(--green) 0%,var(--green2) 60%,var(--green3) 100%);color:#f7f2df;border-radius:var(--radius);padding:.9rem 1rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
       .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;border:22px solid rgba(217,182,74,.16)}
-      .hero h2{font-size:1.25rem;color:#fff}
+      .hero h2{font-size:1.25rem;color:#fff;position:relative;z-index:1}
       .hero h2 em{font-style:normal;color:var(--gold2)}
-      .hero .sub{font-size:.78rem;color:#cfdcc9;margin-top:.15rem}
+      .hero .sub{font-size:.78rem;color:#cfdcc9;margin-top:.15rem;position:relative;z-index:1}
       .hero-stats{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;position:relative;z-index:1}
       .hstat{background:rgba(255,255,255,.07);border:1px solid rgba(217,182,74,.35);border-radius:11px;padding:.45rem .65rem;min-width:86px;flex:1}
       .hstat b{display:block;font-size:1.25rem;color:#fff;line-height:1}
       .hstat span{font-size:.66rem;font-weight:700;color:#cfe0c8;letter-spacing:.04em}
-      .coverbar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:.65rem;overflow:hidden;position:relative;z-index:1}
-      .coverbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:99px}
       .hero-actions{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;position:relative;z-index:1}
       .btn{border:none;border-radius:10px;padding:.5rem .8rem;font-size:.8rem;font-weight:800;min-height:38px;display:inline-flex;align-items:center;gap:.4rem;justify-content:center}
       .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241b02}
@@ -85,240 +73,104 @@
       .btn-sm{padding:.32rem .6rem;min-height:34px;font-size:.74rem;border-radius:8px}
       .btn:active{transform:scale(.97)}
 
-      /* Sections & cards */
       .sec{margin-top:.9rem}
-      .sec-head{display:flex;align-items:baseline;gap:.5rem;margin-bottom:.5rem}
+      .sec-head{display:flex;align-items:baseline;gap:.5rem;margin-bottom:.5rem;flex-wrap:wrap}
       .sec-head h3{font-size:1.02rem}
       .sec-head .hint{font-size:.72rem;color:var(--muted)}
       .sec-head .sp{flex:1}
       .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:.75rem}
-      .grid-fn{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
-      .fn{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.6rem .65rem;text-align:left;display:flex;gap:.55rem;align-items:flex-start;box-shadow:var(--shadow);width:100%}
-      .fn .ic{width:32px;height:32px;flex:none;border-radius:9px;background:var(--green);color:var(--gold2);display:flex;align-items:center;justify-content:center}
-      .fn b{font-size:.8rem;display:block}
-      .fn span{font-size:.68rem;color:var(--muted);display:block;line-height:1.3}
-      .fn:active{transform:scale(.98)}
+      .mini{font-size:.68rem;color:var(--muted)}
+      .empty{padding:1.1rem;text-align:center;color:var(--muted);font-size:.8rem}
 
-      .strip7{display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem}
-      .d7{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.4rem .2rem;text-align:center}
-      .d7.today{border-color:var(--gold);background:var(--gold-soft)}
-      .d7 .dw{font-size:.6rem;font-weight:800;color:var(--muted);letter-spacing:.05em}
-      .d7 .dn{font-size:1rem;font-weight:800}
-      .d7 .dc{font-size:.62rem;color:var(--muted)}
+      .monthnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+      .monthnav h3{font-size:1.05rem;flex:1;text-align:center;min-width:120px}
+      .navbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:1rem;color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
 
+      /* ===== Planilha ===== */
+      .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+      table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:.72rem}
+      table.grid th,table.grid td{padding:0;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+      table.grid thead th{background:var(--green);color:#e9dfba;font-size:.72rem;font-weight:800;padding:.34rem 0;position:sticky;top:0;z-index:2}
+      table.grid thead tr.wd th{background:var(--green2);color:#b9cdb2;font-size:.6rem;font-weight:700;padding:.2rem 0}
+      table.grid thead th.emp,table.grid tbody td.emp,table.grid tfoot td.emp{position:sticky;left:0;background:var(--surface);text-align:left;padding:.3rem .55rem;min-width:150px;max-width:150px;z-index:3;box-shadow:2px 0 4px rgba(0,0,0,.06)}
+      table.grid thead th.emp{background:var(--green);z-index:4}
+      table.grid thead th.tot,table.grid tbody td.tot{position:sticky;right:0;background:var(--surface2);font-weight:800;min-width:44px;z-index:3;box-shadow:-2px 0 4px rgba(0,0,0,.06)}
+      table.grid thead th.tot{background:var(--green);color:#e9dfba;z-index:4}
+      table.grid tbody td.tot{font-size:.78rem}
+      td.emp b{font-size:.74rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      td.emp small{font-size:.62rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      td.emp .rowbtns{margin-top:.2rem;display:flex;gap:.25rem}
+      td.emp .rowbtns button{border:1px solid var(--line);background:var(--surface);border-radius:6px;font-size:.6rem;font-weight:700;padding:.1rem .35rem;min-height:22px;color:var(--muted)}
+      .cell{width:34px;height:36px;border:none;background:transparent;font-size:.8rem;font-weight:800;color:var(--muted);border-radius:0;display:block;margin:0 auto}
+      .cell:hover{outline:2px solid var(--gold);outline-offset:-2px}
+      .cell.today-col{box-shadow:inset 0 0 0 2px var(--gold)}
+      .c-T{background:var(--red);color:#fff}
+      .c-T.def{background:var(--red-soft);color:var(--red-ink)}
+      .c-F{background:var(--grn);color:#fff}
+      .c-F.def{background:var(--grn-soft);color:var(--grn-ink)}
+      .c-FER{background:var(--purple-bg);color:var(--purple)}
+      .c-AT{background:var(--orange-bg);color:var(--orange)}
+      .c-FA{background:#7b1f1a;color:#fff}
+      table.grid tfoot td{background:var(--surface2);font-weight:800;font-size:.72rem;padding:.34rem 0}
+      table.grid tfoot td.emp{font-size:.68rem}
+      .legend{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
       .pill{display:inline-flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;white-space:nowrap}
-      .p-work{background:var(--teal-bg);color:var(--teal)} .p-off{background:var(--gray-bg);color:var(--muted)}
-      .p-extra{background:var(--blue-bg);color:var(--blue)} .p-ferias{background:var(--purple-bg);color:var(--purple)}
-      .p-at{background:var(--orange-bg);color:var(--orange)} .p-falta{background:var(--red-bg);color:var(--red)}
-      .p-gold{background:var(--gold-soft);color:#8a6d14}
-      @media (prefers-color-scheme: dark){.p-gold{color:var(--gold2)}}
+      .p-T{background:var(--red);color:#fff}
+      .p-F{background:var(--grn);color:#fff}
+      .p-def{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+      .p-FER{background:var(--purple-bg);color:var(--purple)}
+      .p-AT{background:var(--orange-bg);color:var(--orange)}
+      .p-FA{background:#7b1f1a;color:#fff}
 
+      /* Funcionários e cargos */
+      .cols2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:start}
       .list{display:flex;flex-direction:column;gap:.45rem}
-      .row-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.55rem .65rem;display:flex;gap:.6rem;align-items:center;box-shadow:var(--shadow);text-align:left;width:100%;color:var(--ink)}
+      .row-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.55rem .65rem;display:flex;gap:.6rem;align-items:center;box-shadow:var(--shadow);width:100%;color:var(--ink);text-align:left}
       .avatar{width:38px;height:38px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--green2),var(--green3));color:#f3e9c8;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;border:2px solid var(--gold)}
       .row-item .grow{flex:1;min-width:0}
       .row-item b{font-size:.86rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .row-item small{font-size:.7rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .chev{color:var(--muted);flex:none}
+      .chips{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
+      .chip{display:inline-flex;align-items:center;gap:.3rem;background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.76rem;font-weight:700}
+      .chip button{border:none;background:transparent;color:var(--muted);font-size:.9rem;line-height:1;padding:.1rem .25rem;min-height:0}
+      .cargo-form{display:flex;gap:.45rem}
+      .cargo-form input{flex:1}
+      .notice{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
 
-      /* Month grid */
-      .monthnav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
-      .monthnav h3{font-size:1.05rem;flex:1;text-align:center;min-width:120px}
-      .navbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:1rem;color:var(--ink);display:flex;align-items:center;justify-content:center}
-      .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
-      table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:.68rem}
-      table.grid th,table.grid td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
-      table.grid thead th{background:var(--green);color:#e9dfba;font-size:.6rem;padding:.3rem 0;position:sticky;top:0;z-index:2}
-      table.grid thead th small{display:block;color:#b9cdb2;font-weight:600}
-      table.grid th.emp,table.grid td.emp{position:sticky;left:0;background:var(--surface);text-align:left;padding:.3rem .5rem;min-width:118px;max-width:118px;z-index:1;box-shadow:2px 0 4px rgba(0,0,0,.05)}
-      table.grid thead th.emp{background:var(--green);z-index:3}
-      td.emp b{font-size:.72rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      td.emp small{font-size:.6rem;color:var(--muted)}
-      .cell{width:30px;height:32px;border:none;background:transparent;font-size:.64rem;font-weight:800;border-radius:0}
-      .c-T{color:var(--teal)} .c-F{color:var(--muted);background:var(--gray-bg)}
-      .c-FE{color:var(--blue);background:var(--blue-bg)} .c-TX{color:#fff;background:var(--blue)}
-      .c-FER{color:var(--purple);background:var(--purple-bg)} .c-AT{color:var(--orange);background:var(--orange-bg)}
-      .c-FA{color:#fff;background:var(--red)}
-      .cell.today-col{box-shadow:inset 0 0 0 2px var(--gold)}
-      .legend{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
-
-      /* Reports */
-      .rtabs{display:flex;gap:.35rem;flex-wrap:wrap}
-      .rtab{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:.35rem .7rem;font-size:.74rem;font-weight:800;min-height:36px;color:var(--ink)}
-      .rtab.on{background:var(--green);color:#f3e9c8;border-color:var(--green)}
-      .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
-      .stat{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:.5rem .6rem;box-shadow:var(--shadow)}
-      .stat b{font-size:1.05rem;display:block;line-height:1.1}
-      .stat span{font-size:.64rem;color:var(--muted);font-weight:700}
-      table.rep{width:100%;border-collapse:collapse;font-size:.74rem}
-      table.rep th{text-align:left;font-size:.64rem;color:var(--muted);padding:.35rem .4rem;border-bottom:2px solid var(--line);letter-spacing:.03em}
-      table.rep td{padding:.38rem .4rem;border-bottom:1px solid var(--line)}
-      table.rep td.num,table.rep th.num{text-align:center}
-      .rep-scroll{overflow-x:auto}
-      .meter{height:6px;background:var(--gray-bg);border-radius:99px;overflow:hidden;min-width:56px}
-      .meter i{display:block;height:100%;background:var(--green3)}
-      .meter.low i{background:var(--red)}
-
-      /* Occurrences */
-      .alertbox{background:linear-gradient(135deg,#3a2c07,#57450c);color:#fdf3d0;border-radius:12px;padding:.65rem .75rem;box-shadow:var(--shadow)}
-      .alertbox b{color:var(--gold2)}
-      .alertbox .ai{font-size:.76rem;padding:.28rem 0;border-top:1px solid rgba(217,182,74,.25)}
-      .alertbox .ai:first-of-type{border-top:none}
-      .occ-ic{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center}
-
-      /* Bottom nav */
-      .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--green);border-top:2px solid var(--gold);padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));box-shadow:0 -4px 18px rgba(0,0,0,.25)}
-      .tabbar-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
-      .tab{background:none;border:none;color:#b9cdb2;font-size:.6rem;font-weight:700;padding:.42rem 0 .38rem;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
-      .tab.on{color:var(--gold2)}
-      .tab svg{width:20px;height:20px}
-
-      /* Modal */
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
       .overlay.open{display:flex}
-      .sheet{background:var(--surface);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:1rem 1rem calc(1rem + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+      .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
       .sheet h3{font-size:1.1rem;margin-bottom:.2rem}
       .sheet .sub{font-size:.74rem;color:var(--muted);margin-bottom:.7rem}
-      .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
-      .fgrid .full{grid-column:1/-1}
-      .checkrow{display:flex;flex-wrap:wrap;gap:.3rem}
-      .checkrow label{display:inline-flex;align-items:center;gap:.3rem;background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:.32rem .6rem;font-size:.74rem;color:var(--ink);margin:0;min-height:36px;cursor:pointer}
-      .checkrow input{width:auto;accent-color:var(--green2)}
+      .fgrid{display:grid;grid-template-columns:1fr;gap:.55rem}
       .sheet-actions{display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap}
       .sheet-actions .btn{flex:1}
-      .markopts{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
-      .markopt{border:1px solid var(--line);background:var(--surface2);border-radius:11px;padding:.55rem;font-size:.78rem;font-weight:800;text-align:left;min-height:44px;color:var(--ink)}
-      .markopt small{display:block;font-weight:600;color:var(--muted);font-size:.66rem}
-      .kv{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .8rem;font-size:.78rem}
-      .kv dt{color:var(--muted);font-size:.66rem;font-weight:700}
-      .kv dd{margin:0;font-weight:700}
-      .noteitem{border:1px solid var(--line);border-radius:10px;padding:.5rem .6rem;background:var(--surface2)}
-      .noteitem p{margin:.15rem 0 0;font-size:.8rem}
-      .noteitem .nh{display:flex;gap:.4rem;align-items:center;font-size:.66rem;color:var(--muted);font-weight:700}
-      .mini{font-size:.68rem;color:var(--muted)}
-      .empty{padding:1.1rem;text-align:center;color:var(--muted);font-size:.8rem}
-      .searchbar{display:flex;gap:.45rem}
-      .searchbar input{flex:1}
-      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));background:var(--green);color:#f5efdb;border:1px solid var(--gold);border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--green);color:#f5efdb;border:1px solid var(--gold);border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-      .view{display:none}.view.on{display:block}
-      .row-item,.fn,.noteitem,.stat,.d7{scroll-margin-bottom:100px;scroll-margin-top:70px}
 
       @media (min-width:860px){
-        .grid-fn{grid-template-columns:repeat(4,1fr)}
-        .statgrid{grid-template-columns:repeat(6,1fr)}
-        .cols2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:start}
         .overlay{align-items:center;padding:1rem}
         .sheet{border-radius:18px}
         .hero h2{font-size:1.5rem}
-        .tabbar-in{max-width:760px}
+      }
+      @media (max-width:859px){
+        .cols2{grid-template-columns:1fr}
       }
       @media (max-width:620px){
-        .topbar-in{flex-wrap:wrap;row-gap:.35rem}
-        .topbar .date{font-size:.84rem}
-        .topbar .role{font-size:.6rem}
-        .tbtn{font-size:.7rem;padding:.26rem .5rem;min-height:34px}
-        .testbadge{font-size:.58rem}
-        .hero h2{font-size:1.12rem}
-        .hstat{min-width:70px;padding:.45rem .5rem}
-        .hstat span{font-size:.58rem;letter-spacing:.01em;min-height:26px}
-        .hero{padding-top:.78rem;padding-bottom:.78rem}
-        .hero-stats{margin-top:.55rem}
-        .hero-actions{margin-top:.55rem}
-        .sec{margin-top:.78rem}
-      }
-      @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
-
-      /* ===== Performance + mobile (otimização) ===== */
-      /* Renderiza fora da tela sob demanda: listas e seções longas não
-         custam pintura até entrarem na viewport. */
-      .sec{content-visibility:auto;contain-intrinsic-size:auto 220px}
-      .row-item,.fn,.stat,.card{contain:layout style}
-      .grid-scroll,.rep-scroll{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
-      .tab{will-change:auto}
-      input,select,textarea{max-width:100%}
-
-      /* Desktop largo: aproveita a tela sem esticar demais a leitura */
-      @media (min-width:1100px){
-        .cols2{gap:.9rem}
-        .grid-fn{gap:.6rem}
-      }
-      /* Tablet: funções em 3 colunas e formulário ainda em 2 */
-      @media (min-width:621px) and (max-width:859px){
-        .grid-fn{grid-template-columns:repeat(3,1fr)}
-        .statgrid{grid-template-columns:repeat(3,1fr)}
-      }
-
-      /* Mobile: reflow real, sem rolagem lateral da página */
-      @media (max-width:620px){
-        :root{--shadow:0 3px 12px rgba(13,47,36,.08)}
         body{font-size:13.5px}
         .wrap{padding:.55rem .6rem .8rem}
-        /* 16px nos campos impede o zoom automático do iOS ao focar */
-        input,select,textarea{font-size:16px;padding:.45rem .55rem}
-        label{font-size:.7rem}
-        .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem}
-        .hstat{min-width:0;padding:.42rem .35rem}
-        .hstat b{font-size:1.08rem}
-        .hstat span{font-size:.54rem;min-height:0;letter-spacing:.02em}
-        .hero-actions .btn{flex:1 1 46%;padding:.48rem .4rem;font-size:.74rem}
-        .grid-fn{grid-template-columns:repeat(2,1fr);gap:.4rem}
-        .fn{padding:.52rem .55rem;gap:.45rem}
-        .fn .ic{width:28px;height:28px;border-radius:8px}
-        .fn b{font-size:.74rem}
-        .fn span{font-size:.63rem}
-        .strip7{gap:.25rem}
-        .d7{padding:.32rem .1rem;border-radius:8px}
-        .d7 .dn{font-size:.9rem}
-        .d7 .dc{font-size:.56rem}
-        .row-item{padding:.5rem .55rem;gap:.5rem}
-        .avatar{width:34px;height:34px;font-size:.72rem}
-        .row-item b{font-size:.82rem}
-        .row-item small{font-size:.66rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-        .monthnav{gap:.35rem}
+        input,select{font-size:16px;padding:.45rem .55rem}
+        .hero h2{font-size:1.12rem}
+        .hstat{min-width:70px;padding:.45rem .5rem}
+        .cell{width:30px;height:33px;font-size:.74rem}
+        table.grid thead th.emp,table.grid tbody td.emp,table.grid tfoot td.emp{min-width:118px;max-width:118px;padding:.28rem .4rem}
+        td.emp b{font-size:.68rem}
         .monthnav h3{font-size:.98rem;min-width:0}
-        .navbtn{width:36px;height:36px;flex:none}
-        /* Grade do mês: células menores, rola só dentro do quadro */
-        .cell{width:26px;height:29px;font-size:.6rem}
-        table.grid th.emp,table.grid td.emp{min-width:92px;max-width:92px;padding:.28rem .4rem}
-        td.emp b{font-size:.66rem}
-        td.emp small{font-size:.55rem}
-        table.grid thead th{font-size:.54rem;padding:.24rem 0}
-        /* Relatórios: números legíveis sem estourar a tela */
-        .statgrid{grid-template-columns:repeat(3,1fr);gap:.35rem}
-        .stat{padding:.42rem .5rem}
-        .stat b{font-size:.95rem}
-        .stat span{font-size:.58rem}
-        table.rep{font-size:.68rem}
-        table.rep th{padding:.3rem .3rem}
-        table.rep td{padding:.32rem .3rem}
-        .rtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.2rem;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-        .rtabs::-webkit-scrollbar{display:none}
-        .rtab{flex:none;white-space:nowrap}
-        /* Formulários: uma coluna, alvo de toque confortável */
-        .fgrid{grid-template-columns:1fr;gap:.5rem}
-        .kv{grid-template-columns:1fr 1fr;gap:.35rem .6rem}
-        .markopts{grid-template-columns:1fr 1fr;gap:.4rem}
-        .sheet{padding:.85rem .8rem calc(.85rem + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));max-height:94dvh}
-        .sheet-actions .btn{min-height:42px}
-        .checkrow label{min-height:38px}
-        /* Barra inferior: 6 abas cabem sem apertar o texto */
-        .tab{font-size:.56rem;padding:.38rem 0 .34rem;min-height:50px;letter-spacing:-.01em}
-        .tab svg{width:19px;height:19px}
-        .toast{bottom:calc(76px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));font-size:.76rem}
-        .searchbar{flex-wrap:wrap}
-        .searchbar input{flex:1 1 180px}
-        .alertbox{padding:.55rem .6rem}
-      }
-      /* Telas bem estreitas: herói e estatísticas em 2 colunas */
-      @media (max-width:380px){
-        .hero-stats{grid-template-columns:repeat(2,1fr)}
-        .grid-fn{grid-template-columns:1fr 1fr}
-        .statgrid{grid-template-columns:repeat(2,1fr)}
-        .hero h2{font-size:1.04rem}
-        .topbar .date{font-size:.8rem}
+        .navbtn{width:36px;height:36px}
         .testbadge{display:none}
+        .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:.76rem}
       }
+      @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
     </style>
   </head>
   <body>
@@ -329,153 +181,84 @@
           <div class="date" id="topDate">—</div>
         </div>
         <span class="testbadge">VERSÃO DE TESTE</span>
-        <span id="sbStatus" style="font-size:.68rem;font-weight:700;letter-spacing:.04em;color:#d8b25a;border:1px solid rgba(216,178,90,.45);border-radius:999px;padding:.28rem .6rem;white-space:nowrap">Supabase: conectando…</span>
+        <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
-        <button class="tbtn" id="btnInstall" type="button">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
-          Instalar
-        </button>
+        <button class="tbtn" id="btnInstall" type="button">Instalar</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
       </div>
     </header>
 
     <main class="wrap">
-      <!-- HOJE -->
-      <section class="view on" id="view-hoje">
-        <div class="hero">
-          <h2>Escala de hoje, <em id="heroDayName">—</em></h2>
-          <div class="sub" id="heroSub">—</div>
-          <div class="hero-stats">
-            <div class="hstat"><b id="hsWork">0</b><span>TRABALHAM</span></div>
-            <div class="hstat"><b id="hsOff">0</b><span>DE FOLGA</span></div>
-            <div class="hstat"><b id="hsCover">0%</b><span>COBERTURA</span></div>
-            <div class="hstat"><b id="hsAlert">0</b><span>AVISOS</span></div>
-          </div>
-          <div class="coverbar"><i id="coverFill" style="width:0%"></i></div>
-          <div class="hero-actions">
-            <button class="btn btn-gold" id="btnNewEmp" type="button">+ Cadastrar funcionário</button>
-            <button class="btn btn-ghost" id="btnNewScaleHero" type="button">+ Nova escala</button>
-            <button class="btn btn-ghost" id="btnGoGrid" type="button">Abrir escala do mês</button>
-            <button class="btn btn-ghost" id="btnNewOcc" type="button">+ Nova ocorrência</button>
-          </div>
+      <div class="hero">
+        <h2>Escala de funcionários, <em id="heroMonth">—</em></h2>
+        <div class="sub" id="heroSub">—</div>
+        <div class="hero-stats">
+          <div class="hstat"><b id="hsTotal">0</b><span>FUNCIONÁRIOS</span></div>
+          <div class="hstat"><b id="hsWork">0</b><span>TRABALHAM HOJE</span></div>
+          <div class="hstat"><b id="hsOff">0</b><span>DE FOLGA HOJE</span></div>
+          <div class="hstat"><b id="hsCargos">0</b><span>CARGOS</span></div>
         </div>
-
-        <div class="sec" id="alertSec" style="display:none">
-          <div class="alertbox">
-            <b>Avisos de atraso / saída antecipada</b>
-            <div id="alertList"></div>
-          </div>
+        <div class="hero-actions">
+          <button class="btn btn-gold" id="btnNewEmp" type="button">+ Novo funcionário</button>
+          <button class="btn btn-ghost" id="btnNewCargo" type="button">+ Criar cargo</button>
         </div>
+      </div>
 
-        <div class="cols2">
-          <div class="sec">
-            <div class="sec-head"><h3>Equipe de hoje</h3><span class="hint">toque para abrir a ficha</span></div>
-            <div class="list" id="todayList"></div>
-          </div>
-          <div class="sec">
-            <div class="sec-head"><h3>Próximos 7 dias</h3><span class="hint">quantos trabalham</span></div>
-            <div class="strip7" id="strip7"></div>
-            <div class="sec-head" style="margin-top:.8rem"><h3>Ocorrências de hoje</h3></div>
-            <div class="list" id="todayOcc"></div>
-          </div>
+      <!-- PLANILHA -->
+      <section class="sec">
+        <div class="sec-head">
+          <h3>Escala do mês</h3>
+          <span class="hint">toque num dia: vazio → T → F → vazio · a cor preenche sozinha</span>
         </div>
-
-        <div class="sec">
-          <div class="sec-head"><h3>Funções do painel</h3><span class="hint">tudo do back-end em um lugar</span></div>
-          <div class="grid-fn" id="fnGrid"></div>
-        </div>
-
-        <p class="mini" style="margin-top:.9rem;text-align:center">Versão provisória de testes — os dados de exemplo ficam salvos neste navegador e não são compartilhados com outros aparelhos.</p>
-      </section>
-
-      <!-- ESCALA -->
-      <section class="view" id="view-escala">
-        <div class="monthnav">
+        <div class="monthnav" style="margin-bottom:.55rem">
           <button class="navbtn" id="gridPrev" type="button" aria-label="Mês anterior">‹</button>
           <h3 id="gridTitle">—</h3>
           <button class="navbtn" id="gridNext" type="button" aria-label="Próximo mês">›</button>
           <button class="btn btn-green btn-sm" id="gridToday" type="button">Mês atual</button>
         </div>
-        <p class="mini" style="margin:.45rem 0">Toque em um dia para marcar folga extra, trabalho extra, férias, atestado ou falta. A grade usa a escala associada a cada funcionário (aba Escalas) — funcionário sem escala aparece como folga até ser puxado para uma escala.</p>
         <div class="grid-scroll"><table class="grid" id="gridTable"></table></div>
-        <div class="legend" id="gridLegend"></div>
+        <div class="legend">
+          <span class="pill p-T">T · Trabalha</span>
+          <span class="pill p-F">F · Folga</span>
+          <span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span>
+          <span class="pill p-FER">FÉ · Férias</span>
+          <span class="pill p-AT">AT · Atestado</span>
+          <span class="pill p-FA">FA · Falta</span>
+        </div>
+        <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica é salvo no Supabase na hora.</p>
       </section>
 
-      <!-- ESCALAS (cadastro separado) -->
-      <section class="view" id="view-escalas">
-        <div class="sec-head">
-          <h3>Escalas cadastradas</h3><span class="hint">horários e dias definidos aqui — depois puxe os funcionários</span><div class="sp"></div>
-          <button class="btn btn-gold btn-sm" id="btnNewScale" type="button">+ Nova escala</button>
+      <!-- FUNCIONÁRIOS + CARGOS -->
+      <section class="sec cols2">
+        <div class="card">
+          <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
+            <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo</button>
+          </div>
+          <div class="list" id="empList"></div>
         </div>
-        <p class="mini" style="margin-bottom:.6rem">Fluxo: 1) cadastre o funcionário só com dados pessoais na aba Equipe · 2) crie a escala aqui com nome, entrada/saída, intervalo e dias · 3) abra a escala e puxe os funcionários para ela.</p>
-        <div class="list" id="scaleList"></div>
-        <div class="empty" id="scaleEmpty" style="display:none">Nenhuma escala criada ainda. Toque em “+ Nova escala” para criar a primeira.</div>
+        <div class="card">
+          <div class="sec-head" style="margin-top:0"><h3>Cargos</h3><span class="hint">crie aqui e escolha no cadastro</span></div>
+          <form class="cargo-form" id="cargoForm">
+            <input id="cargoName" placeholder="Ex.: Vendedor, Caixa, Gerente…" autocomplete="off" />
+            <button class="btn btn-green btn-sm" type="submit" style="flex:none">Criar cargo</button>
+          </form>
+          <div class="chips" id="cargoChips"></div>
+          <div class="notice" id="cargoNotice" style="display:none">A tabela <b>cargos</b> ainda não existe no Supabase — os cargos estão salvos só neste aparelho até você criar a tabela. Rode a query de criação no Supabase e os cargos passam a valer para todos os aparelhos.</div>
+          <p class="mini" style="margin-top:.55rem">O campo Cargo do cadastro é uma lista com os cargos criados aqui. Para trocar o cargo de alguém, toque no funcionário ao lado e escolha outro cargo.</p>
+        </div>
       </section>
-
-      <!-- EQUIPE -->
-      <section class="view" id="view-equipe">
-        <div class="statgrid" style="grid-template-columns:repeat(3,1fr)" id="teamStats"></div>
-        <p class="mini" style="margin-bottom:.5rem">Aqui é só o cadastro da pessoa (dados pessoais). Horário e dias ficam na escala — associe pela aba <b>Escalas</b> ou no campo “Escala atual” da ficha.</p>
-        <div class="searchbar" style="margin:.6rem 0">
-          <input type="search" id="teamSearch" placeholder="Buscar por nome, cargo, setor ou escala…" />
-          <button class="btn btn-gold" id="btnNewEmp2" type="button">+ Novo</button>
-        </div>
-        <div class="list" id="teamList"></div>
-      </section>
-
-      <!-- OCORRÊNCIAS -->
-      <section class="view" id="view-ocorrencias">
-        <div class="sec-head">
-          <h3>Ocorrências e avisos</h3><div class="sp"></div>
-          <button class="btn btn-gold btn-sm" id="btnNewOcc2" type="button">+ Registrar</button>
-        </div>
-        <div class="alertbox" id="occAlertBox" style="display:none;margin-bottom:.6rem">
-          <b>Avisos próximos</b>
-          <div id="occAlertList"></div>
-        </div>
-        <div class="rtabs" id="occFilters" style="margin-bottom:.6rem"></div>
-        <div class="list" id="occList"></div>
-      </section>
-
-      <!-- RELATÓRIOS -->
-      <section class="view" id="view-relatorios">
-        <div class="monthnav">
-          <button class="navbtn" id="repPrev" type="button" aria-label="Mês anterior">‹</button>
-          <h3 id="repTitle">—</h3>
-          <button class="navbtn" id="repNext" type="button" aria-label="Próximo mês">›</button>
-          <button class="btn btn-gold btn-sm" id="btnCsv" type="button">Exportar CSV</button>
-        </div>
-        <div class="rtabs" id="repTabs" style="margin:.6rem 0"></div>
-        <div id="repBody"></div>
-      </section>
+      <p class="mini" style="margin-top:.9rem;text-align:center">Os dados ficam no Supabase e aparecem também no aplicativo do funcionário. Ocorrências e anotações antigas continuam salvas no banco, mesmo não aparecendo nesta tela.</p>
     </main>
 
-    <!-- Bottom nav -->
-    <nav class="tabbar"><div class="tabbar-in" id="tabbar">
-      <button class="tab on" data-view="hoje" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5L12 3l9 7.5M5 9.5V21h14V9.5"/></svg>Hoje</button>
-      <button class="tab" data-view="escala" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Escala</button>
-      <button class="tab" data-view="escalas" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Escalas</button>
-      <button class="tab" data-view="equipe" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5.5a3.5 3.5 0 010 6.5M21.5 20c-.5-2.4-1.9-4-3.9-4.7"/></svg>Equipe</button>
-      <button class="tab" data-view="ocorrencias" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg>Ocorrências</button>
-      <button class="tab" data-view="relatorios" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Relatórios</button>
-    </div></nav>
-
-    <!-- Modal: funcionário (SOMENTE dados pessoais) -->
+    <!-- Modal: funcionário — SOMENTE Nome completo, CPF e Cargo -->
     <div class="overlay" id="ovEmp"><div class="sheet">
       <h3 id="empFormTitle">Novo funcionário</h3>
-      <div class="sub">Cadastro apenas do funcionário — dados pessoais e profissionais. Horário, dias e folgas são definidos na <b>escala</b> (aba Escalas), não aqui.</div>
+      <div class="sub">Cadastro simples: só nome, CPF e cargo. Horário e dias de trabalho continuam vindo da escala do funcionário.</div>
       <form id="empForm">
         <div class="fgrid">
-          <div class="full"><label for="fNome">Nome completo *</label><input id="fNome" required autocomplete="off" /></div>
+          <div><label for="fNome">Nome completo *</label><input id="fNome" required autocomplete="off" placeholder="Ex.: Ana Clara Ribeiro Santos" /></div>
           <div><label for="fCpf">CPF</label><input id="fCpf" inputmode="numeric" placeholder="000.000.000-00" /></div>
-          <div><label for="fRg">RG</label><input id="fRg" /></div>
-          <div><label for="fCargo">Cargo</label><input id="fCargo" placeholder="Ex.: Operador de caixa" /></div>
-          <div><label for="fSetor">Setor</label><input id="fSetor" placeholder="Ex.: Produção" /></div>
-          <div><label for="fTel">Telefone / WhatsApp</label><input id="fTel" inputmode="tel" placeholder="(00) 00000-0000" /></div>
-          <div><label for="fEmail">E-mail</label><input id="fEmail" type="email" /></div>
-          <div><label for="fAdm">Data de admissão</label><input id="fAdm" type="date" /></div>
-          <div class="full"><label for="fEscala">Escala atual (opcional — pode associar depois na aba Escalas)</label><select id="fEscala"><option value="">Sem escala — associar depois</option></select></div>
-          <div class="full"><label for="fObs">Observação do cadastro</label><textarea id="fObs" rows="2" placeholder="Ex.: prefere folga no domingo, faz faculdade à noite…"></textarea></div>
+          <div><label for="fCargo">Cargo *</label><select id="fCargo" required></select></div>
         </div>
         <div class="sheet-actions">
           <button class="btn btn-soft" type="button" data-close>Cancelar</button>
@@ -485,115 +268,24 @@
       </form>
     </div></div>
 
-    <!-- Modal: escala (cadastro separado) -->
-    <div class="overlay" id="ovScale"><div class="sheet">
-      <h3 id="scaleFormTitle">Nova escala</h3>
-      <div class="sub">Defina nome, horários, intervalo e dias desta escala. Depois abra a escala e puxe os funcionários para ela.</div>
-      <form id="scaleForm">
-        <div class="fgrid">
-          <div class="full"><label for="sNome">Nome da escala *</label><input id="sNome" required placeholder="Ex.: Loja — 5x2 Manhã, Produção Rodízio…" /></div>
-          <div><label for="sTipo">Tipo *</label>
-            <select id="sTipo">
-              <option value="fixa">5x2 fixo — folgas sempre nos mesmos dias</option>
-              <option value="rodizio">5x2 rodízio — folga gira em ciclo de 7 dias</option>
-              <option value="6x1">6x1 — 6 trabalho / 1 folga</option>
-              <option value="6x2">6x2 — 6 trabalho / 2 folgas</option>
-              <option value="12x36">12x36 — 1 trabalho / 1 folga</option>
-            </select>
-          </div>
-          <div><label for="sExtras">Folgas extras por mês</label><input id="sExtras" type="number" min="0" max="10" value="1" /></div>
-          <div><label for="sEntrada">Entrada *</label><input id="sEntrada" type="time" value="08:00" /></div>
-          <div><label for="sSaida">Saída *</label><input id="sSaida" type="time" value="16:24" /></div>
-          <div><label for="sIntervalo">Intervalo (min)</label><input id="sIntervalo" type="number" min="0" max="240" value="60" /></div>
-          <div id="rowSCiclo"><label for="sCiclo">Início do ciclo (1º dia de trabalho do rodízio)</label><input id="sCiclo" type="date" /></div>
-          <div class="full" id="rowSFolgas"><label>Dias de folga fixa — escolha 2 para 5x2 (os outros 5 são dias de trabalho)</label><div class="checkrow" id="sFolgas"></div></div>
-          <div class="full" id="rowSDiasTrab"><label>Dias de trabalho (alternativo: marque direto os dias que trabalha)</label><div class="checkrow" id="sDiasTrab"></div><p class="mini" style="margin-top:.3rem">Se marcar dias de trabalho, eles valem como folga fixa complementar. Deixe vazio para usar só as folgas acima.</p></div>
-          <div class="full"><label for="sObs">Observação da escala</label><textarea id="sObs" rows="2" placeholder="Ex.: vale para loja centro, domingo por revezamento…"></textarea></div>
-        </div>
-        <div class="sheet-actions">
-          <button class="btn btn-soft" type="button" data-close>Cancelar</button>
-          <button class="btn btn-danger" type="button" id="btnDelScale" style="display:none">Excluir escala</button>
-          <button class="btn btn-gold" type="submit">Salvar escala</button>
-        </div>
-      </form>
-    </div></div>
-
-    <!-- Modal: detalhe da escala / puxar funcionários -->
-    <div class="overlay" id="ovScaleDetail"><div class="sheet" id="scaleDetailSheet"></div></div>
-
-    <!-- Modal: ficha do funcionário -->
-    <div class="overlay" id="ovDetail"><div class="sheet" id="detailSheet"></div></div>
-
-    <!-- Modal: marcação do dia -->
-    <div class="overlay" id="ovMark"><div class="sheet">
-      <h3 id="markTitle">Marcar dia</h3>
-      <div class="sub" id="markSub">—</div>
-      <div class="markopts" id="markOpts"></div>
-      <div class="sheet-actions">
-        <button class="btn btn-soft" type="button" data-close>Fechar</button>
-        <button class="btn btn-gold" type="button" id="btnMarkClear">Voltar ao padrão da escala</button>
-      </div>
-    </div></div>
-
-    <!-- Modal: ocorrência -->
-    <div class="overlay" id="ovOcc"><div class="sheet">
-      <h3 id="occFormTitle">Nova ocorrência</h3>
-      <div class="sub">Atrasos, faltas, atestados, avisos de chegada tardia ou saída antecipada — com motivo e observação.</div>
-      <form id="occForm">
-        <div class="fgrid">
-          <div class="full"><label for="oEmp">Funcionário *</label><select id="oEmp" required></select></div>
-          <div><label for="oTipo">Tipo *</label><select id="oTipo"></select></div>
-          <div><label for="oData">Data *</label><input id="oData" type="date" required /></div>
-          <div><label for="oHora">Horário</label><input id="oHora" type="time" /></div>
-          <div><label for="oMin">Minutos (atraso/extra)</label><input id="oMin" type="number" min="0" max="600" placeholder="Ex.: 25" /></div>
-          <div class="full"><label for="oMotivo">Motivo</label><input id="oMotivo" placeholder="Ex.: trânsito, consulta médica, transporte…" /></div>
-          <div class="full"><label for="oObs">Observação</label><textarea id="oObs" rows="2"></textarea></div>
-        </div>
-        <div class="sheet-actions">
-          <button class="btn btn-soft" type="button" data-close>Cancelar</button>
-          <button class="btn btn-danger" type="button" id="btnDelOcc" style="display:none">Excluir</button>
-          <button class="btn btn-gold" type="submit">Salvar ocorrência</button>
-        </div>
-      </form>
-    </div></div>
-
-    <!-- Modal: confirmação -->
-    <div class="overlay" id="ovConfirm"><div class="sheet">
-      <h3>Confirmar</h3>
-      <div class="sub" id="confirmMsg">—</div>
-      <div class="sheet-actions">
-        <button class="btn btn-soft" type="button" id="btnConfirmNo">Cancelar</button>
-        <button class="btn btn-danger" type="button" id="btnConfirmYes">Confirmar</button>
-      </div>
-    </div></div>
-
     <div class="toast" id="toast"></div>
 
     <script>
     'use strict';
     var LS_KEY = 'escalaAdminTeste.v2'; var LS_OLD = 'escalaAdminTeste.v1';
+    var LS_CARGOS_LOCAL = 'escalaAdmin.cargos.local';
     var DOW = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
     var DOWS = ['dom','seg','ter','qua','qui','sex','sáb'];
     var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
     var SCALE_LABEL = { fixa:'5x2 · folga fixa', rodizio:'5x2 · rodízio', '6x1':'6x1', '6x2':'6x2', '12x36':'12x36' };
     var MARK = {
-      FE:{code:'FE', label:'Folga extra', short:'FE'},
-      TX:{code:'TX', label:'Trabalho extra', short:'TX'},
+      FE:{code:'FE', label:'Folga extra', short:'F'},
+      TX:{code:'TX', label:'Trabalho extra', short:'T'},
       FER:{code:'FER', label:'Férias', short:'FÉ'},
       AT:{code:'AT', label:'Atestado', short:'AT'},
       FA:{code:'FA', label:'Falta', short:'FA'}
     };
-    var OCC = {
-      atraso:{label:'Atraso', cls:'p-at', bg:'var(--orange-bg)', fg:'var(--orange)'},
-      falta:{label:'Falta', cls:'p-falta', bg:'var(--red-bg)', fg:'var(--red)'},
-      atestado:{label:'Atestado', cls:'p-gold', bg:'var(--gold-soft)', fg:'#8a6d14'},
-      saida_antecipada:{label:'Saída antecipada', cls:'p-extra', bg:'var(--blue-bg)', fg:'var(--blue)'},
-      chegada_antecipada:{label:'Chegada antecipada', cls:'p-work', bg:'var(--teal-bg)', fg:'var(--teal)'},
-      hora_extra:{label:'Hora extra', cls:'p-ferias', bg:'var(--purple-bg)', fg:'var(--purple)'},
-      aviso_atraso:{label:'Aviso: vai chegar tarde', cls:'p-at', bg:'var(--orange-bg)', fg:'var(--orange)'},
-      aviso_saida:{label:'Aviso: vai sair cedo', cls:'p-extra', bg:'var(--blue-bg)', fg:'var(--blue)'}
-    };
-    var NOTE_CATS = ['Geral','Desempenho','Comportamento','Elogio','Advertência','Saúde','Folgas'];
+    var DEFAULT_CARGOS = ['Atendente','Vendedor','Caixa','Gerente','Auxiliar'];
 
     function pad(n){ return (n<10?'0':'')+n; }
     function iso(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
@@ -645,29 +337,15 @@
         {id:uid(), empId:'e7', data:iso(addDays(t,-4)), cat:'Geral', texto:'Falta sem aviso prévio — acompanhar pontualidade nas próximas semanas.'},
         {id:uid(), empId:'e6', data:iso(addDays(t,-2)), cat:'Desempenho', texto:'Resolveu a manutenção emergencial fora do horário; avaliar folga compensatória.'}
       ];
-      return { employees:emps, scales:scales, marks:marks, occurrences:occs, notes:notes };
-    }
-    function migrateOld(old){
-      // Converte v1 (escala dentro do funcionário) para v2 (escalas separadas)
-      try{
-        if(!old || !old.employees) return null;
-        var map={}, scales=[];
-        old.employees.forEach(function(e){
-          var key=[e.tipo,e.entrada,e.saida,e.intervalo,(e.folgas||[]).join(','),e.ciclo||''].join('|');
-          if(!map[key]){ var sc={id:'sc'+uid(), nome:(SCALE_LABEL[e.tipo]||'Escala')+' — '+ (e.entrada||'08:00')+' às '+(e.saida||'17:00'), tipo:e.tipo||'fixa', folgas:e.folgas||[], diasTrab:[], ciclo:e.ciclo||todayISO(), entrada:e.entrada||'08:00', saida:e.saida||'17:00', intervalo:e.intervalo||60, extrasMes:e.extrasMes||1, obs:''}; map[key]=sc.id; scales.push(sc); }
-          e.scaleId = map[key];
-          delete e.tipo; delete e.folgas; delete e.ciclo; delete e.entrada; delete e.saida; delete e.intervalo; delete e.extrasMes;
-        });
-        return {employees:old.employees, scales:scales, marks:old.marks||{}, occurrences:old.occurrences||[], notes:old.notes||[]};
-      }catch(err){ return null; }
+      return { employees:emps, scales:scales, marks:marks, occurrences:occs, notes:notes, cargos:[] };
     }
 
     /* ---------- Supabase (banco compartilhado) ----------
        Os dados vivem nas tabelas escalas / funcionarios / marcacoes /
-       ocorrencias / anotacoes do projeto Supabase. A chave abaixo é a
-       chave "publishable" (pública, feita para uso no navegador).
-       Nada mais é salvo em localStorage: o estado em memória é a
-       cópia de trabalho e save() sincroniza tudo com o Supabase. */
+       ocorrencias / anotacoes / cargos do projeto Supabase. A chave
+       abaixo é a chave "publishable" (pública, feita para uso no
+       navegador). Nada mais é salvo em localStorage, exceto os cargos
+       criados antes de a tabela "cargos" existir (ver loadCargos). */
     var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
     var SB_REST = SUPABASE_URL + '/rest/v1/';
@@ -775,6 +453,45 @@
       return { id: r.id, empId: r.funcionario_id, data: r.data,
         cat: r.categoria || 'Geral', texto: r.texto || '' };
     }
+    function cargoToDb(c){ return { id: c.id, nome: c.nome }; }
+    function cargoFromDb(r){ return { id: r.id, nome: r.nome }; }
+
+    /* ---------- Cargos ----------
+       A tabela "cargos" pode ainda não existir no Supabase (o usuário
+       cria com a query depois). Por isso o load dela é separado e
+       nunca derruba o load principal: se falhar, usamos a lista
+       padrão + os cargos já usados pelos funcionários + os cargos
+       criados antes, guardados em localStorage neste aparelho. */
+    var cargosAvailable = false; /* true quando a tabela cargos existe */
+    function loadLocalCargos(){
+      try{ var raw = localStorage.getItem(LS_CARGOS_LOCAL); return raw ? JSON.parse(raw) : []; }
+      catch(err){ return []; }
+    }
+    function saveLocalCargos(list){
+      try{ localStorage.setItem(LS_CARGOS_LOCAL, JSON.stringify(list)); }catch(err){}
+    }
+    function loadCargos(){
+      return sbGet('cargos').then(function(rows){
+        cargosAvailable = true;
+        return (rows || []).map(cargoFromDb);
+      }).catch(function(){
+        cargosAvailable = false;
+        return loadLocalCargos();
+      });
+    }
+    function cargoNames(){
+      /* Lista única, na ordem: tabela/local, cargos já usados, padrão. */
+      var seen = {}, out = [];
+      function add(name){
+        var n = String(name || '').trim();
+        if(!n || seen[n.toLowerCase()]) return;
+        seen[n.toLowerCase()] = 1; out.push(n);
+      }
+      (state.cargos || []).forEach(function(c){ add(c.nome); });
+      (state.employees || []).forEach(function(e){ add(e.cargo); });
+      DEFAULT_CARGOS.forEach(add);
+      return out;
+    }
 
     var state;
     function load(){
@@ -787,23 +504,29 @@
           employees: (res[1] || []).map(empFromDb),
           marks: marksFromDb(res[2]),
           occurrences: (res[3] || []).map(occFromDb),
-          notes: (res[4] || []).map(noteFromDb)
+          notes: (res[4] || []).map(noteFromDb),
+          cargos: []
         };
         sbLoaded = true; sbOnline = true; setSbStatus(true);
+        return loadCargos().then(function(cargos){ state.cargos = cargos; });
       }).catch(function(err){
         /* Falha de conexão: mostra os dados de exemplo só na tela,
            sem gravá-los no Supabase. O botão "Restaurar exemplo"
            é que insere o exemplo no banco, quando o usuário pede. */
         sbLoaded = false; sbOnline = false;
         state = seedData();
+        state.cargos = loadLocalCargos();
         setSbStatus(false);
         setTimeout(function(){ toast('Não foi possível conectar ao Supabase — mostrando dados de exemplo locais.'); }, 0);
+        return null;
       });
     }
     /* save() sincroniza o estado inteiro com o Supabase: insere/atualiza
        tudo o que existe na tela e apaga no banco o que foi excluído
        nela (só apaga quando o load inicial funcionou, para nunca
        apagar dados reais por causa de uma falha de conexão).
+       Cargos só são sincronizados quando a tabela existe; antes
+       disso ficam em localStorage (ver loadCargos).
        As chamadas são enfileiradas para não se sobreporem. */
     function save(){
       sbSyncChain = sbSyncChain.then(syncState).catch(function(){});
@@ -816,7 +539,8 @@
         funcionarios: state.employees.map(function(e){ return e.id; }),
         marcacoes: markRows.map(function(m){ return m.id; }),
         ocorrencias: state.occurrences.map(function(o){ return o.id; }),
-        anotacoes: state.notes.map(function(n){ return n.id; })
+        anotacoes: state.notes.map(function(n){ return n.id; }),
+        cargos: state.cargos.map(function(c){ return c.id; })
       };
       return sbUpsert('escalas', state.scales.map(scaleToDb))
         .then(function(){ return sbUpsert('funcionarios', state.employees.map(empToDb)); })
@@ -824,13 +548,18 @@
         .then(function(){ return sbUpsert('ocorrencias', state.occurrences.map(occToDb)); })
         .then(function(){ return sbUpsert('anotacoes', state.notes.map(noteToDb)); })
         .then(function(){
+          if(!cargosAvailable) return null;
+          return sbUpsert('cargos', state.cargos.map(cargoToDb));
+        })
+        .then(function(){
           if(!sbLoaded) return null;
           return Promise.all([
             sbGet('escalas', '?select=id'), sbGet('funcionarios', '?select=id'),
             sbGet('marcacoes', '?select=id'), sbGet('ocorrencias', '?select=id'),
-            sbGet('anotacoes', '?select=id')
+            sbGet('anotacoes', '?select=id'),
+            cargosAvailable ? sbGet('cargos', '?select=id') : Promise.resolve([])
           ]).then(function(existing){
-            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes'];
+            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes', 'cargos'];
             var jobs = [];
             existing.forEach(function(rows, i){
               var gone = (rows || []).map(function(r){ return r.id; })
@@ -850,23 +579,8 @@
     function scaleById(id){ if(!id||!state.scales) return null; for(var i=0;i<state.scales.length;i++) if(state.scales[i].id===id) return state.scales[i]; return null; }
     function scaleOf(e){ return e ? scaleById(e.scaleId) : null; }
     function scaleLabelOf(e){ var s=scaleOf(e); return s ? s.nome : 'Sem escala'; }
-    function workDaysLabel(s){
-      if(!s) return '—';
-      if(s.diasTrab && s.diasTrab.length) return s.diasTrab.map(function(i){return DOW[i];}).join(', ');
-      if(s.tipo==='fixa') return [0,1,2,3,4,5,6].filter(function(i){return (s.folgas||[]).indexOf(i)<0;}).map(function(i){return DOW[i];}).join(', ');
-      if(s.tipo==='12x36') return 'Dia sim, dia não (12x36)';
-      if(s.tipo==='6x2') return '6 dias de trabalho / 2 de folga (ciclo)';
-      if(s.tipo==='6x1') return '6 dias de trabalho / 1 de folga (ciclo)';
-      return '5 dias de trabalho / 2 de folga (rodízio)';
-    }
 
     /* ---------- Lógica da escala ---------- */
-    function dailyHours(e){
-      var s = scaleOf(e); if(!s) return 0;
-      function mins(t){ var p=(t||'08:00').split(':'); return (+p[0])*60+(+p[1]); }
-      var d = mins(s.saida)-mins(s.entrada); if(d<=0) d+=1440;
-      return Math.max(0,(d-(+s.intervalo||0)))/60;
-    }
     function baseStatus(e, date){
       var s = scaleOf(e); if(!s) return 'F';
       var dow = date.getDay();
@@ -883,141 +597,68 @@
       var pos = ((diff % cycle)+cycle)%cycle;
       return pos < work ? 'T' : 'F';
     }
-    function statusOf(e, date){
-      var m = state.marks[e.id+'|'+iso(date)];
-      if(m) return m;
-      return baseStatus(e, date);
+    /* Estado de uma célula: {letter, cls, explicit}
+       - marcação manual: TX -> T vermelho forte, FE -> F verde forte,
+         FER/AT/FA mantêm as siglas antigas (dados não são perdidos);
+       - sem marcação: padrão da escala (T/F em tom claro);
+       - sem escala: célula vazia. */
+    function cellState(e, date){
+      var key = e.id+'|'+iso(date);
+      var m = state.marks[key];
+      if(m === 'TX') return {letter:'T', cls:'c-T', explicit:true};
+      if(m === 'FE') return {letter:'F', cls:'c-F', explicit:true};
+      if(m === 'FER') return {letter:'FÉ', cls:'c-FER', explicit:true};
+      if(m === 'AT') return {letter:'AT', cls:'c-AT', explicit:true};
+      if(m === 'FA') return {letter:'FA', cls:'c-FA', explicit:true};
+      if(!scaleOf(e)) return {letter:'', cls:'', explicit:false};
+      var b = baseStatus(e, date);
+      return b === 'T'
+        ? {letter:'T', cls:'c-T def', explicit:false}
+        : {letter:'F', cls:'c-F def', explicit:false};
     }
-    function isWork(code){ return code==='T' || code==='TX'; }
+    function isWorkCell(e, date){
+      var st = cellState(e, date);
+      return st.letter === 'T';
+    }
     function monthStats(e, y, m){
-      var days = new Date(y, m+1, 0).getDate(); var s = {T:0,F:0,FE:0,TX:0,FER:0,AT:0,FA:0};
-      for(var d=1; d<=days; d++){ var c = statusOf(e, new Date(y,m,d)); if(s[c]!=null) s[c]++; }
-      s.worked = s.T + s.TX; s.hours = Math.round(s.worked * dailyHours(e) * 10)/10;
-      return s;
+      var days = new Date(y, m+1, 0).getDate();
+      var t = 0, f = 0;
+      for(var d=1; d<=days; d++){
+        var st = cellState(e, new Date(y,m,d));
+        if(st.letter === 'T') t++;
+        else if(st.letter === 'F' || st.letter === 'FÉ') f++;
+      }
+      return { T:t, F:f, hours: t * 8 };
     }
     function toast(msg){
       var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
       clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
     }
 
-    /* ---------- Navegação ---------- */
-    var curView = 'hoje';
-    function go(view){
-      curView = view;
-      var views = document.querySelectorAll('.view');
-      for(var i=0;i<views.length;i++) views[i].classList.toggle('on', views[i].id==='view-'+view);
-      var tabs = document.querySelectorAll('#tabbar .tab');
-      for(var j=0;j<tabs.length;j++) tabs[j].classList.toggle('on', tabs[j].getAttribute('data-view')===view);
-      window.scrollTo(0,0);
-      render();
-    }
-    document.getElementById('tabbar').addEventListener('click', function(ev){
-      var b = ev.target.closest('.tab'); if(b) go(b.getAttribute('data-view'));
-    });
+    /* ---------- Planilha ---------- */
+    var gridYM = null;
     function render(){
-      if(curView==='hoje') renderToday();
-      else if(curView==='escala') renderGrid();
-      else if(curView==='equipe') renderTeam();
-      else if(curView==='escalas') renderScales();
-      else if(curView==='ocorrencias') renderOcc();
-      else if(curView==='relatorios') renderReports();
+      renderHeader();
+      renderGrid();
+      renderEmployees();
+      renderCargos();
     }
-
-    function statusPill(code){
-      if(code==='T') return '<span class="pill p-work">Trabalha</span>';
-      if(code==='F') return '<span class="pill p-off">Folga</span>';
-      if(code==='FE') return '<span class="pill p-extra">Folga extra</span>';
-      if(code==='TX') return '<span class="pill p-extra">Trabalho extra</span>';
-      if(code==='FER') return '<span class="pill p-ferias">Férias</span>';
-      if(code==='AT') return '<span class="pill p-at">Atestado</span>';
-      if(code==='FA') return '<span class="pill p-falta">Falta</span>';
-      return '';
-    }
-    function upcomingAlerts(){
-      var t = todayISO(); var out = [];
-      for(var i=0;i<state.occurrences.length;i++){
-        var o = state.occurrences[i];
-        if((o.tipo==='aviso_atraso'||o.tipo==='aviso_saida') && o.data>=t) out.push(o);
-      }
-      out.sort(function(a,b){ return a.data<b.data?-1:1; });
-      return out;
-    }
-    function occRow(o, showEmp){
-      var e = empById(o.empId); var meta = OCC[o.tipo]||OCC.atraso;
-      var when = fmtBR(o.data) + (o.hora ? ' · '+esc(o.hora) : '') + (o.min ? ' · '+o.min+' min' : '');
-      return '<button class="row-item" type="button" data-occ="'+o.id+'">'
-        + '<span class="occ-ic" style="background:'+meta.bg+';color:'+meta.fg+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>'
-        + '<span class="grow"><b>'+esc(meta.label)+(showEmp&&e ? ' — '+esc(e.nome.split(' ')[0])+' '+esc(e.nome.split(' ').slice(-1)[0]) : '')+'</b>'
-        + '<small>'+esc(when)+(o.motivo ? ' · '+esc(o.motivo) : '')+'</small></span>'
-        + '<span class="chev">›</span></button>';
-    }
-
-    /* ---------- Hoje ---------- */
-    function renderToday(){
-      var now = new Date(); var tIso = todayISO();
+    function renderHeader(){
+      var now = new Date();
       document.getElementById('topDate').textContent = DOW[now.getDay()]+', '+pad(now.getDate())+' de '+MONTHS[now.getMonth()];
-      document.getElementById('heroDayName').textContent = DOW[now.getDay()].toLowerCase();
-      var work=0, off=0, alerts = upcomingAlerts();
-      var html = '';
+      if(!gridYM) gridYM = {y:now.getFullYear(), m:now.getMonth()};
+      var title = MONTHS[gridYM.m].charAt(0).toUpperCase()+MONTHS[gridYM.m].slice(1)+' de '+gridYM.y;
+      document.getElementById('heroMonth').textContent = title.toLowerCase();
+      var work=0, off=0;
       state.employees.forEach(function(e){
-        var c = statusOf(e, now);
-        if(isWork(c)) work++; else off++;
-        html += '<button class="row-item" type="button" data-emp="'+e.id+'">'
-          + '<span class="avatar">'+esc(initials(e.nome))+'</span>'
-          + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'')+' · '+esc(e.setor||'')+' · '+esc(scaleLabelOf(e))+(scaleOf(e)?' · '+esc(scaleOf(e).entrada)+'–'+esc(scaleOf(e).saida):'')+'</small></span>'
-          + statusPill(c) + '</button>';
+        if(isWorkCell(e, now)) work++; else off++;
       });
-      var total = state.employees.length || 1;
+      document.getElementById('hsTotal').textContent = state.employees.length;
       document.getElementById('hsWork').textContent = work;
       document.getElementById('hsOff').textContent = off;
-      var pct = Math.round(work/total*100);
-      document.getElementById('hsCover').textContent = pct+'%';
-      document.getElementById('coverFill').style.width = pct+'%';
-      document.getElementById('hsAlert').textContent = alerts.length;
-      document.getElementById('heroSub').textContent = work+' de '+state.employees.length+' funcionários em serviço · '+state.scales.length+' escala(s) cadastrada(s) — 5x2 fixo e rodízio separados por escala';
-      document.getElementById('todayList').innerHTML = html || '<div class="empty">Nenhum funcionário cadastrado ainda.</div>';
-
-      var ah = '';
-      alerts.slice(0,4).forEach(function(o){
-        var e = empById(o.empId);
-        ah += '<div class="ai"><b>'+esc(e?e.nome.split(' ')[0]:'')+'</b> — '+esc(OCC[o.tipo].label.replace('Aviso: ',''))+' em '+fmtBR(o.data)+(o.hora?' às '+esc(o.hora):'')+(o.motivo?' · '+esc(o.motivo):'')+'</div>';
-      });
-      document.getElementById('alertSec').style.display = alerts.length ? 'block' : 'none';
-      document.getElementById('alertList').innerHTML = ah;
-
-      var s7 = '';
-      for(var i=0;i<7;i++){
-        var d = addDays(now, i); var w=0;
-        state.employees.forEach(function(e){ if(isWork(statusOf(e,d))) w++; });
-        s7 += '<div class="d7'+(i===0?' today':'')+'"><div class="dw">'+DOWS[d.getDay()].toUpperCase()+'</div><div class="dn">'+d.getDate()+'</div><div class="dc">'+w+' trab.</div></div>';
-      }
-      document.getElementById('strip7').innerHTML = s7;
-
-      var todays = state.occurrences.filter(function(o){ return o.data===tIso; });
-      todays.sort(function(a,b){ return (a.hora||'')<(b.hora||'')?-1:1; });
-      document.getElementById('todayOcc').innerHTML = todays.length ? todays.map(function(o){ return occRow(o,true); }).join('') : '<div class="empty">Nenhuma ocorrência registrada hoje.</div>';
-
-      var fns = [
-        {t:'Cadastro de funcionários', d:'Só dados pessoais: nome, CPF, RG, cargo, setor, contato e admissão', v:'equipe', ic:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/>'},
-        {t:'Grade mensal da escala', d:'Mês inteiro da equipe — toque no dia para marcar', v:'escala', ic:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'},
-        {t:'Cadastro de escalas', d:'Nome, entrada/saída, intervalo e dias — separado do funcionário', v:'escalas', ic:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>'},
-        {t:'Puxar funcionário p/ escala', d:'Abra a escala e associe quem trabalha nela', v:'escalas', ic:'<path d="M21 12a9 9 0 11-2.6-6.4M21 4v5h-5"/>'},
-        {t:'Ocorrências e avisos', d:'Atraso, falta, atestado, saída cedo e avisos prévios', v:'ocorrencias', ic:'<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/>'},
-        {t:'Anotações por funcionário', d:'Histórico livre na ficha: desempenho, elogios, saúde…', v:'equipe', ic:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6M9 12h6"/>'},
-        {t:'Relatórios mensais', d:'Resumo, cobertura diária, faltas/atrasos e férias + CSV', v:'relatorios', ic:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'},
-        {t:'Férias e folgas extras', d:'Marque direto na grade do mês, dia a dia', v:'escala', ic:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>'}
-      ];
-      var fgEl = document.getElementById('fnGrid');
-      if(!fgEl._built){
-        fgEl._built = 1;
-        fgEl.innerHTML = fns.map(function(f){
-          return '<button class="fn" type="button" data-goto="'+f.v+'"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+f.ic+'</svg></span><span><b>'+f.t+'</b><span>'+f.d+'</span></span></button>';
-        }).join('');
-      }
+      document.getElementById('hsCargos').textContent = cargoNames().length;
+      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T ou F';
     }
-
-    /* ---------- Grade mensal ---------- */
-    var gridYM = null;
     function renderGrid(){
       var now = new Date();
       if(!gridYM) gridYM = {y:now.getFullYear(), m:now.getMonth()};
@@ -1025,170 +666,84 @@
       document.getElementById('gridTitle').textContent = MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)+' de '+y;
       var days = new Date(y, m+1, 0).getDate();
       var tIso = todayISO();
-      var head = '<thead><tr><th class="emp">Funcionário</th>';
-      for(var d=1; d<=days; d++){ var dt = new Date(y,m,d); head += '<th>'+d+'<small>'+DOWS[dt.getDay()]+'</small></th>'; }
-      head += '</tr></thead>';
-      var body = '<tbody>';
+      var html = '<thead><tr><th class="emp" rowspan="2">Funcionário</th>';
+      for(var d=1; d<=days; d++){ html += '<th>'+d+'</th>'; }
+      html += '<th class="tot" rowspan="2">Dias T</th><th class="tot" rowspan="2">Dias F</th><th class="tot" rowspan="2">Horas</th></tr>';
+      html += '<tr class="wd">';
+      for(var d2=1; d2<=days; d2++){ html += '<th>'+DOWS[new Date(y,m,d2).getDay()]+'</th>'; }
+      html += '</tr></thead><tbody>';
+      if(!state.employees.length){
+        html += '<tr><td class="emp"><b>Nenhum funcionário</b><small>Toque em “+ Novo funcionário”</small></td>';
+        for(var z=1; z<=days; z++){ html += '<td></td>'; }
+        html += '<td class="tot">0</td><td class="tot">0</td><td class="tot">0h</td></tr>';
+      }
       state.employees.forEach(function(e){
-        body += '<tr><td class="emp"><b>'+esc(e.nome.split(' ')[0])+' '+esc(e.nome.split(' ').slice(-1)[0])+'</b><small>'+esc(scaleLabelOf(e))+'</small></td>';
-        for(var d2=1; d2<=days; d2++){
-          var dt2 = new Date(y,m,d2); var c = statusOf(e, dt2);
-          var label = c==='T'?'T':(c==='F'?'F':MARK[c].short);
-          body += '<td><button type="button" class="cell c-'+c+(iso(dt2)===tIso?' today-col':'')+'" data-mark="'+e.id+'|'+iso(dt2)+'" title="'+esc(e.nome)+' · '+fmtBR(iso(dt2))+'">'+label+'</button></td>';
+        var st = monthStats(e, y, m);
+        html += '<tr><td class="emp"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+' · '+esc(scaleLabelOf(e))+'</small>'
+          + '<span class="rowbtns"><button type="button" data-edit-emp="'+e.id+'">Editar</button>'
+          + '<button type="button" data-del-emp="'+e.id+'">Excluir</button></span></td>';
+        for(var d3=1; d3<=days; d3++){
+          var dt = new Date(y,m,d3);
+          var cs = cellState(e, dt);
+          var tip = esc(e.nome)+' · '+fmtBR(iso(dt))+' · '+(cs.letter ? (cs.letter==='T'?'Trabalha':cs.letter==='F'?'Folga':MARK[cs.letter==='FÉ'?'FER':cs.letter]?MARK[cs.letter==='FÉ'?'FER':cs.letter].label:cs.letter) : 'Sem marcação')+(cs.letter ? (cs.explicit?' (marcado à mão)':' (padrão da escala)') : '');
+          html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+e.id+'|'+iso(dt)+'" title="'+tip+'">'+cs.letter+'</button></td>';
         }
-        body += '</tr>';
+        html += '<td class="tot">'+st.T+'</td><td class="tot">'+st.F+'</td><td class="tot">'+st.hours+'h</td></tr>';
       });
-      body += '</tbody>';
-      document.getElementById('gridTable').innerHTML = head + (state.employees.length ? body : '<tbody><tr><td class="emp">Sem funcionários</td></tr></tbody>');
-      document.getElementById('gridLegend').innerHTML =
-        '<span class="pill p-work">T · Trabalha</span><span class="pill p-off">F · Folga da escala</span>'
-        + '<span class="pill p-extra">FE · Folga extra</span><span class="pill p-extra">TX · Trabalho extra</span>'
-        + '<span class="pill p-ferias">FÉ · Férias</span><span class="pill p-at">AT · Atestado</span><span class="pill p-falta">FA · Falta</span>';
-    }
-
-    /* ---------- Equipe ---------- */
-    function renderTeam(){
-      var sem=0;
-      state.employees.forEach(function(e){ if(!e.scaleId) sem++; });
-      document.getElementById('teamStats').innerHTML =
-        '<div class="stat"><b>'+state.employees.length+'</b><span>FUNCIONÁRIOS</span></div>'
-        + '<div class="stat"><b>'+state.scales.length+'</b><span>ESCALAS CRIADAS</span></div>'
-        + '<div class="stat"><b>'+sem+'</b><span>SEM ESCALA</span></div>';
-      var q = (document.getElementById('teamSearch').value||'').toLowerCase();
-      var now = new Date();
-      var list = state.employees.filter(function(e){
-        return !q || (e.nome+' '+(e.cargo||'')+' '+(e.setor||'')+' '+scaleLabelOf(e)).toLowerCase().indexOf(q)>=0;
-      });
-      document.getElementById('teamList').innerHTML = list.length ? list.map(function(e){
-        var c = statusOf(e, now); var s = scaleOf(e);
-        return '<button class="row-item" type="button" data-emp="'+e.id+'">'
-          + '<span class="avatar">'+esc(initials(e.nome))+'</span>'
-          + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+' · '+esc(e.setor||'—')+' · '+esc(scaleLabelOf(e))+(s?' · '+esc(s.entrada)+'–'+esc(s.saida):' · associe na aba Escalas')+'</small></span>'
-          + statusPill(c) + '</button>';
-      }).join('') : '<div class="empty">Nenhum funcionário encontrado.</div>';
-    }
-
-    /* ---------- Escalas (cadastro separado) ---------- */
-    function renderScales(){
-      var el = document.getElementById('scaleList');
-      document.getElementById('scaleEmpty').style.display = state.scales.length ? 'none' : 'block';
-      el.innerHTML = state.scales.map(function(s){
-        var members = state.employees.filter(function(e){ return e.scaleId===s.id; });
-        return '<button class="row-item" type="button" data-scale="'+s.id+'">'
-          + '<span class="occ-ic" style="background:var(--green);color:var(--gold2);width:42px;height:42px;border-radius:11px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>'
-          + '<span class="grow"><b>'+esc(s.nome)+'</b><small>'+esc(SCALE_LABEL[s.tipo]||s.tipo)+' · '+esc(s.entrada)+'–'+esc(s.saida)+' · intervalo '+(+s.intervalo||0)+' min<br>'+esc(workDaysLabel(s))+'</small></span>'
-          + '<span class="pill p-gold">'+members.length+' func.</span><span class="chev">›</span></button>';
-      }).join('');
-    }
-
-    /* ---------- Ocorrências ---------- */
-    var occFilter = 'todas';
-    function renderOcc(){
-      var alerts = upcomingAlerts();
-      document.getElementById('occAlertBox').style.display = alerts.length ? 'block' : 'none';
-      document.getElementById('occAlertList').innerHTML = alerts.map(function(o){
-        var e = empById(o.empId);
-        return '<div class="ai"><b>'+esc(e?e.nome:'')+'</b> — '+esc(OCC[o.tipo].label)+' em '+fmtBR(o.data)+(o.hora?' às '+esc(o.hora):'')+(o.motivo?' · '+esc(o.motivo):'')+'</div>';
-      }).join('');
-      var types = ['todas'].concat(Object.keys(OCC));
-      document.getElementById('occFilters').innerHTML = types.map(function(t){
-        return '<button type="button" class="rtab'+(occFilter===t?' on':'')+'" data-occfilter="'+t+'">'+(t==='todas'?'Todas':OCC[t].label)+'</button>';
-      }).join('');
-      var list = state.occurrences.slice().sort(function(a,b){ return a.data<b.data?1:(a.data>b.data?-1:(b.created||0)-(a.created||0)); });
-      if(occFilter!=='todas') list = list.filter(function(o){ return o.tipo===occFilter; });
-      document.getElementById('occList').innerHTML = list.length ? list.map(function(o){ return occRow(o,true); }).join('') : '<div class="empty">Nenhuma ocorrência neste filtro.</div>';
-    }
-
-    /* ---------- Relatórios ---------- */
-    var repYM = null, repType = 'resumo';
-    var REP_TYPES = { resumo:'Resumo mensal', cobertura:'Cobertura diária', faltas:'Faltas, atrasos e atestados', ferias:'Férias e afastamentos' };
-    function renderReports(){
-      var now = new Date();
-      if(!repYM) repYM = {y:now.getFullYear(), m:now.getMonth()};
-      var y = repYM.y, m = repYM.m;
-      document.getElementById('repTitle').textContent = MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)+' de '+y;
-      document.getElementById('repTabs').innerHTML = Object.keys(REP_TYPES).map(function(k){
-        return '<button type="button" class="rtab'+(repType===k?' on':'')+'" data-reptype="'+k+'">'+REP_TYPES[k]+'</button>';
-      }).join('');
-      var body = document.getElementById('repBody');
-      var days = new Date(y, m+1, 0).getDate();
-      var prefix = y+'-'+pad(m+1);
-
-      if(repType==='resumo'){
-        var totW=0, totH=0;
-        var rows = state.employees.map(function(e){
-          var s = monthStats(e, y, m); totW += s.worked; totH += s.hours;
-          var occCount = state.occurrences.filter(function(o){ return o.empId===e.id && o.data.indexOf(prefix)===0; }).length;
-          return '<tr><td><b>'+esc(e.nome.split(' ')[0])+' '+esc(e.nome.split(' ').slice(-1)[0])+'</b><br><small class="mini">'+esc(scaleLabelOf(e))+'</small></td>'
-            + '<td class="num">'+s.worked+'</td><td class="num">'+(s.F+s.FE)+'</td><td class="num">'+s.FER+'</td><td class="num">'+s.AT+'</td><td class="num">'+s.FA+'</td><td class="num">'+occCount+'</td><td class="num"><b>'+s.hours+'h</b></td></tr>';
-        }).join('');
-        body.innerHTML = '<div class="statgrid" style="margin-bottom:.6rem">'
-          + '<div class="stat"><b>'+state.employees.length+'</b><span>FUNCIONÁRIOS</span></div>'
-          + '<div class="stat"><b>'+totW+'</b><span>DIAS TRABALHADOS</span></div>'
-          + '<div class="stat"><b>'+Math.round(totH)+'h</b><span>HORAS NO MÊS</span></div></div>'
-          + '<div class="card rep-scroll"><table class="rep"><thead><tr><th>Funcionário</th><th class="num">Trab.</th><th class="num">Folgas</th><th class="num">Férias</th><th class="num">Atest.</th><th class="num">Faltas</th><th class="num">Ocorr.</th><th class="num">Horas</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-          + '<p class="mini" style="margin-top:.45rem">Horas estimadas pela jornada cadastrada (entrada, saída e intervalo). Jornada 5x2 atual: teto de 42h semanais.</p>';
+      html += '</tbody><tfoot><tr><td class="emp">Trabalhando no dia</td>';
+      for(var d4=1; d4<=days; d4++){
+        var dt4 = new Date(y,m,d4); var w=0;
+        state.employees.forEach(function(e){ if(isWorkCell(e, dt4)) w++; });
+        html += '<td>'+w+'</td>';
       }
-      else if(repType==='cobertura'){
-        var rowsC = '';
-        for(var d=1; d<=days; d++){
-          var dt = new Date(y,m,d); var w=0;
-          state.employees.forEach(function(e){ if(isWork(statusOf(e,dt))) w++; });
-          var pct = state.employees.length ? Math.round(w/state.employees.length*100) : 0;
-          rowsC += '<tr><td><b>'+pad(d)+'/'+pad(m+1)+'</b> <small class="mini">'+DOW[dt.getDay()]+'</small></td><td class="num">'+w+' de '+state.employees.length+'</td><td><div class="meter'+(pct<50?' low':'')+'"><i style="width:'+pct+'%"></i></div></td><td class="num">'+pct+'%</td></tr>';
-        }
-        body.innerHTML = '<div class="card rep-scroll"><table class="rep"><thead><tr><th>Dia</th><th class="num">Em serviço</th><th>Cobertura</th><th class="num">%</th></tr></thead><tbody>'+rowsC+'</tbody></table></div>'
-          + '<p class="mini" style="margin-top:.45rem">Dias abaixo de 50% de cobertura aparecem com a barra vermelha — vale conferir folgas coincidentes no rodízio.</p>';
-      }
-      else if(repType==='faltas'){
-        var agg = {};
-        state.occurrences.forEach(function(o){
-          if(o.data.indexOf(prefix)!==0) return;
-          if(!agg[o.empId]) agg[o.empId] = {falta:0, atraso:0, atestado:0, minAtraso:0, saida:0};
-          var a = agg[o.empId];
-          if(o.tipo==='falta') a.falta++;
-          if(o.tipo==='atraso'||o.tipo==='aviso_atraso'){ a.atraso++; a.minAtraso += (+o.min||0); }
-          if(o.tipo==='atestado') a.atestado++;
-          if(o.tipo==='saida_antecipada'||o.tipo==='aviso_saida') a.saida++;
-        });
-        var ids = Object.keys(agg).sort(function(a,b){ return (agg[b].falta+agg[b].atraso)-(agg[a].falta+agg[a].atraso); });
-        var rowsF = ids.map(function(id){
-          var e = empById(id); var a = agg[id];
-          return '<tr><td><b>'+esc(e?e.nome:'—')+'</b></td><td class="num">'+a.falta+'</td><td class="num">'+a.atraso+'</td><td class="num">'+a.minAtraso+' min</td><td class="num">'+a.atestado+'</td><td class="num">'+a.saida+'</td></tr>';
-        }).join('');
-        body.innerHTML = '<div class="card rep-scroll"><table class="rep"><thead><tr><th>Funcionário</th><th class="num">Faltas</th><th class="num">Atrasos</th><th class="num">Tempo atraso</th><th class="num">Atestados</th><th class="num">Saídas cedo</th></tr></thead><tbody>'
-          + (rowsF || '<tr><td colspan="6" class="empty">Sem faltas, atrasos ou atestados neste mês.</td></tr>') + '</tbody></table></div>';
-      }
-      else {
-        var rowsV = '';
-        state.employees.forEach(function(e){
-          var s = monthStats(e, y, m);
-          if(s.FER>0 || s.AT>0 || s.FE>0){
-            rowsV += '<tr><td><b>'+esc(e.nome)+'</b></td><td class="num">'+s.FER+'</td><td class="num">'+s.AT+'</td><td class="num">'+s.FE+'</td><td class="num">'+(e.extrasMes||0)+'</td></tr>';
-          }
-        });
-        body.innerHTML = '<div class="card rep-scroll"><table class="rep"><thead><tr><th>Funcionário</th><th class="num">Dias de férias</th><th class="num">Atestado</th><th class="num">Folgas extras</th><th class="num">Cota mensal</th></tr></thead><tbody>'
-          + (rowsV || '<tr><td colspan="5" class="empty">Nenhuma férias, atestado ou folga extra neste mês.</td></tr>') + '</tbody></table></div>'
-          + '<p class="mini" style="margin-top:.45rem">A cota é o número de folgas extras mensais definido no cadastro da escala de cada funcionário.</p>';
-      }
-    }
-    function exportCsv(){
-      var y = repYM.y, m = repYM.m;
-      var lines = ['Funcionario;Escala;Dias trabalhados;Folgas;Ferias;Atestados;Faltas;Horas estimadas'];
-      state.employees.forEach(function(e){
-        var s = monthStats(e, y, m);
-        lines.push([e.nome, scaleLabelOf(e), s.worked, s.F+s.FE, s.FER, s.AT, s.FA, String(s.hours).replace('.',',')].join(';'));
-      });
-      var blob = new Blob(['\ufeff'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'relatorio-escala-'+y+'-'+pad(m+1)+'.csv';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-      toast('Relatório CSV exportado.');
+      var totT=0, totF=0, totH=0;
+      state.employees.forEach(function(e){ var s=monthStats(e,y,m); totT+=s.T; totF+=s.F; totH+=s.hours; });
+      html += '<td class="tot">'+totT+'</td><td class="tot">'+totF+'</td><td class="tot">'+totH+'h</td></tr></tfoot>';
+      document.getElementById('gridTable').innerHTML = html;
     }
 
-    /* ---------- Modais ---------- */
+    /* ---------- Funcionários ---------- */
+    function renderEmployees(){
+      document.getElementById('empCount').textContent = state.employees.length+' cadastrado(s)';
+      var el = document.getElementById('empList');
+      el.innerHTML = state.employees.length ? state.employees.map(function(e){
+        return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span>'
+          + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+(e.cpf?' · CPF '+esc(e.cpf):'')+' · '+esc(scaleLabelOf(e))+'</small></span>'
+          + '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button></div>';
+      }).join('') : '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo”.</div>';
+    }
+
+    /* ---------- Cargos ---------- */
+    function renderCargos(){
+      var names = cargoNames();
+      document.getElementById('cargoNotice').style.display = cargosAvailable ? 'none' : 'block';
+      document.getElementById('cargoChips').innerHTML = names.length ? names.map(function(n){
+        var inUse = state.employees.some(function(e){ return (e.cargo||'').toLowerCase() === n.toLowerCase(); });
+        return '<span class="chip">'+esc(n)+(inUse ? '' : ' <button type="button" data-del-cargo="'+esc(n)+'" title="Remover cargo">×</button>')+'</span>';
+      }).join('') : '<div class="empty">Nenhum cargo criado ainda.</div>';
+      fillCargoSelect();
+    }
+    function fillCargoSelect(){
+      var sel = document.getElementById('fCargo');
+      var cur = sel.value;
+      sel.innerHTML = cargoNames().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('');
+      if(cur && cargoNames().indexOf(cur) >= 0) sel.value = cur;
+    }
+
+    /* ---------- Clique na célula: vazio -> T -> F -> vazio ---------- */
+    function cycleCell(empId, dateStr){
+      var e = empById(empId); if(!e) return;
+      var key = empId+'|'+dateStr;
+      var cur = state.marks[key];
+      if(!cur){ state.marks[key] = 'TX'; }
+      else if(cur === 'TX'){ state.marks[key] = 'FE'; }
+      else if(cur === 'FE'){ delete state.marks[key]; }
+      else { state.marks[key] = 'TX'; } /* FER/AT/FA antigos: primeiro clique vira T */
+      save();
+      render();
+    }
+
+    /* ---------- Modal de funcionário (Nome, CPF, Cargo) ---------- */
     function openOv(id){ document.getElementById(id).classList.add('open'); }
     function closeOv(el){ el.classList.remove('open'); }
     document.querySelectorAll('.overlay').forEach(function(ov){
@@ -1197,333 +752,101 @@
     document.querySelectorAll('[data-close]').forEach(function(b){
       b.addEventListener('click', function(){ closeOv(b.closest('.overlay')); });
     });
-
-    var confirmCb = null;
-    function askConfirm(msg, cb){
-      document.getElementById('confirmMsg').textContent = msg;
-      confirmCb = cb; openOv('ovConfirm');
-    }
-    document.getElementById('btnConfirmNo').addEventListener('click', function(){ confirmCb = null; closeOv(document.getElementById('ovConfirm')); });
-    document.getElementById('btnConfirmYes').addEventListener('click', function(){
-      var cb = confirmCb; confirmCb = null; closeOv(document.getElementById('ovConfirm')); if(cb) cb();
-    });
-
-    /* Formulário de funcionário — SOMENTE dados pessoais */
     var editingEmp = null;
-    function fillEmpScaleSelect(selected){
-      var sel = document.getElementById('fEscala');
-      sel.innerHTML = '<option value="">Sem escala — associar depois</option>' + state.scales.map(function(s){ return '<option value="'+s.id+'">'+esc(s.nome)+' ('+esc(s.entrada)+'–'+esc(s.saida)+')</option>'; }).join('');
-      if(selected) sel.value = selected;
-    }
     function openEmpForm(e){
       editingEmp = e || null;
       document.getElementById('empFormTitle').textContent = e ? 'Editar funcionário' : 'Novo funcionário';
       document.getElementById('btnDelEmp').style.display = e ? 'block' : 'none';
       document.getElementById('fNome').value = e ? e.nome : '';
       document.getElementById('fCpf').value = e ? (e.cpf||'') : '';
-      document.getElementById('fRg').value = e ? (e.rg||'') : '';
-      document.getElementById('fCargo').value = e ? (e.cargo||'') : '';
-      document.getElementById('fSetor').value = e ? (e.setor||'') : '';
-      document.getElementById('fTel').value = e ? (e.tel||'') : '';
-      document.getElementById('fEmail').value = e ? (e.email||'') : '';
-      document.getElementById('fAdm').value = e ? (e.adm||'') : '';
-      fillEmpScaleSelect(e ? (e.scaleId||'') : '');
-      document.getElementById('fObs').value = e ? (e.obs||'') : '';
+      fillCargoSelect();
+      document.getElementById('fCargo').value = e ? (e.cargo||'') : (cargoNames()[0] || '');
       openOv('ovEmp');
     }
     document.getElementById('empForm').addEventListener('submit', function(ev){
       ev.preventDefault();
-      var data = {
-        nome: document.getElementById('fNome').value.trim(),
-        cpf: document.getElementById('fCpf').value.trim(),
-        rg: document.getElementById('fRg').value.trim(),
-        cargo: document.getElementById('fCargo').value.trim(),
-        setor: document.getElementById('fSetor').value.trim(),
-        tel: document.getElementById('fTel').value.trim(),
-        email: document.getElementById('fEmail').value.trim(),
-        adm: document.getElementById('fAdm').value,
-        scaleId: document.getElementById('fEscala').value || '',
-        obs: document.getElementById('fObs').value.trim()
-      };
-      if(!data.nome){ toast('Informe o nome completo.'); return; }
-      if(editingEmp){ for(var k in data) editingEmp[k] = data[k]; toast('Funcionário atualizado.'); }
-      else { data.id = uid(); state.employees.push(data); toast('Funcionário cadastrado. Associe a uma escala na aba Escalas.'); }
+      var nome = document.getElementById('fNome').value.trim();
+      var cpf = document.getElementById('fCpf').value.trim();
+      var cargo = document.getElementById('fCargo').value;
+      if(!nome){ toast('Informe o nome completo.'); return; }
+      if(!cargo){ toast('Escolha um cargo (crie um na área de Cargos).'); return; }
+      if(editingEmp){
+        editingEmp.nome = nome; editingEmp.cpf = cpf; editingEmp.cargo = cargo;
+        toast('Funcionário atualizado.');
+      } else {
+        state.employees.push({ id: uid(), nome: nome, cpf: cpf, cargo: cargo,
+          rg:'', setor:'', tel:'', email:'', adm:'', situacao:'ativo', obs:'', scaleId:'' });
+        toast('Funcionário cadastrado.');
+      }
       save(); closeOv(document.getElementById('ovEmp')); render();
     });
     document.getElementById('btnDelEmp').addEventListener('click', function(){
       if(!editingEmp) return;
-      var empRef = editingEmp;
-      askConfirm('Excluir ' + empRef.nome + ' e todo o histórico dele?', function(){
-      var id = empRef.id;
+      if(!window.confirm('Excluir ' + editingEmp.nome + ' e todo o histórico dele?')) return;
+      var id = editingEmp.id;
       state.employees = state.employees.filter(function(e){ return e.id!==id; });
       state.occurrences = state.occurrences.filter(function(o){ return o.empId!==id; });
       state.notes = state.notes.filter(function(n){ return n.empId!==id; });
       Object.keys(state.marks).forEach(function(key){ if(key.indexOf(id+'|')===0) delete state.marks[key]; });
       save(); closeOv(document.getElementById('ovEmp')); render(); toast('Funcionário excluído.');
-      });
     });
 
-    /* Formulário de escala — cadastro separado */
-    var editingScale = null;
-    function buildCheck(containerId, prefix){
-      document.getElementById(containerId).innerHTML = DOW.map(function(name,i){
-        return '<label><input type="checkbox" value="'+i+'" class="'+prefix+'" /> '+name+'</label>';
-      }).join('');
-    }
-    buildCheck('sFolgas','sFolgaChk'); buildCheck('sDiasTrab','sDiaChk');
-    function syncScaleFormVisibility(){
-      var tipo = document.getElementById('sTipo').value;
-      document.getElementById('rowSFolgas').style.display = tipo==='fixa' ? 'block' : 'none';
-      document.getElementById('rowSDiasTrab').style.display = tipo==='fixa' ? 'block' : 'none';
-      document.getElementById('rowSCiclo').style.display = tipo==='fixa' ? 'none' : 'block';
-    }
-    document.getElementById('sTipo').addEventListener('change', syncScaleFormVisibility);
-    function openScaleForm(s){
-      editingScale = s || null;
-      document.getElementById('scaleFormTitle').textContent = s ? 'Editar escala' : 'Nova escala';
-      document.getElementById('btnDelScale').style.display = s ? 'block' : 'none';
-      document.getElementById('sNome').value = s ? s.nome : '';
-      document.getElementById('sTipo').value = s ? s.tipo : 'fixa';
-      document.getElementById('sEntrada').value = s ? s.entrada : '08:00';
-      document.getElementById('sSaida').value = s ? s.saida : '16:24';
-      document.getElementById('sIntervalo').value = s ? s.intervalo : 60;
-      document.getElementById('sExtras').value = s ? (s.extrasMes||1) : 1;
-      document.getElementById('sCiclo').value = s ? (s.ciclo||todayISO()) : todayISO();
-      document.getElementById('sObs').value = s ? (s.obs||'') : '';
-      document.querySelectorAll('.sFolgaChk').forEach(function(c){ c.checked = s ? (s.folgas||[]).indexOf(+c.value)>=0 : (+c.value===0||+c.value===6); });
-      document.querySelectorAll('.sDiaChk').forEach(function(c){ c.checked = s ? (s.diasTrab||[]).indexOf(+c.value)>=0 : false; });
-      syncScaleFormVisibility();
-      openOv('ovScale');
-    }
-    document.getElementById('scaleForm').addEventListener('submit', function(ev){
+    /* ---------- Criar / remover cargo ---------- */
+    document.getElementById('cargoForm').addEventListener('submit', function(ev){
       ev.preventDefault();
-      var folgas=[], dias=[];
-      document.querySelectorAll('.sFolgaChk').forEach(function(c){ if(c.checked) folgas.push(+c.value); });
-      document.querySelectorAll('.sDiaChk').forEach(function(c){ if(c.checked) dias.push(+c.value); });
-      var data = {
-        nome: document.getElementById('sNome').value.trim(),
-        tipo: document.getElementById('sTipo').value,
-        entrada: document.getElementById('sEntrada').value || '08:00',
-        saida: document.getElementById('sSaida').value || '17:00',
-        intervalo: +document.getElementById('sIntervalo').value || 0,
-        extrasMes: +document.getElementById('sExtras').value || 0,
-        ciclo: document.getElementById('sCiclo').value || todayISO(),
-        folgas: folgas, diasTrab: dias,
-        obs: document.getElementById('sObs').value.trim()
-      };
-      if(!data.nome){ toast('Informe o nome da escala.'); return; }
-      if(data.tipo==='fixa' && !dias.length && folgas.length===0){ toast('Escolha os dias de folga ou de trabalho.'); return; }
-      if(data.tipo==='fixa' && !dias.length && folgas.length>=7){ toast('A escala precisa de dias de trabalho.'); return; }
-      var wasNew = !editingScale; var targetId = editingScale ? editingScale.id : null;
-      if(editingScale){ for(var k in data) editingScale[k]=data[k]; toast('Escala atualizada.'); }
-      else { data.id = 'sc'+uid(); targetId = data.id; state.scales.push(data); toast('Escala criada. Agora puxe os funcionários para ela.'); }
-      save(); closeOv(document.getElementById('ovScale')); render();
-      if(wasNew) openScaleDetail(targetId);
-    });
-    document.getElementById('btnDelScale').addEventListener('click', function(){
-      if(!editingScale) return; var ref = editingScale;
-      askConfirm('Excluir a escala "'+ref.nome+'"? Os funcionários ficam sem escala (não são excluídos).', function(){
-        state.employees.forEach(function(e){ if(e.scaleId===ref.id) e.scaleId=''; });
-        state.scales = state.scales.filter(function(s){ return s.id!==ref.id; });
-        save(); closeOv(document.getElementById('ovScale')); render(); toast('Escala excluída.');
-      });
-    });
-    function openScaleDetail(id){
-      var s = scaleById(id); if(!s) return;
-      var members = state.employees.filter(function(e){ return e.scaleId===id; });
-      var others = state.employees.filter(function(e){ return e.scaleId!==id; });
-      var html = '<div style="display:flex;gap:.6rem;align-items:flex-start"><div style="flex:1"><h3 style="font-size:1.08rem">'+esc(s.nome)+'</h3><div class="mini">'+esc(SCALE_LABEL[s.tipo]||s.tipo)+' · '+esc(s.entrada)+' – '+esc(s.saida)+' · intervalo '+(+s.intervalo||0)+' min</div></div><span class="pill p-gold">'+members.length+' func.</span></div>'
-        + '<dl class="kv" style="margin-top:.6rem"><div><dt>DIAS DE TRABALHO</dt><dd style="font-size:.74rem">'+esc(workDaysLabel(s))+'</dd></div>'
-        + '<div><dt>FOLGAS</dt><dd style="font-size:.74rem">'+(s.tipo==='fixa' ? esc((s.folgas||[]).map(function(i){return DOW[i];}).join(', ')||'—') : 'Pelo ciclo desde '+fmtBR(s.ciclo))+'</dd></div>'
-        + '<div><dt>FOLGAS EXTRAS / MÊS</dt><dd>'+(s.extrasMes||0)+'</dd></div><div><dt>JORNADA / DIA</dt><dd>'+(function(){var tmp={scaleId:id}; return Math.round(dailyHours(tmp)*100)/100;})()+'h</dd></div></dl>'
-        + (s.obs?'<p class="mini" style="margin-top:.4rem">'+esc(s.obs)+'</p>':'')
-        + '<div class="sheet-actions"><button class="btn btn-soft" type="button" id="sdEdit">Editar escala</button><button class="btn btn-ghost" type="button" id="sdGrid" style="background:var(--green);color:#f5efdb">Ver grade do mês</button></div>'
-        + '<h3 style="font-size:.95rem;margin-top:1rem">Funcionários nesta escala ('+members.length+')</h3>'
-        + '<div class="list" style="margin-top:.4rem">'+(members.length? members.map(function(e){ return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span><span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+' · '+esc(e.setor||'—')+'</small></span><button type="button" class="btn btn-soft btn-sm" data-remove-member="'+e.id+'">Remover</button></div>'; }).join('') : '<div class="empty">Nenhum funcionário nesta escala ainda — puxe abaixo.</div>')+'</div>'
-        + '<h3 style="font-size:.95rem;margin-top:1rem">Puxar funcionário para esta escala</h3><p class="mini">Toque em “Puxar” para associar. Se ele estava em outra escala, muda para esta.</p>'
-        + '<div class="list" style="margin-top:.4rem">'+(others.length? others.map(function(e){ var os=scaleOf(e); return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span><span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+' · atual: '+esc(os?os.nome:'Sem escala')+'</small></span><button type="button" class="btn btn-gold btn-sm" data-add-member="'+e.id+'">Puxar</button></div>'; }).join('') : '<div class="empty">Todos os funcionários já estão nesta escala.</div>')+'</div>'
-        + '<div class="sheet-actions"><button class="btn btn-soft" type="button" data-close>Fechar</button></div>';
-      var sheet = document.getElementById('scaleDetailSheet'); sheet.innerHTML = html;
-      sheet.querySelector('[data-close]').addEventListener('click', function(){ closeOv(document.getElementById('ovScaleDetail')); });
-      document.getElementById('sdEdit').addEventListener('click', function(){ closeOv(document.getElementById('ovScaleDetail')); openScaleForm(s); });
-      document.getElementById('sdGrid').addEventListener('click', function(){ closeOv(document.getElementById('ovScaleDetail')); go('escala'); });
-      sheet.querySelectorAll('[data-add-member]').forEach(function(b){ b.addEventListener('click', function(){ var e=empById(b.getAttribute('data-add-member')); if(e){ e.scaleId=id; save(); openScaleDetail(id); render(); toast(e.nome.split(' ')[0]+' puxado para '+s.nome+'.'); } }); });
-      sheet.querySelectorAll('[data-remove-member]').forEach(function(b){ b.addEventListener('click', function(){ var e=empById(b.getAttribute('data-remove-member')); if(e){ e.scaleId=''; save(); openScaleDetail(id); render(); toast('Funcionário removido desta escala.'); } }); });
-      openOv('ovScaleDetail');
-    }
-
-    /* Ficha do funcionário */
-    function openDetail(id){
-      var e = empById(id); if(!e) return;
-      var now = new Date();
-      var s = monthStats(e, now.getFullYear(), now.getMonth());
-      var c = statusOf(e, now);
-      var notes = state.notes.filter(function(n){ return n.empId===id; }).slice().sort(function(a,b){ return a.data<b.data?1:-1; });
-      var occs = state.occurrences.filter(function(o){ return o.empId===id; }).slice().sort(function(a,b){ return a.data<b.data?1:-1; });
-      var _sc = scaleOf(e); var folgaTxt = !_sc ? 'Sem escala — associe na aba Escalas' : (_sc.tipo==='fixa' ? ((_sc.folgas||[]).map(function(i){ return DOW[i]; }).join(' e ')||workDaysLabel(_sc)) : 'Ciclo desde '+fmtBR(_sc.ciclo));
-      var html = '<div style="display:flex;gap:.7rem;align-items:center;margin-bottom:.7rem">'
-        + '<span class="avatar" style="width:52px;height:52px;font-size:1.05rem">'+esc(initials(e.nome))+'</span>'
-        + '<div style="flex:1;min-width:0"><h3 style="font-size:1.12rem">'+esc(e.nome)+'</h3>'
-        + '<div class="mini">'+esc(e.cargo||'—')+' · '+esc(e.setor||'—')+'</div></div>' + statusPill(c) + '</div>'
-        + '<dl class="kv">'
-        + '<div><dt>ESCALA</dt><dd>'+esc(scaleLabelOf(e))+'</dd></div>'
-        + '<div><dt>FOLGAS</dt><dd>'+esc(folgaTxt||'—')+'</dd></div>'
-        + '<div><dt>HORÁRIO (DA ESCALA)</dt><dd>'+(_sc?esc(_sc.entrada)+' – '+esc(_sc.saida)+' ('+(+_sc.intervalo||0)+' min intervalo)':'—')+'</dd></div>'
-        + '<div><dt>JORNADA / DIA</dt><dd>'+(Math.round(dailyHours(e)*100)/100)+'h · ~'+(Math.round(dailyHours(e)*5*10)/10)+'h/sem no 5x2</dd></div>'
-        + '<div><dt>CPF</dt><dd>'+esc(e.cpf||'—')+'</dd></div>'
-        + '<div><dt>RG</dt><dd>'+esc(e.rg||'—')+'</dd></div>'
-        + '<div><dt>TELEFONE</dt><dd>'+esc(e.tel||'—')+'</dd></div>'
-        + '<div><dt>E-MAIL</dt><dd>'+esc(e.email||'—')+'</dd></div>'
-        + '<div><dt>ADMISSÃO</dt><dd>'+fmtBR(e.adm)+'</dd></div>'
-        + '<div><dt>FOLGAS EXTRAS / MÊS (ESCALA)</dt><dd>'+((_sc&&_sc.extrasMes)||0)+'</dd></div>'
-        + '</dl>'
-        + (e.obs ? '<p class="mini" style="margin-top:.5rem">'+esc(e.obs)+'</p>' : '')
-        + '<div class="statgrid" style="grid-template-columns:repeat(4,1fr);margin-top:.7rem">'
-        + '<div class="stat"><b>'+s.worked+'</b><span>TRAB. NO MÊS</span></div>'
-        + '<div class="stat"><b>'+(s.F+s.FE)+'</b><span>FOLGAS</span></div>'
-        + '<div class="stat"><b>'+s.FA+'</b><span>FALTAS</span></div>'
-        + '<div class="stat"><b>'+s.AT+'</b><span>ATESTADOS</span></div></div>'
-        + '<div class="sheet-actions"><button class="btn btn-soft" type="button" id="dEdit">Editar dados pessoais</button><button class="btn btn-soft" type="button" id="dScale">Trocar escala</button>'
-        + '<button class="btn btn-gold" type="button" id="dOcc">+ Ocorrência</button></div>'
-        + '<h3 style="font-size:.98rem;margin-top:1rem">Anotações</h3>'
-        + '<div class="list" style="margin-top:.45rem">' + (notes.length ? notes.map(function(n){
-            return '<div class="noteitem"><div class="nh"><span class="pill p-gold">'+esc(n.cat)+'</span><span>'+fmtBR(n.data)+'</span><span style="flex:1"></span><button type="button" class="btn btn-soft btn-sm" data-delnote="'+n.id+'">Excluir</button></div><p>'+esc(n.texto)+'</p></div>';
-          }).join('') : '<div class="empty">Nenhuma anotação ainda.</div>') + '</div>'
-        + '<form id="noteForm" style="margin-top:.55rem"><div class="fgrid">'
-        + '<div><label for="nCat">Categoria</label><select id="nCat">'+NOTE_CATS.map(function(ct){ return '<option>'+ct+'</option>'; }).join('')+'</select></div>'
-        + '<div><label for="nData">Data</label><input id="nData" type="date" value="'+todayISO()+'" /></div>'
-        + '<div class="full"><label for="nTexto">Nova anotação</label><textarea id="nTexto" rows="2" placeholder="Ex.: pediu troca de folga no fim do mês, elogiado por cliente…"></textarea></div></div>'
-        + '<div class="sheet-actions"><button class="btn btn-green" type="submit">Adicionar anotação</button></div></form>'
-        + '<h3 style="font-size:.98rem;margin-top:1rem">Ocorrências deste funcionário</h3>'
-        + '<div class="list" style="margin-top:.45rem">' + (occs.length ? occs.slice(0,8).map(function(o){ return occRow(o,false); }).join('') : '<div class="empty">Nenhuma ocorrência registrada.</div>') + '</div>'
-        + '<div class="sheet-actions"><button class="btn btn-soft" type="button" data-close>Fechar</button></div>';
-      var sheet = document.getElementById('detailSheet');
-      sheet.innerHTML = html;
-      sheet.querySelector('[data-close]').addEventListener('click', function(){ closeOv(document.getElementById('ovDetail')); });
-      document.getElementById('dEdit').addEventListener('click', function(){ closeOv(document.getElementById('ovDetail')); openEmpForm(e); });
-      var dSc=document.getElementById('dScale'); if(dSc) dSc.addEventListener('click', function(){ closeOv(document.getElementById('ovDetail')); if(e.scaleId) openScaleDetail(e.scaleId); else go('escalas'); });
-      document.getElementById('dOcc').addEventListener('click', function(){ closeOv(document.getElementById('ovDetail')); openOccForm(null, id); });
-      document.getElementById('noteForm').addEventListener('submit', function(ev){
-        ev.preventDefault();
-        var txt = document.getElementById('nTexto').value.trim();
-        if(!txt){ toast('Escreva a anotação.'); return; }
-        state.notes.push({id:uid(), empId:id, data:document.getElementById('nData').value||todayISO(), cat:document.getElementById('nCat').value, texto:txt});
-        save(); openDetail(id); toast('Anotação salva.');
-      });
-      sheet.querySelectorAll('[data-delnote]').forEach(function(b){
-        b.addEventListener('click', function(){
-          state.notes = state.notes.filter(function(n){ return n.id!==b.getAttribute('data-delnote'); });
-          save(); openDetail(id);
-        });
-      });
-      sheet.querySelectorAll('[data-occ]').forEach(function(b){
-        b.addEventListener('click', function(){ closeOv(document.getElementById('ovDetail')); openOccForm(b.getAttribute('data-occ')); });
-      });
-      openOv('ovDetail');
-    }
-
-    /* Marcação do dia */
-    var markCtx = null;
-    function openMark(empId, dateStr){
-      var e = empById(empId); if(!e) return;
-      markCtx = {empId:empId, date:dateStr};
-      var cur = state.marks[empId+'|'+dateStr];
-      document.getElementById('markTitle').textContent = e.nome.split(' ')[0]+' — '+fmtBR(dateStr);
-      document.getElementById('markSub').textContent = 'Padrão da escala neste dia: '+(baseStatus(e, parseISO(dateStr))==='T'?'trabalha':'folga')+(cur ? ' · marcação atual: '+MARK[cur].label : ' · sem marcação manual');
-      document.getElementById('markOpts').innerHTML = Object.keys(MARK).map(function(k){
-        return '<button type="button" class="markopt" data-markopt="'+k+'">'+MARK[k].label+'<small>Toque para aplicar neste dia</small></button>';
-      }).join('');
-      document.querySelectorAll('[data-markopt]').forEach(function(b){
-        b.addEventListener('click', function(){
-          state.marks[markCtx.empId+'|'+markCtx.date] = b.getAttribute('data-markopt');
-          save(); closeOv(document.getElementById('ovMark')); renderGrid(); toast('Dia marcado: '+MARK[b.getAttribute('data-markopt')].label+'.');
-        });
-      });
-      openOv('ovMark');
-    }
-    document.getElementById('btnMarkClear').addEventListener('click', function(){
-      if(!markCtx) return;
-      delete state.marks[markCtx.empId+'|'+markCtx.date];
-      save(); closeOv(document.getElementById('ovMark')); renderGrid(); toast('Marcação removida — voltou ao padrão da escala.');
-    });
-
-    /* Ocorrências */
-    var editingOcc = null;
-    var occTypeSel = document.getElementById('oTipo');
-    occTypeSel.innerHTML = Object.keys(OCC).map(function(k){ return '<option value="'+k+'">'+OCC[k].label+'</option>'; }).join('');
-    function fillOccEmps(selected){
-      var sel = document.getElementById('oEmp');
-      sel.innerHTML = state.employees.map(function(e){ return '<option value="'+e.id+'">'+esc(e.nome)+'</option>'; }).join('');
-      if(selected) sel.value = selected;
-    }
-    function openOccForm(occId, presetEmp){
-      var o = null;
-      if(occId){ for(var i=0;i<state.occurrences.length;i++) if(state.occurrences[i].id===occId) o = state.occurrences[i]; }
-      editingOcc = o;
-      document.getElementById('occFormTitle').textContent = o ? 'Editar ocorrência' : 'Nova ocorrência';
-      document.getElementById('btnDelOcc').style.display = o ? 'block' : 'none';
-      fillOccEmps(o ? o.empId : presetEmp);
-      document.getElementById('oTipo').value = o ? o.tipo : 'atraso';
-      document.getElementById('oData').value = o ? o.data : todayISO();
-      document.getElementById('oHora').value = o ? (o.hora||'') : '';
-      document.getElementById('oMin').value = o ? (o.min||'') : '';
-      document.getElementById('oMotivo').value = o ? (o.motivo||'') : '';
-      document.getElementById('oObs').value = o ? (o.obs||'') : '';
-      openOv('ovOcc');
-    }
-    document.getElementById('occForm').addEventListener('submit', function(ev){
-      ev.preventDefault();
-      var data = {
-        empId: document.getElementById('oEmp').value,
-        tipo: document.getElementById('oTipo').value,
-        data: document.getElementById('oData').value || todayISO(),
-        hora: document.getElementById('oHora').value,
-        min: document.getElementById('oMin').value,
-        motivo: document.getElementById('oMotivo').value.trim(),
-        obs: document.getElementById('oObs').value.trim()
-      };
-      if(editingOcc){ for(var k in data) editingOcc[k] = data[k]; toast('Ocorrência atualizada.'); }
-      else { data.id = uid(); data.created = Date.now(); state.occurrences.push(data); toast('Ocorrência registrada.'); }
-      save(); closeOv(document.getElementById('ovOcc')); render();
-    });
-    document.getElementById('btnDelOcc').addEventListener('click', function(){
-      if(!editingOcc) return;
-      state.occurrences = state.occurrences.filter(function(o){ return o.id!==editingOcc.id; });
-      save(); closeOv(document.getElementById('ovOcc')); render(); toast('Ocorrência excluída.');
+      var input = document.getElementById('cargoName');
+      var name = input.value.trim();
+      if(!name){ toast('Digite o nome do cargo.'); return; }
+      if(cargoNames().some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){
+        toast('Esse cargo já existe.'); input.value = ''; return;
+      }
+      state.cargos.push({ id: 'cg'+uid(), nome: name });
+      if(!cargosAvailable) saveLocalCargos(state.cargos);
+      input.value = '';
+      save(); render(); toast('Cargo "' + name + '" criado.');
     });
 
     /* ---------- Cliques globais ---------- */
     document.addEventListener('click', function(ev){
-      var g = ev.target.closest('[data-goto]'); if(g){ go(g.getAttribute('data-goto')); return; }
-      var empBtn = ev.target.closest('[data-emp]'); if(empBtn){ openDetail(empBtn.getAttribute('data-emp')); return; }
-      var scBtn = ev.target.closest('[data-scale]'); if(scBtn){ openScaleDetail(scBtn.getAttribute('data-scale')); return; }
-      var occBtn = ev.target.closest('[data-occ]'); if(occBtn && !occBtn.closest('#detailSheet')){ openOccForm(occBtn.getAttribute('data-occ')); return; }
-      var mk = ev.target.closest('[data-mark]'); if(mk){ var p = mk.getAttribute('data-mark').split('|'); openMark(p[0], p[1]); return; }
-      var of = ev.target.closest('[data-occfilter]'); if(of){ occFilter = of.getAttribute('data-occfilter'); renderOcc(); return; }
-      var rt = ev.target.closest('[data-reptype]'); if(rt){ repType = rt.getAttribute('data-reptype'); renderReports(); return; }
+      var cell = ev.target.closest('[data-cell]');
+      if(cell){ var p = cell.getAttribute('data-cell').split('|'); cycleCell(p[0], p[1]); return; }
+      var ed = ev.target.closest('[data-edit-emp]');
+      if(ed){ var emp = empById(ed.getAttribute('data-edit-emp')); if(emp) openEmpForm(emp); return; }
+      var del = ev.target.closest('[data-del-emp]');
+      if(del){
+        var emp2 = empById(del.getAttribute('data-del-emp'));
+        if(emp2 && window.confirm('Excluir ' + emp2.nome + ' e todo o histórico dele?')){
+          var id = emp2.id;
+          state.employees = state.employees.filter(function(e){ return e.id!==id; });
+          state.occurrences = state.occurrences.filter(function(o){ return o.empId!==id; });
+          state.notes = state.notes.filter(function(n){ return n.empId!==id; });
+          Object.keys(state.marks).forEach(function(key){ if(key.indexOf(id+'|')===0) delete state.marks[key]; });
+          save(); render(); toast('Funcionário excluído.');
+        }
+        return;
+      }
+      var dc = ev.target.closest('[data-del-cargo]');
+      if(dc){
+        var name = dc.getAttribute('data-del-cargo');
+        state.cargos = state.cargos.filter(function(c){ return c.nome.toLowerCase() !== name.toLowerCase(); });
+        if(!cargosAvailable) saveLocalCargos(state.cargos);
+        save(); render(); toast('Cargo removido.');
+        return;
+      }
     });
     document.getElementById('btnNewEmp').addEventListener('click', function(){ openEmpForm(null); });
-    var bns=document.getElementById('btnNewScale'); if(bns) bns.addEventListener('click', function(){ openScaleForm(null); });
-    var bnh=document.getElementById('btnNewScaleHero'); if(bnh) bnh.addEventListener('click', function(){ openScaleForm(null); });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
-    document.getElementById('btnNewOcc').addEventListener('click', function(){ openOccForm(null); });
-    document.getElementById('btnNewOcc2').addEventListener('click', function(){ openOccForm(null); });
-    document.getElementById('btnGoGrid').addEventListener('click', function(){ go('escala'); });
-    var _searchT = null;
-    document.getElementById('teamSearch').addEventListener('input', function(){
-      if(_searchT) clearTimeout(_searchT);
-      _searchT = setTimeout(renderTeam, 120);
+    document.getElementById('btnNewCargo').addEventListener('click', function(){
+      document.getElementById('cargoName').focus();
+      document.getElementById('cargoName').scrollIntoView({behavior:'smooth', block:'center'});
     });
-    document.getElementById('gridPrev').addEventListener('click', function(){ gridYM.m--; if(gridYM.m<0){ gridYM.m=11; gridYM.y--; } renderGrid(); });
-    document.getElementById('gridNext').addEventListener('click', function(){ gridYM.m++; if(gridYM.m>11){ gridYM.m=0; gridYM.y++; } renderGrid(); });
-    document.getElementById('gridToday').addEventListener('click', function(){ var n=new Date(); gridYM={y:n.getFullYear(), m:n.getMonth()}; renderGrid(); });
-    document.getElementById('repPrev').addEventListener('click', function(){ repYM.m--; if(repYM.m<0){ repYM.m=11; repYM.y--; } renderReports(); });
-    document.getElementById('repNext').addEventListener('click', function(){ repYM.m++; if(repYM.m>11){ repYM.m=0; repYM.y++; } renderReports(); });
-    document.getElementById('btnCsv').addEventListener('click', exportCsv);
+    document.getElementById('gridPrev').addEventListener('click', function(){ gridYM.m--; if(gridYM.m<0){ gridYM.m=11; gridYM.y--; } render(); });
+    document.getElementById('gridNext').addEventListener('click', function(){ gridYM.m++; if(gridYM.m>11){ gridYM.m=0; gridYM.y++; } render(); });
+    document.getElementById('gridToday').addEventListener('click', function(){ var n=new Date(); gridYM={y:n.getFullYear(), m:n.getMonth()}; render(); });
     document.getElementById('btnReset').addEventListener('click', function(){
-      askConfirm('Restaurar os dados de exemplo? Tudo o que foi alterado nesta versão de teste será substituído.', function(){
-        state = seedData(); save(); try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; repYM=null; render(); toast('Dados de exemplo restaurados.');
-      });
+      if(!window.confirm('Restaurar os dados de exemplo? Tudo o que foi alterado nesta versão de teste será substituído.')) return;
+      state = seedData(); state.cargos = loadLocalCargos();
+      save(); try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; render(); toast('Dados de exemplo restaurados.');
     });
 
     /* ---------- PWA: manifesto + instalação ---------- */
@@ -1541,7 +864,7 @@
     })();
 
     /* ---------- Início ---------- */
-    load().then(function(){ renderToday(); });
+    load().then(function(){ render(); });
     </script>
   </body>
 </html>
