@@ -108,8 +108,8 @@
       .c-T.def{background:var(--red-soft);color:var(--red-ink)}
       .c-F{background:var(--grn);color:#fff}
       .c-F.def{background:var(--grn-soft);color:var(--grn-ink)}
-      .c-FER{background:var(--purple-bg);color:var(--purple)}
-      .c-AT{background:var(--orange-bg);color:var(--orange)}
+      .c-FER{background:var(--purple);color:#fff}
+      .c-AT{background:var(--orange);color:#fff}
       .c-FA{background:#7b1f1a;color:#fff}
       table.grid tfoot td{background:var(--surface2);font-weight:800;font-size:.72rem;padding:.34rem 0}
       table.grid tfoot td.emp{font-size:.68rem}
@@ -118,8 +118,8 @@
       .p-T{background:var(--red);color:#fff}
       .p-F{background:var(--grn);color:#fff}
       .p-def{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
-      .p-FER{background:var(--purple-bg);color:var(--purple)}
-      .p-AT{background:var(--orange-bg);color:var(--orange)}
+      .p-FER{background:var(--purple);color:#fff}
+      .p-AT{background:var(--orange);color:#fff}
       .p-FA{background:#7b1f1a;color:#fff}
 
       /* Funcionários e cargos */
@@ -135,6 +135,10 @@
       .chip button{border:none;background:transparent;color:var(--muted);font-size:.9rem;line-height:1;padding:.1rem .25rem;min-height:0}
       .cargo-form{display:flex;gap:.45rem}
       .cargo-form input{flex:1}
+      .pick-list{display:flex;flex-direction:column;gap:.3rem;margin-top:.35rem}
+      .pick-list button{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:.45rem .6rem;font-size:.84rem;font-weight:700;text-align:left;color:var(--ink)}
+      .sel-chip{display:inline-flex;align-items:center;gap:.4rem;background:var(--gold-soft);border:1px solid var(--gold);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.78rem;font-weight:800;margin-top:.35rem}
+      .sel-chip button{border:none;background:transparent;font-size:1rem;line-height:1;color:var(--muted)}
       .notice{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
 
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
@@ -192,6 +196,8 @@
       table.rep tfoot td{font-weight:800;background:var(--surface2)}
       .num-T{color:var(--red);font-weight:800}
       .num-F{color:var(--grn);font-weight:800}
+      .num-AT{color:var(--orange);font-weight:800}
+      .num-FE{color:var(--purple);font-weight:800}
       .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:70px}
       .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
       tr.low td{background:var(--red-soft);color:var(--red-ink)}
@@ -217,6 +223,10 @@
         #printSheet th{background:#0d2f24;color:#f5efdb;font-size:9px;letter-spacing:.05em;text-transform:uppercase}
         #printSheet td.num,#printSheet th.num{text-align:center}
         #printSheet tfoot td{font-weight:800;background:#f4e9c8}
+        #printSheet .num-T{color:#c0392b;font-weight:800}
+        #printSheet .num-F{color:#2e7d32;font-weight:800}
+        #printSheet .num-AT{color:#bc6414;font-weight:800}
+        #printSheet .num-FE{color:#68479e;font-weight:800}
         #printSheet .ps-foot{margin-top:26px;font-size:11px;color:#333}
         #printSheet .ps-sign{margin-top:44px;display:flex;justify-content:space-between;gap:20px}
         #printSheet .ps-sign div{flex:1;border-top:1px solid #333;padding-top:5px;font-size:11px}
@@ -235,6 +245,7 @@
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
         <button class="tbtn" id="btnReports" type="button">Relatórios</button>
+        <button class="tbtn" id="btnOcc" type="button">Ocorrências</button>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
       </div>
@@ -260,7 +271,7 @@
       <section class="sec">
         <div class="sec-head">
           <h3>Escala do mês</h3>
-          <span class="hint">toque num dia: vazio → T → F → vazio · a cor preenche sozinha</span>
+          <span class="hint">toque num dia: vazio → T → F → AT → FE → vazio · a cor preenche sozinha</span>
         </div>
         <div class="monthnav" style="margin-bottom:.55rem">
           <button class="navbtn" id="gridPrev" type="button" aria-label="Mês anterior">‹</button>
@@ -272,9 +283,9 @@
         <div class="legend">
           <span class="pill p-T">T · Trabalha</span>
           <span class="pill p-F">F · Folga</span>
-          <span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span>
-          <span class="pill p-FER">FÉ · Férias</span>
           <span class="pill p-AT">AT · Atestado</span>
+          <span class="pill p-FER">FE · Férias</span>
+          <span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span>
           <span class="pill p-FA">FA · Falta</span>
         </div>
         <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica é salvo no Supabase na hora.</p>
@@ -338,6 +349,45 @@
       </div>
     </div></div>
 
+    <!-- Modal: ocorrências -->
+    <div class="overlay" id="ovOcc"><div class="sheet sheet-wide">
+      <h3>Ocorrências</h3>
+      <div class="sub">Registre faltas, atrasos e outras ocorrências de um funcionário. Os tipos novos criados aqui valem para todos os aparelhos depois que a tabela de tipos existir no Supabase.</div>
+      <form id="occForm">
+        <div class="fgrid">
+          <div><label for="occEmpSearch">Funcionário *</label>
+            <input id="occEmpSearch" placeholder="Digite o nome para buscar…" autocomplete="off" />
+            <div class="pick-list" id="occEmpPick"></div>
+            <div id="occEmpSel"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+            <div><label for="occData">Data *</label><input id="occData" type="date" required /></div>
+            <div><label for="occHora">Hora (opcional)</label><input id="occHora" type="time" /></div>
+          </div>
+          <div><label for="occTipo">Tipo de ocorrência *</label><select id="occTipo" required></select></div>
+          <div><label for="occDetalhes">Detalhes / observação</label><textarea id="occDetalhes" rows="3" placeholder="Ex.: chegou 40 minutos atrasado por causa do trânsito…"></textarea></div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-soft" type="button" data-close>Fechar</button>
+          <button class="btn btn-gold" type="submit">Salvar ocorrência</button>
+        </div>
+      </form>
+      <div style="margin-top:1rem">
+        <h3 style="font-size:1rem">Criar tipo de ocorrência</h3>
+        <div class="sub">Crie um tipo novo (ex.: Falta sem atestado) para usar no cadastro acima.</div>
+        <form class="cargo-form" id="occTypeForm">
+          <input id="occTypeName" placeholder="Ex.: Falta sem atestado…" autocomplete="off" />
+          <button class="btn btn-green btn-sm" type="submit" style="flex:none">Criar ocorrência</button>
+        </form>
+        <div class="chips" id="occTypeChips"></div>
+        <div class="notice" id="occTypeNotice" style="display:none">A tabela <b>tipos_ocorrencia</b> ainda não existe no Supabase — os tipos estão salvos só neste aparelho até você criar a tabela. Rode a query de criação no Supabase e os tipos passam a valer para todos os aparelhos.</div>
+      </div>
+      <div style="margin-top:1rem">
+        <h3 style="font-size:1rem">Ocorrências registradas</h3>
+        <div class="list" id="occList" style="margin-top:.5rem"></div>
+      </div>
+    </div></div>
+
     <div class="toast" id="toast"></div>
     <div id="printSheet" aria-hidden="true"></div>
 
@@ -352,7 +402,7 @@
     var MARK = {
       FE:{code:'FE', label:'Folga extra', short:'F'},
       TX:{code:'TX', label:'Trabalho extra', short:'T'},
-      FER:{code:'FER', label:'Férias', short:'FÉ'},
+      FER:{code:'FER', label:'Férias', short:'FE'},
       AT:{code:'AT', label:'Atestado', short:'AT'},
       FA:{code:'FA', label:'Falta', short:'FA'}
     };
@@ -408,7 +458,7 @@
         {id:uid(), empId:'e7', data:iso(addDays(t,-4)), cat:'Geral', texto:'Falta sem aviso prévio — acompanhar pontualidade nas próximas semanas.'},
         {id:uid(), empId:'e6', data:iso(addDays(t,-2)), cat:'Desempenho', texto:'Resolveu a manutenção emergencial fora do horário; avaliar folga compensatória.'}
       ];
-      return { employees:emps, scales:scales, marks:marks, occurrences:occs, notes:notes, cargos:[] };
+      return { employees:emps, scales:scales, marks:marks, occurrences:occs, notes:notes, cargos:[], tiposOcc:[] };
     }
 
     /* ---------- Supabase (banco compartilhado) ----------
@@ -576,10 +626,14 @@
           marks: marksFromDb(res[2]),
           occurrences: (res[3] || []).map(occFromDb),
           notes: (res[4] || []).map(noteFromDb),
-          cargos: []
+          cargos: [],
+          tiposOcc: []
         };
         sbLoaded = true; sbOnline = true; setSbStatus(true);
-        return loadCargos().then(function(cargos){ state.cargos = cargos; });
+        return loadCargos().then(function(cargos){
+          state.cargos = cargos;
+          return loadTiposOcc().then(function(tipos){ state.tiposOcc = tipos; });
+        });
       }).catch(function(err){
         /* Falha de conexão: mostra os dados de exemplo só na tela,
            sem gravá-los no Supabase. O botão "Restaurar exemplo"
@@ -587,6 +641,7 @@
         sbLoaded = false; sbOnline = false;
         state = seedData();
         state.cargos = loadLocalCargos();
+        state.tiposOcc = loadLocalTiposOcc();
         setSbStatus(false);
         setTimeout(function(){ toast('Não foi possível conectar ao Supabase — mostrando dados de exemplo locais.'); }, 0);
         return null;
@@ -611,7 +666,8 @@
         marcacoes: markRows.map(function(m){ return m.id; }),
         ocorrencias: state.occurrences.map(function(o){ return o.id; }),
         anotacoes: state.notes.map(function(n){ return n.id; }),
-        cargos: state.cargos.map(function(c){ return c.id; })
+        cargos: state.cargos.map(function(c){ return c.id; }),
+        tipos_ocorrencia: state.tiposOcc.map(function(t){ return t.id; })
       };
       return sbUpsert('escalas', state.scales.map(scaleToDb))
         .then(function(){ return sbUpsert('funcionarios', state.employees.map(empToDb)); })
@@ -623,14 +679,19 @@
           return sbUpsert('cargos', state.cargos.map(cargoToDb));
         })
         .then(function(){
+          if(!tiposOccAvailable) return null;
+          return sbUpsert('tipos_ocorrencia', state.tiposOcc.map(function(t){ return {id:t.id, nome:t.nome}; }));
+        })
+        .then(function(){
           if(!sbLoaded) return null;
           return Promise.all([
             sbGet('escalas', '?select=id'), sbGet('funcionarios', '?select=id'),
             sbGet('marcacoes', '?select=id'), sbGet('ocorrencias', '?select=id'),
             sbGet('anotacoes', '?select=id'),
-            cargosAvailable ? sbGet('cargos', '?select=id') : Promise.resolve([])
+            cargosAvailable ? sbGet('cargos', '?select=id') : Promise.resolve([]),
+            tiposOccAvailable ? sbGet('tipos_ocorrencia', '?select=id') : Promise.resolve([])
           ]).then(function(existing){
-            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes', 'cargos'];
+            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes', 'cargos', 'tipos_ocorrencia'];
             var jobs = [];
             existing.forEach(function(rows, i){
               var gone = (rows || []).map(function(r){ return r.id; })
@@ -678,7 +739,7 @@
       var m = state.marks[key];
       if(m === 'TX') return {letter:'T', cls:'c-T', explicit:true};
       if(m === 'FE') return {letter:'F', cls:'c-F', explicit:true};
-      if(m === 'FER') return {letter:'FÉ', cls:'c-FER', explicit:true};
+      if(m === 'FER') return {letter:'FE', cls:'c-FER', explicit:true};
       if(m === 'AT') return {letter:'AT', cls:'c-AT', explicit:true};
       if(m === 'FA') return {letter:'FA', cls:'c-FA', explicit:true};
       if(!scaleOf(e)) return {letter:'', cls:'', explicit:false};
@@ -686,6 +747,15 @@
       return b === 'T'
         ? {letter:'T', cls:'c-T def', explicit:false}
         : {letter:'F', cls:'c-F def', explicit:false};
+    }
+    function cellLabel(cs){
+      if(!cs.letter) return 'Sem marcação';
+      if(cs.letter==='T') return 'Trabalha';
+      if(cs.letter==='F') return 'Folga';
+      if(cs.letter==='FE') return 'Férias';
+      if(cs.letter==='AT') return 'Atestado';
+      if(cs.letter==='FA') return 'Falta';
+      return cs.letter;
     }
     function isWorkCell(e, date){
       var st = cellState(e, date);
@@ -697,7 +767,7 @@
       for(var d=1; d<=days; d++){
         var st = cellState(e, new Date(y,m,d));
         if(st.letter === 'T') t++;
-        else if(st.letter === 'F' || st.letter === 'FÉ') f++;
+        else if(st.letter === 'F' || st.letter === 'FE') f++;
       }
       return { T:t, F:f, hours: t * 8 };
     }
@@ -713,6 +783,7 @@
       renderGrid();
       renderEmployees();
       renderCargos();
+      renderOccurrences();
     }
     function renderHeader(){
       var now = new Date();
@@ -728,7 +799,7 @@
       document.getElementById('hsWork').textContent = work;
       document.getElementById('hsOff').textContent = off;
       document.getElementById('hsCargos').textContent = cargoNames().length;
-      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T ou F';
+      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T, F, AT ou FE';
     }
     function renderGrid(){
       var now = new Date();
@@ -756,7 +827,7 @@
         for(var d3=1; d3<=days; d3++){
           var dt = new Date(y,m,d3);
           var cs = cellState(e, dt);
-          var tip = esc(e.nome)+' · '+fmtBR(iso(dt))+' · '+(cs.letter ? (cs.letter==='T'?'Trabalha':cs.letter==='F'?'Folga':MARK[cs.letter==='FÉ'?'FER':cs.letter]?MARK[cs.letter==='FÉ'?'FER':cs.letter].label:cs.letter) : 'Sem marcação')+(cs.letter ? (cs.explicit?' (marcado à mão)':' (padrão da escala)') : '');
+          var tip = esc(e.nome)+' · '+fmtBR(iso(dt))+' · '+cellLabel(cs)+(cs.letter ? (cs.explicit?' (marcado à mão)':' (padrão da escala)') : '');
           html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+e.id+'|'+iso(dt)+'" title="'+tip+'">'+cs.letter+'</button></td>';
         }
         html += '<td class="tot">'+st.T+'</td><td class="tot">'+st.F+'</td><td class="tot">'+st.hours+'h</td></tr>';
@@ -801,15 +872,54 @@
       if(cur && cargoNames().indexOf(cur) >= 0) sel.value = cur;
     }
 
-    /* ---------- Clique na célula: vazio -> T -> F -> vazio ---------- */
+    /* ---------- Tipos de ocorrência ----------
+       Mesmo padrão dos cargos: tabela "tipos_ocorrencia" (id, nome)
+       no Supabase; se ainda não existir, usa a lista padrão + tipos
+       já usados nas ocorrências + os criados antes, guardados em
+       localStorage neste aparelho. */
+    var LS_TIPOS_OCC_LOCAL = 'escalaAdmin.tiposOcorrencia.local';
+    var DEFAULT_TIPOS_OCC = ['Falta sem atestado','Chegar atrasado','Saída antecipada','Advertência','Elogio'];
+    var tiposOccAvailable = false;
+    function loadLocalTiposOcc(){
+      try{ var raw = localStorage.getItem(LS_TIPOS_OCC_LOCAL); return raw ? JSON.parse(raw) : []; }
+      catch(err){ return []; }
+    }
+    function saveLocalTiposOcc(list){
+      try{ localStorage.setItem(LS_TIPOS_OCC_LOCAL, JSON.stringify(list)); }catch(err){}
+    }
+    function loadTiposOcc(){
+      return sbGet('tipos_ocorrencia').then(function(rows){
+        tiposOccAvailable = true;
+        return (rows || []).map(function(r){ return {id:r.id, nome:r.nome}; });
+      }).catch(function(){
+        tiposOccAvailable = false;
+        return loadLocalTiposOcc();
+      });
+    }
+    function tipoOccNames(){
+      var seen = {}, out = [];
+      function add(name){
+        var n = String(name || '').trim();
+        if(!n || seen[n.toLowerCase()]) return;
+        seen[n.toLowerCase()] = 1; out.push(n);
+      }
+      (state.tiposOcc || []).forEach(function(t){ add(t.nome); });
+      (state.occurrences || []).forEach(function(o){ add(o.tipo); });
+      DEFAULT_TIPOS_OCC.forEach(add);
+      return out;
+    }
+
+    /* ---------- Clique na célula: vazio -> T -> F -> AT -> FE -> vazio ---------- */
     function cycleCell(empId, dateStr){
       var e = empById(empId); if(!e) return;
       var key = empId+'|'+dateStr;
       var cur = state.marks[key];
-      if(!cur){ state.marks[key] = 'TX'; }
-      else if(cur === 'TX'){ state.marks[key] = 'FE'; }
-      else if(cur === 'FE'){ delete state.marks[key]; }
-      else { state.marks[key] = 'TX'; } /* FER/AT/FA antigos: primeiro clique vira T */
+      if(!cur){ state.marks[key] = 'TX'; }          /* T · trabalha (vermelho) */
+      else if(cur === 'TX'){ state.marks[key] = 'FE'; }  /* F · folga (verde) */
+      else if(cur === 'FE'){ state.marks[key] = 'AT'; }  /* AT · atestado (laranja) */
+      else if(cur === 'AT'){ state.marks[key] = 'FER'; } /* FE · férias (lilás) */
+      else if(cur === 'FER'){ delete state.marks[key]; }
+      else { state.marks[key] = 'TX'; } /* FA antiga: primeiro clique vira T */
       save();
       render();
     }
@@ -877,6 +987,93 @@
       save(); render(); toast('Cargo "' + name + '" criado.');
     });
 
+    /* ---------- Ocorrências ---------- */
+    var occSelEmp = null;
+    function renderOccurrences(){
+      var sel = document.getElementById('occTipo');
+      if(sel){
+        var cur = sel.value;
+        sel.innerHTML = tipoOccNames().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('');
+        if(cur && tipoOccNames().indexOf(cur) >= 0) sel.value = cur;
+      }
+      document.getElementById('occTypeNotice').style.display = tiposOccAvailable ? 'none' : 'block';
+      document.getElementById('occTypeChips').innerHTML = tipoOccNames().map(function(n){
+        var inUse = (state.occurrences || []).some(function(o){ return (o.tipo||'').toLowerCase() === n.toLowerCase(); });
+        return '<span class="chip">'+esc(n)+(inUse ? '' : ' <button type="button" data-del-occtype="'+esc(n)+'" title="Remover tipo">×</button>')+'</span>';
+      }).join('');
+      var list = (state.occurrences || []).slice().sort(function(a,b){
+        return (b.data + (b.hora||'')).localeCompare(a.data + (a.hora||''));
+      });
+      var el = document.getElementById('occList');
+      el.innerHTML = list.length ? list.map(function(o){
+        var emp = empById(o.empId);
+        return '<div class="row-item"><span class="avatar">'+esc(emp ? initials(emp.nome) : '?')+'</span>'
+          + '<span class="grow"><b>'+esc(emp ? emp.nome : 'Funcionário removido')+' · '+esc(o.tipo)+'</b>'
+          + '<small>'+fmtBR(o.data)+(o.hora ? ' · '+esc(o.hora) : '')+((o.obs || o.motivo) ? ' · '+esc(o.obs || o.motivo) : '')+'</small></span>'
+          + '<button type="button" class="btn btn-soft btn-sm" data-del-occ="'+o.id+'">Excluir</button></div>';
+      }).join('') : '<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
+      var selBox = document.getElementById('occEmpSel');
+      if(occSelEmp){
+        var emp2 = empById(occSelEmp);
+        selBox.innerHTML = emp2 ? '<span class="sel-chip">'+esc(emp2.nome)+' <button type="button" id="occEmpClear" title="Trocar funcionário">×</button></span>' : '';
+        var clr = document.getElementById('occEmpClear');
+        if(clr) clr.addEventListener('click', function(){ occSelEmp = null; renderOccurrences(); });
+      } else selBox.innerHTML = '';
+    }
+    document.getElementById('occEmpSearch').addEventListener('input', function(){
+      var q = this.value.trim().toLowerCase();
+      var box = document.getElementById('occEmpPick');
+      if(!q){ box.innerHTML = ''; return; }
+      var matches = state.employees.filter(function(e){ return e.nome.toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
+      box.innerHTML = matches.length ? matches.map(function(e){
+        return '<button type="button" data-pick-emp="'+e.id+'">'+esc(e.nome)+' · '+esc(e.cargo||'—')+'</button>';
+      }).join('') : '<div class="empty">Nenhum funcionário com esse nome.</div>';
+    });
+    document.getElementById('occEmpPick').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-pick-emp]');
+      if(!b) return;
+      occSelEmp = b.getAttribute('data-pick-emp');
+      document.getElementById('occEmpSearch').value = '';
+      document.getElementById('occEmpPick').innerHTML = '';
+      renderOccurrences();
+    });
+    document.getElementById('occForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      if(!occSelEmp){ toast('Busque e escolha o funcionário.'); return; }
+      var data = document.getElementById('occData').value;
+      var hora = document.getElementById('occHora').value;
+      var tipo = document.getElementById('occTipo').value;
+      var detalhes = document.getElementById('occDetalhes').value.trim();
+      if(!data){ toast('Informe a data da ocorrência.'); return; }
+      if(!tipo){ toast('Escolha o tipo da ocorrência.'); return; }
+      state.occurrences.push({ id: uid(), empId: occSelEmp, tipo: tipo, data: data,
+        hora: hora || '', min: '', motivo: detalhes || tipo, obs: detalhes,
+        created: Date.now() });
+      occSelEmp = null;
+      document.getElementById('occData').value = todayISO();
+      document.getElementById('occHora').value = '';
+      document.getElementById('occDetalhes').value = '';
+      save(); renderOccurrences(); render(); toast('Ocorrência registrada.');
+    });
+    document.getElementById('occTypeForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var input = document.getElementById('occTypeName');
+      var name = input.value.trim();
+      if(!name){ toast('Digite o nome do tipo de ocorrência.'); return; }
+      if(tipoOccNames().some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){
+        toast('Esse tipo já existe.'); input.value = ''; return;
+      }
+      state.tiposOcc.push({ id: 'to'+uid(), nome: name });
+      if(!tiposOccAvailable) saveLocalTiposOcc(state.tiposOcc);
+      input.value = '';
+      save(); renderOccurrences(); toast('Tipo de ocorrência "' + name + '" criado.');
+    });
+    document.getElementById('btnOcc').addEventListener('click', function(){
+      document.getElementById('occData').value = todayISO();
+      renderOccurrences();
+      openOv('ovOcc');
+    });
+
     /* ---------- Cliques globais ---------- */
     document.addEventListener('click', function(ev){
       var cell = ev.target.closest('[data-cell]');
@@ -904,6 +1101,23 @@
         save(); render(); toast('Cargo removido.');
         return;
       }
+      var docc = ev.target.closest('[data-del-occ]');
+      if(docc){
+        var oid = docc.getAttribute('data-del-occ');
+        if(window.confirm('Excluir esta ocorrência?')){
+          state.occurrences = state.occurrences.filter(function(o){ return o.id!==oid; });
+          save(); renderOccurrences(); render(); toast('Ocorrência excluída.');
+        }
+        return;
+      }
+      var dtoc = ev.target.closest('[data-del-occtype]');
+      if(dtoc){
+        var tname = dtoc.getAttribute('data-del-occtype');
+        state.tiposOcc = state.tiposOcc.filter(function(t){ return t.nome.toLowerCase() !== tname.toLowerCase(); });
+        if(!tiposOccAvailable) saveLocalTiposOcc(state.tiposOcc);
+        save(); renderOccurrences(); toast('Tipo de ocorrência removido.');
+        return;
+      }
     });
     document.getElementById('btnNewEmp').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
@@ -927,7 +1141,8 @@
       {id:'folgas', label:'Folgas e ausências'},
       {id:'cobertura', label:'Cobertura por dia'},
       {id:'cargo', label:'Por cargo'},
-      {id:'mes', label:'Resumo do mês'}
+      {id:'mes', label:'Resumo do mês'},
+      {id:'ocorrencias', label:'Ocorrências'}
     ];
     var repYM = null, repType = 'resumo';
     function repMonthTitle(y, m){
@@ -943,7 +1158,7 @@
           var st = cellState(e, new Date(y, m, d));
           if(st.letter==='T') c.T++;
           else if(st.letter==='F') c.F++;
-          else if(st.letter==='FÉ') c.FER++;
+          else if(st.letter==='FE') c.FER++;
           else if(st.letter==='AT') c.AT++;
           else if(st.letter==='FA') c.FA++;
           else c.blank++;
@@ -979,7 +1194,27 @@
       });
       var cargos = Object.keys(byCargo).map(function(k){ return byCargo[k]; })
         .sort(function(a,b){ return b.hours - a.hours; });
-      return {y:y, m:m, days:days, rows:rows, tot:tot, cov:cov, cargos:cargos};
+      /* Ocorrências do mês (tabela ocorrencias, já carregada): por
+         funcionário e por tipo, mais a lista completa. */
+      var occTypes = [];
+      var occByEmp = {};
+      var occList = [];
+      var monthPrefix = y+'-'+pad(m+1);
+      (state.occurrences || []).forEach(function(o){
+        if(!o.data || o.data.slice(0,7) !== monthPrefix) return;
+        occList.push(o);
+        if(occTypes.indexOf(o.tipo) < 0) occTypes.push(o.tipo);
+        if(!occByEmp[o.empId]) occByEmp[o.empId] = {e: empById(o.empId), total:0, byType:{}};
+        occByEmp[o.empId].total++;
+        occByEmp[o.empId].byType[o.tipo] = (occByEmp[o.empId].byType[o.tipo] || 0) + 1;
+      });
+      occList.sort(function(a,b){ return (b.data + (b.hora||'')).localeCompare(a.data + (a.hora||'')); });
+      var occRows = Object.keys(occByEmp).map(function(k){ return occByEmp[k]; })
+        .sort(function(a,b){ return b.total - a.total; });
+      var occTotals = {};
+      occList.forEach(function(o){ occTotals[o.tipo] = (occTotals[o.tipo] || 0) + 1; });
+      return {y:y, m:m, days:days, rows:rows, tot:tot, cov:cov, cargos:cargos,
+        occTypes:occTypes, occRows:occRows, occList:occList, occTotals:occTotals};
     }
     function repTypeLabel(){ for(var i=0;i<REP_TYPES.length;i++) if(REP_TYPES[i].id===repType) return REP_TYPES[i].label; return 'Relatório'; }
     function repTableHead(cols){
@@ -1034,14 +1269,14 @@
       }
       if(repType === 'folgas'){
         html += '<table class="rep">' + repTableHead([
-          {label:'Funcionário'},{label:'Folgas (F)',num:true},{label:'Férias',num:true},{label:'Atestados',num:true},{label:'Faltas',num:true},{label:'Total ausências',num:true}
+          {label:'Funcionário'},{label:'Folgas (F)',num:true},{label:'Férias (FE)',num:true},{label:'Atestados (AT)',num:true},{label:'Faltas (FA)',num:true},{label:'Total ausências',num:true}
         ]) + '<tbody>' + d.rows.map(function(r){
           return '<tr><td>'+esc(r.e.nome)+'</td>'
-            + '<td class="num num-F">'+r.c.F+'</td><td class="num">'+r.c.FER+'</td>'
-            + '<td class="num">'+r.c.AT+'</td><td class="num">'+r.c.FA+'</td>'
+            + '<td class="num num-F">'+r.c.F+'</td><td class="num num-FE">'+r.c.FER+'</td>'
+            + '<td class="num num-AT">'+r.c.AT+'</td><td class="num">'+r.c.FA+'</td>'
             + '<td class="num num-F">'+r.c.off+'</td></tr>';
-        }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td><td class="num num-F">'+t.F+'</td><td class="num">'+t.FER+'</td><td class="num">'+t.AT+'</td><td class="num">'+t.FA+'</td><td class="num num-F">'+t.off+'</td></tr></tfoot></table>'
-          + '<p class="rep-note">Folgas (F) são os dias de folga da escala ou marcados à mão. Férias, atestados e faltas vêm das marcações FÉ, AT e FA da planilha.</p>';
+        }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td><td class="num num-F">'+t.F+'</td><td class="num num-FE">'+t.FER+'</td><td class="num num-AT">'+t.AT+'</td><td class="num">'+t.FA+'</td><td class="num num-F">'+t.off+'</td></tr></tfoot></table>'
+          + '<p class="rep-note">Folgas (F) são os dias de folga da escala ou marcados à mão. Férias (FE, lilás), atestados (AT, laranja) e faltas (FA) vêm das marcações da planilha. Clique num dia da planilha para ciclar: vazio → T → F → AT → FE → vazio.</p>';
         return html;
       }
       if(repType === 'cobertura'){
@@ -1066,6 +1301,28 @@
           return '<tr><td>'+esc(c.cargo)+'</td><td class="num">'+c.n+'</td>'
             + '<td class="num num-T">'+c.T+'</td><td class="num">'+c.hours+'h</td></tr>';
         }).join('') + '</tbody><tfoot><tr><td>Total</td><td class="num">'+d.rows.length+'</td><td class="num num-T">'+t.T+'</td><td class="num">'+t.hours+'h</td></tr></tfoot></table>';
+        return html;
+      }
+      if(repType === 'ocorrencias'){
+        if(!d.occList.length) return '<div class="empty">Sem ocorrências neste mês — cadastre uma no menu Ocorrências.</div>';
+        var topType = Object.keys(d.occTotals).sort(function(a,b){ return d.occTotals[b]-d.occTotals[a]; })[0];
+        html += '<div class="kpis">'
+          + '<div class="kpi"><b>'+d.occList.length+'</b><span>Ocorrências no mês</span></div>'
+          + '<div class="kpi"><b>'+d.occRows.length+'</b><span>Funcionários com ocorrência</span></div>'
+          + '<div class="kpi"><b>'+esc(topType||'—')+'</b><span>Tipo mais frequente</span></div>'
+          + '</div>'
+          + '<table class="rep">' + repTableHead([{label:'Funcionário'}].concat(d.occTypes.map(function(tp){ return {label:tp, num:true}; })).concat([{label:'Total',num:true}])) + '<tbody>' + d.occRows.map(function(r){
+            return '<tr><td>'+esc(r.e ? r.e.nome : 'Funcionário removido')+'</td>'
+              + d.occTypes.map(function(tp){ return '<td class="num">'+(r.byType[tp]||0)+'</td>'; }).join('')
+              + '<td class="num"><b>'+r.total+'</b></td></tr>';
+          }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td>'
+          + d.occTypes.map(function(tp){ return '<td class="num">'+(d.occTotals[tp]||0)+'</td>'; }).join('')
+          + '<td class="num"><b>'+d.occList.length+'</b></td></tr></tfoot></table>'
+          + '<h4 style="margin:.9rem 0 .4rem;font-family:Playfair Display,serif">Lista de ocorrências</h4>'
+          + '<table class="rep">' + repTableHead([{label:'Data'},{label:'Funcionário'},{label:'Tipo'},{label:'Detalhes'}]) + '<tbody>' + d.occList.map(function(o){
+            var emp = empById(o.empId);
+            return '<tr><td>'+fmtBR(o.data)+(o.hora ? ' ' + esc(o.hora) : '')+'</td><td>'+esc(emp ? emp.nome : 'Funcionário removido')+'</td><td>'+esc(o.tipo)+'</td><td>'+esc(o.obs || o.motivo || '—')+'</td></tr>';
+          }).join('') + '</tbody></table>';
         return html;
       }
       return '';
@@ -1131,7 +1388,7 @@
         + kpis + body
         + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
         + '<div>Data: ______ / ______ / __________</div></div>'
-        + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · Horas = dias T × 8</p></div>';
+        + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · AT = Atestado · FE = Férias · Horas = dias T × 8</p></div>';
     }
     document.getElementById('btnReports').addEventListener('click', function(){
       if(!repYM && gridYM) repYM = {y:gridYM.y, m:gridYM.m};
