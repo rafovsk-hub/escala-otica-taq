@@ -171,6 +171,57 @@
         .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:.76rem}
       }
       @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+      /* ===== Relatórios ===== */
+      .sheet-wide{max-width:920px}
+      .rep-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+      .rep-chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:.4rem .7rem;font-size:.76rem;font-weight:800;color:var(--ink);min-height:34px}
+      .rep-chip.active{background:var(--green);color:#f5efdb;border-color:var(--green)}
+      .rep-month{display:flex;align-items:center;gap:.45rem;margin:.4rem 0 .6rem}
+      .rep-month h4{flex:1;text-align:center;margin:0;font-size:1rem;font-family:"Playfair Display",serif}
+      .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.5rem;margin-bottom:.7rem}
+      .kpi{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem}
+      .kpi b{display:block;font-size:1.3rem;color:var(--green);line-height:1.1}
+      .kpi span{font-size:.64rem;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+      .kpi.kpi-red b{color:var(--red)}
+      .kpi.kpi-grn b{color:var(--grn)}
+      table.rep{width:100%;border-collapse:collapse;font-size:.8rem}
+      table.rep th,table.rep td{border-bottom:1px solid var(--line);padding:.42rem .4rem;text-align:left}
+      table.rep th{font-size:.66rem;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+      table.rep td.num,table.rep th.num{text-align:center}
+      table.rep tfoot td{font-weight:800;background:var(--surface2)}
+      .num-T{color:var(--red);font-weight:800}
+      .num-F{color:var(--grn);font-weight:800}
+      .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:70px}
+      .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+      tr.low td{background:var(--red-soft);color:var(--red-ink)}
+      .rep-note{font-size:.72rem;color:var(--muted);margin-top:.55rem}
+
+      /* ===== Versão para impressão / PDF ===== */
+      #printSheet{display:none}
+      @media print{
+        @page{size:A4 portrait;margin:14mm}
+        body{background:#fff !important;color:#111 !important}
+        header.topbar,main.wrap,.overlay,.toast{display:none !important}
+        #printSheet{display:block !important;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+        #printSheet .ps-head{border-bottom:3px solid #bd942a;padding-bottom:10px;margin-bottom:14px}
+        #printSheet .ps-brand{font-size:10px;letter-spacing:.3em;color:#bd942a;font-weight:800;text-transform:uppercase}
+        #printSheet .ps-head h1{font-size:22px;color:#0d2f24;margin:4px 0 2px;font-family:Georgia,serif}
+        #printSheet .ps-head p{font-size:11px;color:#555;margin:0}
+        #printSheet .ps-kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+        #printSheet .ps-kpi{flex:1;min-width:100px;border:1px solid #ddd;border-left:4px solid #bd942a;border-radius:6px;padding:8px 10px}
+        #printSheet .ps-kpi b{display:block;font-size:18px;color:#0d2f24}
+        #printSheet .ps-kpi span{font-size:9px;font-weight:700;letter-spacing:.06em;color:#777;text-transform:uppercase}
+        #printSheet table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px}
+        #printSheet th,#printSheet td{border:1px solid #ccc;padding:5px 6px;text-align:left}
+        #printSheet th{background:#0d2f24;color:#f5efdb;font-size:9px;letter-spacing:.05em;text-transform:uppercase}
+        #printSheet td.num,#printSheet th.num{text-align:center}
+        #printSheet tfoot td{font-weight:800;background:#f4e9c8}
+        #printSheet .ps-foot{margin-top:26px;font-size:11px;color:#333}
+        #printSheet .ps-sign{margin-top:44px;display:flex;justify-content:space-between;gap:20px}
+        #printSheet .ps-sign div{flex:1;border-top:1px solid #333;padding-top:5px;font-size:11px}
+        #printSheet .ps-note{margin-top:14px;font-size:9px;color:#888}
+      }
     </style>
   </head>
   <body>
@@ -183,6 +234,7 @@
         <span class="testbadge">VERSÃO DE TESTE</span>
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
+        <button class="tbtn" id="btnReports" type="button">Relatórios</button>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
       </div>
@@ -268,7 +320,26 @@
       </form>
     </div></div>
 
+    <!-- Modal: relatórios -->
+    <div class="overlay" id="ovRep"><div class="sheet sheet-wide">
+      <h3>Relatórios</h3>
+      <div class="sub">Gerados com os dados do mês selecionado — dias T e F da planilha (marcações + padrão da escala). Horas = dias T × 8.</div>
+      <div class="rep-month">
+        <button class="navbtn" id="repPrev" type="button" aria-label="Mês anterior">‹</button>
+        <h4 id="repTitle">—</h4>
+        <button class="navbtn" id="repNext" type="button" aria-label="Próximo mês">›</button>
+        <button class="btn btn-green btn-sm" id="repToday" type="button">Mês atual</button>
+      </div>
+      <div class="rep-chips" id="repChips"></div>
+      <div id="repBody"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" type="button" data-close>Fechar</button>
+        <button class="btn btn-gold" type="button" id="btnExportPdf">Exportar PDF</button>
+      </div>
+    </div></div>
+
     <div class="toast" id="toast"></div>
+    <div id="printSheet" aria-hidden="true"></div>
 
     <script>
     'use strict';
@@ -848,6 +919,239 @@
       state = seedData(); state.cargos = loadLocalCargos();
       save(); try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; render(); toast('Dados de exemplo restaurados.');
     });
+
+    /* ---------- Relatórios ---------- */
+    var REP_TYPES = [
+      {id:'resumo', label:'Resumo por funcionário'},
+      {id:'horas', label:'Horas trabalhadas'},
+      {id:'folgas', label:'Folgas e ausências'},
+      {id:'cobertura', label:'Cobertura por dia'},
+      {id:'cargo', label:'Por cargo'},
+      {id:'mes', label:'Resumo do mês'}
+    ];
+    var repYM = null, repType = 'resumo';
+    function repMonthTitle(y, m){
+      return MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)+' de '+y;
+    }
+    /* Consolida o mês a partir das células da planilha (marcação manual
+       + padrão da escala), reaproveitando cellState/baseStatus. */
+    function repMonthData(y, m){
+      var days = new Date(y, m+1, 0).getDate();
+      var rows = state.employees.map(function(e){
+        var c = {T:0, F:0, FER:0, AT:0, FA:0, blank:0};
+        for(var d=1; d<=days; d++){
+          var st = cellState(e, new Date(y, m, d));
+          if(st.letter==='T') c.T++;
+          else if(st.letter==='F') c.F++;
+          else if(st.letter==='FÉ') c.FER++;
+          else if(st.letter==='AT') c.AT++;
+          else if(st.letter==='FA') c.FA++;
+          else c.blank++;
+        }
+        c.hours = c.T * 8;
+        c.off = c.F + c.FER + c.AT + c.FA;
+        c.counted = c.T + c.off;
+        c.pctFolga = c.counted ? Math.round(c.off / c.counted * 100) : 0;
+        return {e:e, c:c};
+      });
+      var tot = {T:0, F:0, FER:0, AT:0, FA:0, blank:0, hours:0, counted:0, off:0};
+      rows.forEach(function(r){
+        tot.T+=r.c.T; tot.F+=r.c.F; tot.FER+=r.c.FER; tot.AT+=r.c.AT;
+        tot.FA+=r.c.FA; tot.blank+=r.c.blank; tot.hours+=r.c.hours;
+        tot.counted+=r.c.counted; tot.off+=r.c.off;
+      });
+      var cov = [];
+      for(var d=1; d<=days; d++){
+        var w=0, off=0, bl=0;
+        state.employees.forEach(function(e){
+          var st = cellState(e, new Date(y, m, d));
+          if(st.letter==='T') w++;
+          else if(st.letter) off++;
+          else bl++;
+        });
+        cov.push({day:d, dow:DOWS[new Date(y, m, d).getDay()], work:w, off:off, blank:bl});
+      }
+      var byCargo = {};
+      rows.forEach(function(r){
+        var k = (r.e.cargo || 'Sem cargo').trim() || 'Sem cargo';
+        if(!byCargo[k]) byCargo[k] = {cargo:k, n:0, T:0, hours:0};
+        byCargo[k].n++; byCargo[k].T += r.c.T; byCargo[k].hours += r.c.hours;
+      });
+      var cargos = Object.keys(byCargo).map(function(k){ return byCargo[k]; })
+        .sort(function(a,b){ return b.hours - a.hours; });
+      return {y:y, m:m, days:days, rows:rows, tot:tot, cov:cov, cargos:cargos};
+    }
+    function repTypeLabel(){ for(var i=0;i<REP_TYPES.length;i++) if(REP_TYPES[i].id===repType) return REP_TYPES[i].label; return 'Relatório'; }
+    function repTableHead(cols){
+      return '<thead><tr>' + cols.map(function(c){
+        return '<th'+(c.num?' class="num"':'')+'>'+c.label+'</th>';
+      }).join('') + '</tr></thead>';
+    }
+    function repBodyHtml(d){
+      if(!d.rows.length) return '<div class="empty">Sem dados neste mês — cadastre funcionários e marque os dias na planilha para gerar o relatório.</div>';
+      var t = d.tot, html = '';
+      if(repType === 'mes'){
+        var pctTrab = t.counted ? Math.round(t.T / t.counted * 100) : 0;
+        var mediaT = d.rows.length ? (t.T / d.rows.length).toFixed(1).replace('.', ',') : '0';
+        html += '<div class="kpis">'
+          + '<div class="kpi kpi-red"><b>'+t.T+'</b><span>Total dias T</span></div>'
+          + '<div class="kpi kpi-grn"><b>'+t.off+'</b><span>Total dias F / ausências</span></div>'
+          + '<div class="kpi"><b>'+t.hours+'h</b><span>Total de horas</span></div>'
+          + '<div class="kpi"><b>'+mediaT+'</b><span>Média dias T / funcionário</span></div>'
+          + '<div class="kpi"><b>'+pctTrab+'%</b><span>% trabalhado da equipe</span></div>'
+          + '</div>'
+          + '<p class="rep-note">No mês: '+t.T+' dias trabalhados, '+t.F+' folgas, '+t.FER+' de férias, '+t.AT+' atestados e '+t.FA+' faltas, entre '+d.rows.length+' funcionário(s). Horas = dias T × 8.</p>';
+        return html;
+      }
+      if(repType === 'resumo'){
+        html += '<table class="rep">' + repTableHead([
+          {label:'Funcionário'},{label:'Cargo'},{label:'Dias T',num:true},{label:'Dias F',num:true},{label:'Horas',num:true},{label:'% folga',num:true}
+        ]) + '<tbody>' + d.rows.map(function(r){
+          return '<tr><td>'+esc(r.e.nome)+'</td><td>'+esc(r.e.cargo||'—')+'</td>'
+            + '<td class="num num-T">'+r.c.T+'</td><td class="num num-F">'+r.c.off+'</td>'
+            + '<td class="num">'+r.c.hours+'h</td><td class="num">'+r.c.pctFolga+'%</td></tr>';
+        }).join('') + '</tbody><tfoot><tr><td colspan="2">Total da equipe</td><td class="num num-T">'+t.T+'</td><td class="num num-F">'+t.off+'</td><td class="num">'+t.hours+'h</td><td class="num">—</td></tr></tfoot></table>';
+        return html;
+      }
+      if(repType === 'horas'){
+        var sorted = d.rows.slice().sort(function(a,b){ return b.c.hours - a.c.hours; });
+        var media = d.rows.length ? Math.round(t.hours / d.rows.length) : 0;
+        var maxH = sorted.length ? sorted[0].c.hours : 0;
+        html += '<div class="kpis">'
+          + '<div class="kpi"><b>'+t.hours+'h</b><span>Total da equipe</span></div>'
+          + '<div class="kpi"><b>'+media+'h</b><span>Média por funcionário</span></div>'
+          + '<div class="kpi"><b>'+(sorted[0] ? esc(sorted[0].e.nome.split(' ')[0]) : '—')+'</b><span>Quem mais trabalhou</span></div>'
+          + '</div>'
+          + '<table class="rep">' + repTableHead([
+            {label:'#'},{label:'Funcionário'},{label:'Dias T',num:true},{label:'Horas',num:true},{label:'Comparativo',num:true}
+          ]) + '<tbody>' + sorted.map(function(r, i){
+            var pct = maxH ? Math.round(r.c.hours / maxH * 100) : 0;
+            return '<tr><td class="num">'+(i+1)+'º</td><td>'+esc(r.e.nome)+'</td>'
+              + '<td class="num num-T">'+r.c.T+'</td><td class="num">'+r.c.hours+'h</td>'
+              + '<td><span class="bar"><i style="width:'+pct+'%"></i></span></td></tr>';
+          }).join('') + '</tbody></table>';
+        return html;
+      }
+      if(repType === 'folgas'){
+        html += '<table class="rep">' + repTableHead([
+          {label:'Funcionário'},{label:'Folgas (F)',num:true},{label:'Férias',num:true},{label:'Atestados',num:true},{label:'Faltas',num:true},{label:'Total ausências',num:true}
+        ]) + '<tbody>' + d.rows.map(function(r){
+          return '<tr><td>'+esc(r.e.nome)+'</td>'
+            + '<td class="num num-F">'+r.c.F+'</td><td class="num">'+r.c.FER+'</td>'
+            + '<td class="num">'+r.c.AT+'</td><td class="num">'+r.c.FA+'</td>'
+            + '<td class="num num-F">'+r.c.off+'</td></tr>';
+        }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td><td class="num num-F">'+t.F+'</td><td class="num">'+t.FER+'</td><td class="num">'+t.AT+'</td><td class="num">'+t.FA+'</td><td class="num num-F">'+t.off+'</td></tr></tfoot></table>'
+          + '<p class="rep-note">Folgas (F) são os dias de folga da escala ou marcados à mão. Férias, atestados e faltas vêm das marcações FÉ, AT e FA da planilha.</p>';
+        return html;
+      }
+      if(repType === 'cobertura'){
+        var low = d.cov.filter(function(c){ return c.work < 2; }).length;
+        html += '<div class="kpis">'
+          + '<div class="kpi"><b>'+d.days+'</b><span>Dias no mês</span></div>'
+          + '<div class="kpi kpi-red"><b>'+low+'</b><span>Dias com menos de 2 trabalhando</span></div>'
+          + '</div>'
+          + '<table class="rep">' + repTableHead([
+            {label:'Dia'},{label:'Dia da semana'},{label:'Trabalhando',num:true},{label:'De folga / ausentes',num:true},{label:'Sem marcação',num:true}
+          ]) + '<tbody>' + d.cov.map(function(c){
+            return '<tr'+(c.work < 2 ? ' class="low"' : '')+'><td>'+c.day+'</td><td>'+c.dow+'</td>'
+              + '<td class="num num-T">'+c.work+'</td><td class="num num-F">'+c.off+'</td><td class="num">'+c.blank+'</td></tr>';
+          }).join('') + '</tbody></table>'
+          + '<p class="rep-note">Linhas em vermelho = cobertura baixa (menos de 2 funcionários trabalhando naquele dia). Revise esses dias na planilha.</p>';
+        return html;
+      }
+      if(repType === 'cargo'){
+        html += '<table class="rep">' + repTableHead([
+          {label:'Cargo'},{label:'Funcionários',num:true},{label:'Total dias T',num:true},{label:'Total horas',num:true}
+        ]) + '<tbody>' + d.cargos.map(function(c){
+          return '<tr><td>'+esc(c.cargo)+'</td><td class="num">'+c.n+'</td>'
+            + '<td class="num num-T">'+c.T+'</td><td class="num">'+c.hours+'h</td></tr>';
+        }).join('') + '</tbody><tfoot><tr><td>Total</td><td class="num">'+d.rows.length+'</td><td class="num num-T">'+t.T+'</td><td class="num">'+t.hours+'h</td></tr></tfoot></table>';
+        return html;
+      }
+      return '';
+    }
+    function renderReport(){
+      if(!repYM){
+        var n = gridYM || {y:new Date().getFullYear(), m:new Date().getMonth()};
+        repYM = {y:n.y, m:n.m};
+      }
+      var d = repMonthData(repYM.y, repYM.m);
+      document.getElementById('repTitle').textContent = repMonthTitle(d.y, d.m);
+      document.getElementById('repChips').innerHTML = REP_TYPES.map(function(t){
+        return '<button type="button" class="rep-chip'+(t.id===repType?' active':'')+'" data-rep-type="'+t.id+'">'+t.label+'</button>';
+      }).join('');
+      document.getElementById('repBody').innerHTML = repBodyHtml(d);
+      buildPrintSheet(d);
+    }
+    function genDateStr(){
+      var n = new Date();
+      return pad(n.getDate())+'/'+pad(n.getMonth()+1)+'/'+n.getFullYear()+' às '+pad(n.getHours())+':'+pad(n.getMinutes());
+    }
+    function buildPrintSheet(d){
+      if(!d) d = repMonthData(repYM.y, repYM.m);
+      var t = d.tot;
+      var kpis = '<div class="ps-kpis">'
+        + '<div class="ps-kpi"><b>'+t.T+'</b><span>Total dias T</span></div>'
+        + '<div class="ps-kpi"><b>'+t.off+'</b><span>Dias F / ausências</span></div>'
+        + '<div class="ps-kpi"><b>'+t.hours+'h</b><span>Total de horas</span></div>'
+        + '<div class="ps-kpi"><b>'+d.rows.length+'</b><span>Funcionários</span></div>'
+        + '</div>';
+      /* Reaproveita o corpo do relatório, tirando os cartões de KPI
+         (já estão no cabeçalho de impressão) e as barras de gráfico
+         (não imprimem bem): feito via DOM, não por regex. */
+      var tmp = document.createElement('div');
+      tmp.innerHTML = repBodyHtml(d);
+      var rem = tmp.querySelectorAll('.kpis, .rep-note');
+      for(var i=0; i<rem.length; i++) rem[i].parentNode.removeChild(rem[i]);
+      var bars = tmp.querySelectorAll('.bar');
+      for(var j=0; j<bars.length; j++){
+        var sp = document.createElement('span'); sp.textContent = '—';
+        bars[j].parentNode.replaceChild(sp, bars[j]);
+      }
+      var body = tmp.innerHTML;
+      if(!body.trim()){
+        /* O "Resumo do mês" é só KPIs + nota: na impressão vira tabela. */
+        var pctTrab = t.counted ? Math.round(t.T / t.counted * 100) : 0;
+        var mediaT = d.rows.length ? (t.T / d.rows.length).toFixed(1).replace('.', ',') : '0';
+        body = '<table><thead><tr><th>Indicador</th><th class="num">Valor</th></tr></thead><tbody>'
+          + '<tr><td>Total de dias trabalhados (T)</td><td class="num">'+t.T+'</td></tr>'
+          + '<tr><td>Total de folgas (F)</td><td class="num">'+t.F+'</td></tr>'
+          + '<tr><td>Férias</td><td class="num">'+t.FER+'</td></tr>'
+          + '<tr><td>Atestados</td><td class="num">'+t.AT+'</td></tr>'
+          + '<tr><td>Faltas</td><td class="num">'+t.FA+'</td></tr>'
+          + '<tr><td>Total de horas (T × 8)</td><td class="num">'+t.hours+'h</td></tr>'
+          + '<tr><td>Média de dias T por funcionário</td><td class="num">'+mediaT+'</td></tr>'
+          + '<tr><td>% trabalhado da equipe</td><td class="num">'+pctTrab+'%</td></tr>'
+          + '</tbody></table>';
+      }
+      document.getElementById('printSheet').innerHTML =
+        '<div class="ps-head"><div class="ps-brand">Ótica Taq</div>'
+        + '<h1>Escala de Funcionários</h1>'
+        + '<p>'+esc(repTypeLabel())+' · '+esc(repMonthTitle(d.y, d.m))+'</p></div>'
+        + kpis + body
+        + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
+        + '<div>Data: ______ / ______ / __________</div></div>'
+        + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · Horas = dias T × 8</p></div>';
+    }
+    document.getElementById('btnReports').addEventListener('click', function(){
+      if(!repYM && gridYM) repYM = {y:gridYM.y, m:gridYM.m};
+      renderReport();
+      openOv('ovRep');
+    });
+    document.getElementById('repChips').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-rep-type]');
+      if(!b) return;
+      repType = b.getAttribute('data-rep-type');
+      renderReport();
+    });
+    document.getElementById('repPrev').addEventListener('click', function(){ repYM.m--; if(repYM.m<0){ repYM.m=11; repYM.y--; } renderReport(); });
+    document.getElementById('repNext').addEventListener('click', function(){ repYM.m++; if(repYM.m>11){ repYM.m=0; repYM.y++; } renderReport(); });
+    document.getElementById('repToday').addEventListener('click', function(){ var n=new Date(); repYM={y:n.getFullYear(), m:n.getMonth()}; renderReport(); });
+    document.getElementById('btnExportPdf').addEventListener('click', function(){
+      buildPrintSheet();
+      window.print();
+    });
+    window.addEventListener('beforeprint', function(){ if(repYM) buildPrintSheet(); });
 
     /* ---------- PWA: manifesto + instalação ---------- */
     (function(){
