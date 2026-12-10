@@ -205,13 +205,13 @@
       /* Escala para imprimir (prévia no modal) */
       .pscale-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
       table.pscale{border-collapse:separate;border-spacing:0;width:100%;font-size:.72rem}
-      table.pscale th,table.pscale td{padding:2px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
-      table.pscale thead th{background:var(--surface2);font-size:.7rem;padding:.3rem .1rem}
+      table.pscale th,table.pscale td{padding:1px 2px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
+      table.pscale thead th{background:var(--surface2);font-size:.7rem;padding:.22rem .05rem}
       table.pscale thead th.psc-wd{font-size:.58rem;color:var(--muted);font-weight:700}
-      table.pscale tbody td:first-child,table.pscale tfoot td:first-child{text-align:left;padding:.3rem .5rem;min-width:140px}
+      table.pscale tbody td:first-child,table.pscale tfoot td:first-child{text-align:left;padding:.22rem .4rem;min-width:140px}
       table.pscale tbody td:first-child b{font-size:.74rem;display:block}
       table.pscale tbody td:first-child small{font-size:.62rem;color:var(--muted)}
-      .ps-cell{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:.7rem;font-weight:800;border-radius:4px}
+      .ps-cell{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:.68rem;font-weight:800;border-radius:3px}
       table.pscale tfoot td{background:var(--surface2);font-weight:800}
 
       /* ===== Versão para impressão / PDF ===== */
@@ -221,10 +221,10 @@
         body{background:#fff !important;color:#111 !important}
         header.topbar,main.wrap,.overlay,.toast{display:none !important}
         #printSheet{display:block !important;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-        #printSheet .ps-head{border-bottom:3px solid #bd942a;padding-bottom:10px;margin-bottom:14px}
-        #printSheet .ps-brand{font-size:10px;letter-spacing:.3em;color:#bd942a;font-weight:800;text-transform:uppercase}
-        #printSheet .ps-head h1{font-size:22px;color:#0d2f24;margin:4px 0 2px;font-family:Georgia,serif}
-        #printSheet .ps-head p{font-size:11px;color:#555;margin:0}
+        #printSheet .ps-head{border-bottom:2px solid #bd942a;padding-bottom:6px;margin-bottom:8px}
+        #printSheet .ps-brand{font-size:9px;letter-spacing:.28em;color:#bd942a;font-weight:800;text-transform:uppercase}
+        #printSheet .ps-head h1{font-size:18px;color:#0d2f24;margin:3px 0 1px;font-family:Georgia,serif}
+        #printSheet .ps-head p{font-size:10px;color:#555;margin:0}
         #printSheet .ps-kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
         #printSheet .ps-kpi{flex:1;min-width:100px;border:1px solid #ddd;border-left:4px solid #bd942a;border-radius:6px;padding:8px 10px}
         #printSheet .ps-kpi b{display:block;font-size:18px;color:#0d2f24}
@@ -238,19 +238,21 @@
         #printSheet .num-F{color:#2e7d32;font-weight:800}
         #printSheet .num-AT{color:#bc6414;font-weight:800}
         #printSheet .num-FE{color:#68479e;font-weight:800}
-        #printSheet .ps-foot{margin-top:26px;font-size:11px;color:#333}
-        #printSheet .ps-sign{margin-top:44px;display:flex;justify-content:space-between;gap:20px}
+        #printSheet .ps-foot{margin-top:14px;font-size:11px;color:#333}
+        #printSheet .ps-sign{margin-top:20px;display:flex;justify-content:space-between;gap:20px}
         #printSheet .ps-sign div{flex:1;border-top:1px solid #333;padding-top:5px;font-size:11px}
-        #printSheet .ps-note{margin-top:14px;font-size:9px;color:#888}
+        #printSheet .ps-note{margin-top:8px;font-size:9px;color:#888}
         /* Escala para imprimir: grade compacta em paisagem, com as
            cores das letras garantidas na impressão. */
-        #printSheet table.pscale{font-size:8px}
-        #printSheet table.pscale th,#printSheet table.pscale td{padding:2px 1px;font-size:8px}
-        #printSheet table.pscale th.ps-wd{font-size:6px;letter-spacing:0}
-        #printSheet table.pscale td:first-child{font-size:8px;text-align:left}
-        #printSheet table.pscale td:first-child small{font-size:7px;color:#555}
+        #printSheet table.pscale{font-size:9px;margin-bottom:6px}
+        #printSheet table.pscale th,#printSheet table.pscale td{padding:1px 0;font-size:9px}
+        #printSheet table.pscale th.ps-wd{font-size:6.5px;letter-spacing:0}
+        #printSheet table.pscale td:first-child{font-size:9px;text-align:left;line-height:1.15}
+        #printSheet table.pscale td:first-child small{font-size:6.5px;color:#555}
+        #printSheet table.pscale tbody tr:nth-child(even) td{background:#f7f9f7}
+        #printSheet table.pscale tbody tr:nth-child(even) td:first-child{background:#f7f9f7}
         #printSheet table.pscale tfoot td{background:#f4e9c8}
-        #printSheet .psc{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:14px;font-size:8px;font-weight:800;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        #printSheet .psc{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:16px;font-size:9px;font-weight:800;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
         #printSheet .psc.lg{width:auto;min-width:20px;padding:0 5px}
         #printSheet .psc-T{background:#c0392b!important;color:#fff!important}
         #printSheet .psc-F{background:#2e7d32!important;color:#fff!important}
@@ -259,7 +261,7 @@
         #printSheet .psc-FA{background:#7b1f1a!important;color:#fff!important}
         #printSheet .psc-T.def{background:#f6cfcb!important;color:#7b1f1a!important}
         #printSheet .psc-F.def{background:#c8e6c9!important;color:#1b4d1f!important}
-        #printSheet .ps-legend{font-size:9px;margin:10px 0 4px;color:#333}
+        #printSheet .ps-legend{font-size:8px;margin:6px 0 2px;color:#333}
         #printSheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       }
     </style>
@@ -1485,13 +1487,13 @@
         document.head.appendChild(pgStyle);
       }
       pgStyle.textContent = repType === 'imprimir'
-        ? '@media print{ @page{size:A4 landscape;margin:10mm} }'
+        ? '@media print{ @page{size:A4 landscape;margin:8mm} }'
         : '@media print{ @page{size:A4 portrait;margin:14mm} }';
       if(repType === 'imprimir'){
         var pDays = d.days;
-        var pCol = '<colgroup><col style="width:30mm">';
+        var pCol = '<colgroup><col style="width:28mm">';
         for(var pc=1; pc<=pDays; pc++) pCol += '<col>';
-        pCol += '<col style="width:11mm"><col style="width:11mm"><col style="width:12mm"></colgroup>';
+        pCol += '<col style="width:10mm"><col style="width:10mm"><col style="width:11mm"></colgroup>';
         var pH1 = '<tr><th rowspan="2" style="text-align:left">Funcionário</th>';
         for(var p1=1; p1<=pDays; p1++) pH1 += '<th>'+p1+'</th>';
         pH1 += '<th rowspan="2">Dias T</th><th rowspan="2">Dias F</th><th rowspan="2">Horas</th></tr>';
