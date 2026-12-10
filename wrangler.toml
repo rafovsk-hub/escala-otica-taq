@@ -1,0 +1,10 @@
+# Escala Ótica Taq — Worker só com arquivos estáticos (sem código de Worker, sem D1)
+# O site é estático (admin/ e funcionario/) e fala direto com o Supabase.
+# Este arquivo só diz ao wrangler o que deployar; sem ele, o comando
+# "npx wrangler deploy" da Cloudflare não sabe o que fazer e o build falha.
+name = "escala-otica-taq"
+compatibility_date = "2026-12-09"
+
+[assets]
+directory = "."
+binding = "ASSETS"
