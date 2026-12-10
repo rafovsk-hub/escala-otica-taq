@@ -123,6 +123,9 @@ async function handleApi(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/health") {
+      return json({ ok: true, db: Boolean(env.DB), time: new Date().toISOString() });
+    }
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return handleApi(request, env);
     }
