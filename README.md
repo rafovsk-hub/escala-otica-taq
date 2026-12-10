@@ -40,10 +40,11 @@ O front-end de teste **ainda lê/escreve no navegador de cada aparelho (localSto
 - O admin fica em `/admin/` e o funcionário em `/funcionario/`
 
 ### 4. Ligar o D1 ao projeto Pages (binding)
-- No projeto Pages > Settings > Functions > D1 database bindings > Add binding
+- No projeto Pages > Settings > Bindings > Add > D1 database bindings
 - Variable name: `DB`
 - D1 database: `escala-otica-taq`
 - Faça um novo deploy depois de adicionar o binding.
+- Se não aparecer a aba Bindings, é porque o projeto Pages ainda não foi criado: volte ao passo 3 e conecte o repositório primeiro.
 
 ### 5. Testar a API
 Depois do deploy, abra no navegador:

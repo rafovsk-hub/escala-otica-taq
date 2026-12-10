@@ -1,0 +1,15 @@
+# Cloudflare Pages — configuração alternativa do binding D1
+# Este arquivo é OPCIONAL. O caminho recomendado é pelo painel:
+# Pages > Settings > Bindings > Add > D1 database bindings (Variable name: DB)
+# Se usar este arquivo, preencha o database_id com o ID do banco
+# escala-otica-taq (ele aparece na página do banco, em D1).
+# Depois faça um novo deploy.
+
+name = "escala-otica-taq"
+compatibility_date = "2026-12-09"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "escala-otica-taq"
+database_id = "COLOQUE-AQUI-O-DATABASE-ID-DO-D1"
