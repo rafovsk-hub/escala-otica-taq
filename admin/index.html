@@ -226,7 +226,7 @@
       @media print{
         @page{size:A4 portrait;margin:14mm}
         body{background:#fff !important;color:#111 !important}
-        header.topbar,main.wrap,.overlay,.toast{display:none !important}
+        header.topbar,main.wrap,.overlay,.toast,#loginScreen{display:none !important}
         #printSheet{display:block !important;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
         #printSheet .ps-head{border-bottom:2px solid #bd942a;padding-bottom:6px;margin-bottom:8px}
         #printSheet .ps-brand{font-size:9px;letter-spacing:.28em;color:#bd942a;font-weight:800;text-transform:uppercase}
@@ -273,9 +273,66 @@
         #printSheet .ps-legend{font-size:8px;margin:6px 0 2px;color:#333}
         #printSheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       }
+
+      /* ===== Login / usuários / permissões ===== */
+      .login-screen{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
+      .login-screen.hidden{display:none}
+      .login-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.4rem 1.3rem;width:100%;max-width:380px}
+      .login-card .role{font-size:.66rem;font-weight:800;letter-spacing:.14em;color:var(--green3)}
+      .login-card h2{font-size:1.35rem;color:#fff;margin:.25rem 0 .2rem}
+      .login-card .sub{font-size:.78rem;color:var(--muted);margin-bottom:1rem}
+      .login-card form{display:grid;gap:.6rem}
+      .login-card .btn{width:100%;min-height:42px}
+      .auth-msg{display:none;border-radius:10px;padding:.55rem .7rem;font-size:.78rem;font-weight:600;margin-bottom:.7rem}
+      .auth-msg.err{display:block;background:var(--red-soft);color:var(--red-ink);border:1px solid var(--red)}
+      .auth-msg.ok{display:block;background:var(--surface2);color:var(--ink);border:1px solid var(--green3)}
+      .login-switch{margin-top:.8rem;text-align:center}
+      .login-switch button{background:none;border:none;color:var(--green3);font-weight:800;font-size:.8rem;text-decoration:underline;padding:.3rem}
+      .user-chip{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;font-weight:700;color:var(--ink);white-space:nowrap}
+      .super-badge{background:var(--gold);color:#231a00;font-size:.62rem;font-weight:800;border-radius:99px;padding:.12rem .5rem;letter-spacing:.04em;white-space:nowrap}
+      .inactive-badge{background:var(--surface2);color:var(--muted);border:1px solid var(--line);font-size:.62rem;font-weight:800;border-radius:99px;padding:.12rem .5rem;white-space:nowrap}
+      .usr-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.65rem .75rem;margin-bottom:.55rem}
+      .usr-head{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+      .usr-head b{font-size:.9rem}
+      .usr-head small{color:var(--muted);font-size:.72rem}
+      .usr-head .sp{flex:1}
+      .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.35rem .8rem;margin:.55rem 0}
+      .perm-grid label{display:flex;gap:.4rem;align-items:center;font-size:.76rem;color:var(--ink);font-weight:600;margin:0;letter-spacing:0}
+      .perm-grid input{width:auto;flex:none}
+      .usr-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.45rem}
+      .cell:disabled{cursor:default}
+      .cell:disabled:hover{outline:none}
     </style>
   </head>
   <body>
+    <!-- Tela de login: cobre o app até o usuário entrar.
+         O login é por nome de usuário (sem email); por baixo, o
+         Supabase Auth usa um email interno invisível
+         (usuario@escala.local). O primeiro cadastro vira SuperAdmin. -->
+    <div class="login-screen" id="loginScreen">
+      <div class="login-card">
+        <div class="role">PAINEL DO SUPERVISOR</div>
+        <h2>Escala de Funcionários</h2>
+        <div class="sub">Entre com seu usuário e senha para acessar o painel.</div>
+        <div class="auth-msg" id="authMsg" role="alert"></div>
+        <form id="loginForm">
+          <div><label for="liUsuario">Usuário</label><input id="liUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu nome de usuário" required /></div>
+          <div><label for="liSenha">Senha</label><input id="liSenha" type="password" autocomplete="current-password" placeholder="Sua senha" required /></div>
+          <button class="btn btn-gold" type="submit" id="btnLogin">Entrar</button>
+        </form>
+        <form id="signupForm" style="display:none">
+          <div><label for="suNome">Seu nome completo</label><input id="suNome" autocomplete="name" placeholder="Ex.: Rafael Silva" required /></div>
+          <div><label for="suUsuario">Nome de usuário</label><input id="suUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
+          <div><label for="suSenha">Senha (mínimo 6 caracteres)</label><input id="suSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha" required /></div>
+          <div><label for="suSenha2">Repita a senha</label><input id="suSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" required /></div>
+          <button class="btn btn-gold" type="submit" id="btnSignup">Criar conta de SuperAdmin</button>
+        </form>
+        <div class="login-switch">
+          <button type="button" id="btnShowSignup">Primeiro acesso — criar conta (SuperAdmin)</button>
+          <button type="button" id="btnShowLogin" style="display:none">Já tenho conta — entrar</button>
+        </div>
+      </div>
+    </div>
     <header class="topbar">
       <div class="topbar-in">
         <div>
@@ -289,7 +346,11 @@
         <button class="tbtn" id="btnSave" type="button">Salvar</button>
         <button class="tbtn" id="btnOcc" type="button">Ocorrências</button>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
+        <button class="tbtn" id="btnUsers" type="button" style="display:none">Usuários</button>
+        <button class="tbtn" id="btnMyPass" type="button">Minha senha</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
+        <span class="user-chip" id="userChip"></span>
+        <button class="tbtn" id="btnLogout" type="button">Sair</button>
       </div>
     </header>
 
@@ -321,7 +382,7 @@
           <button class="navbtn" id="gridNext" type="button" aria-label="Próximo mês">›</button>
           <button class="btn btn-green btn-sm" id="gridToday" type="button">Mês atual</button>
         </div>
-        <div class="grid-tools">
+        <div class="grid-tools" id="gridTools">
           <label for="fillLetter">Preencher o mês todo com:</label>
           <select id="fillLetter">
             <option value="TX">T · Trabalha</option>
@@ -446,6 +507,47 @@
       </div>
     </div></div>
 
+    <!-- Modal: usuários e permissões (SuperAdmin / gerenciar_usuarios) -->
+    <div class="overlay" id="ovUsers"><div class="sheet sheet-wide">
+      <h3>Usuários</h3>
+      <div class="sub">Crie usuários para outras pessoas acessarem o painel, cada uma com suas permissões. Para tirar o acesso de alguém, <b>desative</b> o usuário — excluir de verdade só é possível pelo painel do Supabase.</div>
+      <div class="auth-msg" id="usersMsg" role="alert"></div>
+      <div id="usersList"></div>
+      <div style="margin-top:1.1rem">
+        <h3 style="font-size:1rem">Criar usuário</h3>
+        <div class="sub">A pessoa entra com o nome de usuário e a senha inicial abaixo, e pode trocar a senha depois em “Minha senha”.</div>
+        <form id="userForm">
+          <div class="fgrid">
+            <div><label for="nuNome">Nome completo *</label><input id="nuNome" autocomplete="off" placeholder="Ex.: Maria Souza" required /></div>
+            <div><label for="nuUsuario">Nome de usuário *</label><input id="nuUsuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
+            <div><label for="nuSenha">Senha inicial (mínimo 6 caracteres) *</label><input id="nuSenha" type="text" autocomplete="off" placeholder="Senha que a pessoa vai usar no primeiro acesso" required /></div>
+            <div><label>Permissões</label><div class="perm-grid" id="nuPerms"></div></div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-soft" type="button" data-close>Fechar</button>
+            <button class="btn btn-gold" type="submit" id="btnCreateUser">Criar usuário</button>
+          </div>
+        </form>
+      </div>
+    </div></div>
+
+    <!-- Modal: alterar minha senha -->
+    <div class="overlay" id="ovPass"><div class="sheet">
+      <h3>Alterar minha senha</h3>
+      <div class="sub">Cada usuário troca a própria senha aqui. O SuperAdmin não redefine a senha de outra pessoa pelo aplicativo.</div>
+      <div class="auth-msg" id="passMsg" role="alert"></div>
+      <form id="passForm">
+        <div class="fgrid">
+          <div><label for="npSenha">Nova senha (mínimo 6 caracteres)</label><input id="npSenha" type="password" autocomplete="new-password" required /></div>
+          <div><label for="npSenha2">Repita a nova senha</label><input id="npSenha2" type="password" autocomplete="new-password" required /></div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-soft" type="button" data-close>Cancelar</button>
+          <button class="btn btn-gold" type="submit" id="btnChangePass">Trocar senha</button>
+        </div>
+      </form>
+    </div></div>
+
     <div class="toast" id="toast"></div>
     <div id="printSheet" aria-hidden="true"></div>
 
@@ -528,11 +630,12 @@
     var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
     var SB_REST = SUPABASE_URL + '/rest/v1/';
+    var authSession = null; /* {access_token, refresh_token, user_id, username, expires_at} */
     var sbLoaded = false;   /* true quando o load inicial leu o Supabase */
     var sbOnline = false;   /* true quando a última operação deu certo */
     var sbSyncChain = Promise.resolve();
     function sbHeaders(){
-      return { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+      return { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (authSession && authSession.access_token ? authSession.access_token : SUPABASE_KEY), 'Content-Type': 'application/json' };
     }
     function sbReq(table, opts){
       opts = opts || {};
@@ -543,6 +646,15 @@
         headers: headers,
         body: opts.body ? JSON.stringify(opts.body) : undefined
       }).then(function(res){
+        if(res.status === 401 && authSession && !opts._retried){
+          /* Token expirado: tenta renovar a sessão e repetir uma vez.
+             Se a renovação falhar, volta para a tela de login. */
+          return authRefresh().then(function(ok){
+            if(ok){ opts._retried = true; return sbReq(table, opts); }
+            forceLogout('Sua sessão expirou. Entre novamente.');
+            throw new Error(table + ' 401 sessao expirada');
+          });
+        }
         if(!res.ok) return res.text().then(function(txt){ throw new Error(table + ' ' + res.status + ' ' + txt); });
         return res.status === 204 ? null : res.json();
       });
@@ -728,6 +840,8 @@
        disso ficam em localStorage (ver loadCargos).
        As chamadas são enfileiradas para não se sobreporem. */
     function save(){
+      if(!currentUser) return Promise.resolve();
+      if(!can('editar_escala') && !can('gerenciar_funcionarios') && !can('ocorrencias')) return Promise.resolve();
       sbSyncChain = sbSyncChain.then(syncState).catch(function(){});
       return sbSyncChain;
     }
@@ -897,13 +1011,16 @@
       state.employees.forEach(function(e){
         var st = monthStats(e, y, m);
         html += '<tr><td class="emp"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+' · '+esc(scaleLabelOf(e))+'</small>'
-          + '<span class="rowbtns"><button type="button" data-edit-emp="'+e.id+'">Editar</button>'
-          + '<button type="button" data-del-emp="'+e.id+'">Excluir</button></span></td>';
+          + (can('gerenciar_funcionarios')
+              ? '<span class="rowbtns"><button type="button" data-edit-emp="'+e.id+'">Editar</button>'
+                + '<button type="button" data-del-emp="'+e.id+'">Excluir</button></span>'
+              : '')
+          + '</td>';
         for(var d3=1; d3<=days; d3++){
           var dt = new Date(y,m,d3);
           var cs = cellState(e, dt);
           var tip = esc(e.nome)+' · '+fmtBR(iso(dt))+' · '+cellLabel(cs)+(cs.letter ? (cs.explicit?' (marcado à mão)':' (padrão da escala)') : '');
-          html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+e.id+'|'+iso(dt)+'" title="'+tip+'">'+cs.letter+'</button></td>';
+          html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+e.id+'|'+iso(dt)+'" title="'+tip+'"'+(can('editar_escala') ? '' : ' disabled')+'>'+cs.letter+'</button></td>';
         }
         html += '<td class="tot">'+st.T+'</td><td class="tot">'+st.F+'</td><td class="tot">'+st.hours+'h</td></tr>';
       });
@@ -926,7 +1043,7 @@
       el.innerHTML = state.employees.length ? state.employees.map(function(e){
         return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span>'
           + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+(e.cpf?' · CPF '+esc(e.cpf):'')+' · '+esc(scaleLabelOf(e))+'</small></span>'
-          + '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button></div>';
+          + (can('gerenciar_funcionarios') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
       }).join('') : '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo”.</div>';
     }
 
@@ -936,7 +1053,7 @@
       document.getElementById('cargoNotice').style.display = cargosAvailable ? 'none' : 'block';
       document.getElementById('cargoChips').innerHTML = names.length ? names.map(function(n){
         var inUse = state.employees.some(function(e){ return (e.cargo||'').toLowerCase() === n.toLowerCase(); });
-        return '<span class="chip">'+esc(n)+(inUse ? '' : ' <button type="button" data-del-cargo="'+esc(n)+'" title="Remover cargo">×</button>')+'</span>';
+        return '<span class="chip">'+esc(n)+((inUse || !can('gerenciar_funcionarios')) ? '' : ' <button type="button" data-del-cargo="'+esc(n)+'" title="Remover cargo">×</button>')+'</span>';
       }).join('') : '<div class="empty">Nenhum cargo criado ainda.</div>';
       fillCargoSelect();
     }
@@ -986,6 +1103,7 @@
 
     /* ---------- Clique na célula: vazio -> T -> F -> AT -> FE -> FC -> vazio ---------- */
     function cycleCell(empId, dateStr){
+      if(!can('editar_escala')) return;
       var e = empById(empId); if(!e) return;
       var key = empId+'|'+dateStr;
       var cur = state.marks[key];
@@ -1011,6 +1129,7 @@
     });
     var editingEmp = null;
     function openEmpForm(e){
+      if(!can('gerenciar_funcionarios')){ toast('Você não tem permissão para gerenciar funcionários.'); return; }
       editingEmp = e || null;
       document.getElementById('empFormTitle').textContent = e ? 'Editar funcionário' : 'Novo funcionário';
       document.getElementById('btnDelEmp').style.display = e ? 'block' : 'none';
@@ -1198,6 +1317,7 @@
       save(); renderOccurrences(); toast('Tipo de ocorrência "' + name + '" criado.');
     });
     document.getElementById('btnOcc').addEventListener('click', function(){
+      if(!can('ocorrencias')){ toast('Você não tem permissão para ver ocorrências.'); return; }
       document.getElementById('occData').value = todayISO();
       renderOccurrences();
       openOv('ovOcc');
@@ -1208,8 +1328,10 @@
       var cell = ev.target.closest('[data-cell]');
       if(cell){ var p = cell.getAttribute('data-cell').split('|'); cycleCell(p[0], p[1]); return; }
       var ed = ev.target.closest('[data-edit-emp]');
+      if(ed && !can('gerenciar_funcionarios')) return;
       if(ed){ var emp = empById(ed.getAttribute('data-edit-emp')); if(emp) openEmpForm(emp); return; }
       var del = ev.target.closest('[data-del-emp]');
+      if(del && !can('gerenciar_funcionarios')) return;
       if(del){
         var emp2 = empById(del.getAttribute('data-del-emp'));
         if(emp2 && window.confirm('Excluir ' + emp2.nome + ' e todo o histórico dele?')){
@@ -1223,6 +1345,7 @@
         return;
       }
       var dc = ev.target.closest('[data-del-cargo]');
+      if(dc && !can('gerenciar_funcionarios')) return;
       if(dc){
         var name = dc.getAttribute('data-del-cargo');
         state.cargos = state.cargos.filter(function(c){ return c.nome.toLowerCase() !== name.toLowerCase(); });
@@ -1231,6 +1354,7 @@
         return;
       }
       var docc = ev.target.closest('[data-del-occ]');
+      if(docc && !can('ocorrencias')) return;
       if(docc){
         var oid = docc.getAttribute('data-del-occ');
         if(window.confirm('Excluir esta ocorrência?')){
@@ -1240,6 +1364,7 @@
         return;
       }
       var dtoc = ev.target.closest('[data-del-occtype]');
+      if(dtoc && !can('ocorrencias')) return;
       if(dtoc){
         var tname = dtoc.getAttribute('data-del-occtype');
         state.tiposOcc = state.tiposOcc.filter(function(t){ return t.nome.toLowerCase() !== tname.toLowerCase(); });
@@ -1603,6 +1728,7 @@
         + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · AT = Atestado · FE = Férias · FC = Folga coletiva · Horas = dias T × 8</p></div>';
     }
     document.getElementById('btnReports').addEventListener('click', function(){
+      if(!can('relatorios')){ toast('Você não tem permissão para ver relatórios.'); return; }
       if(!repYM && gridYM) repYM = {y:gridYM.y, m:gridYM.m};
       renderReport();
       openOv('ovRep');
@@ -1616,6 +1742,7 @@
        pendente (melhor esforço — o botão Salvar é a garantia). */
     var FILL_LABELS = {TX:'T · Trabalha', FE:'F · Folga', AT:'AT · Atestado', FER:'FE · Férias', FC:'FC · Folga coletiva'};
     function saveNow(){
+      if(!can('editar_escala')){ toast('Você não tem permissão para editar a escala.'); return; }
       save();
       sbSyncChain.then(function(){
         var n = new Date();
@@ -1625,6 +1752,7 @@
       });
     }
     function fillMonth(){
+      if(!can('editar_escala')){ toast('Você não tem permissão para editar a escala.'); return; }
       if(!gridYM) gridYM = {y:new Date().getFullYear(), m:new Date().getMonth()};
       var code = document.getElementById('fillLetter').value;
       var label = FILL_LABELS[code] || code;
@@ -1638,6 +1766,7 @@
       toast('Mês preenchido com '+label+'. Agora ajuste só os dias diferentes.');
     }
     function clearMonth(){
+      if(!can('editar_escala')){ toast('Você não tem permissão para editar a escala.'); return; }
       if(!gridYM) gridYM = {y:new Date().getFullYear(), m:new Date().getMonth()};
       if(!window.confirm('Limpar TODAS as marcações manuais de '+MONTHS[gridYM.m]+' de '+gridYM.y+'? Os dias voltam ao padrão da escala de cada funcionário.')) return;
       var days = new Date(gridYM.y, gridYM.m+1, 0).getDate();
@@ -1682,8 +1811,587 @@
       });
     })();
 
+    /* ---------- Login, usuários e permissões ----------
+       Login por nome de usuário (sem email): por baixo, o Supabase
+       Auth usa um email interno invisível (usuario@escala.local).
+       O primeiro cadastro (tabela "usuarios" vazia) vira SuperAdmin.
+       Depois, só quem tem a permissão "gerenciar_usuarios" (ou o
+       SuperAdmin) cria usuários no menu Usuários. A sessão fica em
+       localStorage neste aparelho; os dados continuam no Supabase. */
+    var LS_AUTH = 'escalaAdmin.auth.v1';
+    var PERMS = [
+      ['ver_escala', 'Ver a escala'],
+      ['editar_escala', 'Editar a escala (marcar dias, preencher, limpar, salvar)'],
+      ['gerenciar_funcionarios', 'Gerenciar funcionários e cargos'],
+      ['ocorrencias', 'Ocorrências'],
+      ['relatorios', 'Relatórios e PDF'],
+      ['gerenciar_usuarios', 'Gerenciar usuários']
+    ];
+    var currentUser = null;  /* linha de public.usuarios de quem logou */
+    var usersCache = [];     /* última lista carregada no menu Usuários */
+    var appLoaded = false;   /* load() inicial já rodou após o login */
+    var refreshTimer = null;
+    var refreshInFlight = null;
+
+    function can(perm){
+      return !!(currentUser && (currentUser.super_admin ||
+        (currentUser.permissoes && currentUser.permissoes[perm])));
+    }
+    function allPerms(){
+      var p = {}; PERMS.forEach(function(x){ p[x[0]] = true; }); return p;
+    }
+    function normUsername(u){ return String(u || '').trim().toLowerCase(); }
+    function validUsername(u){ return /^[a-z0-9._]{3,}$/.test(u); }
+    function usernameToEmail(u){ return u + '@escala.local'; }
+    var USERNAME_HINT = 'Nome de usuário inválido: use 3 ou mais caracteres, só letras minúsculas, números, ponto e underline.';
+    var CONFIRM_EMAIL_MSG = 'A confirmação de email ainda está ligada no Supabase. Desligue "Confirm email" em Authentication > Providers > Email no painel do Supabase e tente de novo.';
+    var NO_TABLE_MSG = 'A tabela de usuários ainda não existe no Supabase. Rode o SQL de usuários (criação da tabela public.usuarios e das políticas) no SQL Editor do Supabase e tente de novo.';
+
+    function saveSession(){
+      try{
+        if(authSession) localStorage.setItem(LS_AUTH, JSON.stringify(authSession));
+        else localStorage.removeItem(LS_AUTH);
+      }catch(err){}
+    }
+    function loadSession(){
+      try{
+        var raw = localStorage.getItem(LS_AUTH);
+        var s = raw ? JSON.parse(raw) : null;
+        return (s && s.access_token && s.user_id) ? s : null;
+      }catch(err){ return null; }
+    }
+    /* Chamada crua ao Supabase (Auth ou REST) devolvendo status+corpo,
+       para o fluxo de login tratar cada erro com a mensagem certa. */
+    function authReq(path, method, body, token, extraHeaders){
+      var headers = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + (token || SUPABASE_KEY) };
+      if(extraHeaders) Object.keys(extraHeaders).forEach(function(k){ headers[k] = extraHeaders[k]; });
+      return fetch(SUPABASE_URL + path, {
+        method: method || 'GET', headers: headers,
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function(res){
+        return res.text().then(function(txt){
+          var data = null;
+          try{ data = txt ? JSON.parse(txt) : null; }catch(err){}
+          return { status: res.status, data: data };
+        });
+      });
+    }
+    function authErrorText(data){
+      if(!data) return '';
+      return data.error_code || data.code || data.error || '';
+    }
+    function setSessionFrom(data, username){
+      authSession = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        user_id: data.user ? data.user.id : (authSession && authSession.user_id),
+        username: username || (authSession && authSession.username) || '',
+        expires_at: Date.now() + ((data.expires_in || 3600) * 1000)
+      };
+      saveSession();
+    }
+    function authRefresh(){
+      if(refreshInFlight) return refreshInFlight;
+      if(!authSession || !authSession.refresh_token) return Promise.resolve(false);
+      refreshInFlight = authReq('/auth/v1/token?grant_type=refresh_token', 'POST',
+        { refresh_token: authSession.refresh_token })
+        .then(function(r){
+          refreshInFlight = null;
+          if(r.status >= 200 && r.status < 300 && r.data && r.data.access_token){
+            setSessionFrom(r.data);
+            return true;
+          }
+          return false;
+        })
+        .catch(function(){ refreshInFlight = null; return false; });
+      return refreshInFlight;
+    }
+    function isUsuariosTableMissing(r){
+      return r.status === 404 || (r.data && r.data.code === 'PGRST205');
+    }
+    /* Depois do login/cadastro: garante a linha em public.usuarios.
+       - tabela vazia: primeiro cadastro vira SuperAdmin;
+       - linha existe e ativa: entra;
+       - desativado / sem linha (e já existe SuperAdmin): não entra. */
+    function ensureProfile(nomePrimeiroAcesso){
+      var uid = authSession.user_id;
+      return authReq('/rest/v1/usuarios?id=eq.' + encodeURIComponent(uid) + '&select=*',
+        'GET', null, authSession.access_token)
+      .then(function(r){
+        if(isUsuariosTableMissing(r)) throw { code:'no-table', message:NO_TABLE_MSG };
+        if(r.status >= 400) throw { code:'db', message:'Não foi possível verificar seu acesso (erro ' + r.status + '). Tente de novo.' };
+        var rows = r.data || [];
+        if(rows.length){
+          if(rows[0].ativo === false) throw { code:'inactive', message:'Seu usuário está desativado. Fale com o SuperAdmin para reativar seu acesso.' };
+          return rows[0];
+        }
+        return authReq('/rest/v1/usuarios?select=id&limit=1', 'GET', null, authSession.access_token)
+        .then(function(r2){
+          if(isUsuariosTableMissing(r2)) throw { code:'no-table', message:NO_TABLE_MSG };
+          if(r2.status >= 400) throw { code:'db', message:'Não foi possível verificar seu acesso (erro ' + r2.status + '). Tente de novo.' };
+          if((r2.data || []).length) throw { code:'no-access', message:'Usuário sem acesso — peça ao SuperAdmin para criar seu usuário no menu Usuários.' };
+          var row = { id: uid, username: authSession.username,
+            nome: (nomePrimeiroAcesso || '').trim() || authSession.username,
+            super_admin: true, permissoes: allPerms(), ativo: true };
+          return authReq('/rest/v1/usuarios', 'POST', row, authSession.access_token,
+            { 'Prefer': 'return=representation' })
+          .then(function(r3){
+            if(isUsuariosTableMissing(r3)) throw { code:'no-table', message:NO_TABLE_MSG };
+            if(r3.status >= 400) throw { code:'db', message:'Não foi possível criar seu acesso de SuperAdmin (erro ' + r3.status + '). Confira se o SQL de usuários foi rodado por completo.' };
+            return (r3.data && r3.data[0]) || row;
+          });
+        });
+      });
+    }
+    function showAuthMsg(msg, ok){
+      var el = document.getElementById('authMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function showLogin(msg){
+      document.getElementById('loginScreen').classList.remove('hidden');
+      if(msg) showAuthMsg(msg, false);
+    }
+    function forceLogout(msg){
+      authSession = null; currentUser = null; appLoaded = false; usersCache = [];
+      saveSession();
+      if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
+      document.getElementById('userChip').innerHTML = '';
+      showLogin(msg);
+    }
+    function updateUserChip(){
+      var el = document.getElementById('userChip');
+      if(!currentUser){ el.innerHTML = ''; return; }
+      el.innerHTML = esc(currentUser.nome || currentUser.username)
+        + ' <small style="color:var(--muted)">@' + esc(currentUser.username) + '</small>'
+        + (currentUser.super_admin ? ' <span class="super-badge">SuperAdmin</span>' : '');
+    }
+    function applyPermissions(){
+      function show(id, ok){
+        var el = document.getElementById(id);
+        if(el) el.style.display = ok ? '' : 'none';
+      }
+      show('btnReports', can('relatorios'));
+      show('btnOcc', can('ocorrencias'));
+      show('btnUsers', can('gerenciar_usuarios'));
+      show('btnSave', can('editar_escala'));
+      show('gridTools', can('editar_escala'));
+      show('btnNewEmp', can('gerenciar_funcionarios'));
+      show('btnNewEmp2', can('gerenciar_funcionarios'));
+      show('btnNewCargo', can('gerenciar_funcionarios'));
+      show('cargoForm', can('gerenciar_funcionarios'));
+      show('btnReset', !!(currentUser && currentUser.super_admin));
+    }
+    function enterApp(profile){
+      currentUser = profile;
+      document.getElementById('loginScreen').classList.add('hidden');
+      showAuthMsg('', false);
+      updateUserChip();
+      applyPermissions();
+      if(refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(function(){ authRefresh(); }, 45 * 60 * 1000);
+      if(!appLoaded){
+        appLoaded = true;
+        load().then(function(){ render(); });
+      } else {
+        render();
+      }
+    }
+    function handleProfileError(err){
+      if(err && err.code === 'network'){
+        showLogin('Sem conexão com o Supabase. Verifique a internet e tente de novo.');
+        return;
+      }
+      forceLogout(err && err.message ? err.message : 'Não foi possível entrar. Tente de novo.');
+    }
+    function afterAuth(nomePrimeiroAcesso){
+      return ensureProfile(nomePrimeiroAcesso).then(enterApp).catch(handleProfileError);
+    }
+
+    /* ----- Tela de login / primeiro acesso ----- */
+    document.getElementById('btnShowSignup').addEventListener('click', function(){
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('signupForm').style.display = '';
+      document.getElementById('btnShowSignup').style.display = 'none';
+      document.getElementById('btnShowLogin').style.display = '';
+      showAuthMsg('Primeiro acesso: crie a conta do SuperAdmin. Só funciona enquanto nenhum usuário existir — depois, novos usuários são criados dentro do painel, no menu Usuários.', true);
+    });
+    document.getElementById('btnShowLogin').addEventListener('click', function(){
+      document.getElementById('signupForm').style.display = 'none';
+      document.getElementById('loginForm').style.display = '';
+      document.getElementById('btnShowLogin').style.display = 'none';
+      document.getElementById('btnShowSignup').style.display = '';
+      showAuthMsg('', false);
+    });
+    document.getElementById('loginForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var username = normUsername(document.getElementById('liUsuario').value);
+      var senha = document.getElementById('liSenha').value;
+      if(!validUsername(username)){ showAuthMsg(USERNAME_HINT, false); return; }
+      if(!senha){ showAuthMsg('Digite sua senha.', false); return; }
+      var btn = document.getElementById('btnLogin');
+      btn.disabled = true; showAuthMsg('Entrando…', true);
+      authReq('/auth/v1/token?grant_type=password', 'POST',
+        { email: usernameToEmail(username), password: senha })
+      .then(function(r){
+        btn.disabled = false;
+        if(r.status >= 200 && r.status < 300 && r.data && r.data.access_token){
+          setSessionFrom(r.data, username);
+          document.getElementById('liSenha').value = '';
+          return afterAuth(null);
+        }
+        var code = authErrorText(r.data);
+        if(code === 'email_not_confirmed') showAuthMsg(CONFIRM_EMAIL_MSG, false);
+        else if(code === 'invalid_credentials' || r.status === 400) showAuthMsg('Usuário ou senha incorretos.', false);
+        else showAuthMsg('Não foi possível entrar (erro ' + r.status + '). Tente de novo.', false);
+      })
+      .catch(function(){
+        btn.disabled = false;
+        showAuthMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
+    });
+    document.getElementById('signupForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var nome = document.getElementById('suNome').value.trim();
+      var username = normUsername(document.getElementById('suUsuario').value);
+      var senha = document.getElementById('suSenha').value;
+      var senha2 = document.getElementById('suSenha2').value;
+      if(!nome){ showAuthMsg('Informe seu nome completo.', false); return; }
+      if(!validUsername(username)){ showAuthMsg(USERNAME_HINT, false); return; }
+      if(senha.length < 6){ showAuthMsg('A senha precisa ter pelo menos 6 caracteres.', false); return; }
+      if(senha !== senha2){ showAuthMsg('As senhas não conferem.', false); return; }
+      var btn = document.getElementById('btnSignup');
+      btn.disabled = true; showAuthMsg('Criando sua conta…', true);
+      authReq('/auth/v1/signup', 'POST',
+        { email: usernameToEmail(username), password: senha })
+      .then(function(r){
+        btn.disabled = false;
+        var d = r.data || {};
+        var uid = d.user ? d.user.id : d.id;
+        var identities = d.user ? d.user.identities : d.identities;
+        if(r.status >= 400 || !uid){
+          var code = authErrorText(d);
+          if(code === 'user_already_exists' || code === 'email_exists')
+            showAuthMsg('Esse nome de usuário já existe. Se a conta é sua, volte e entre com usuário e senha.', false);
+          else if(code === 'weak_password')
+            showAuthMsg('Senha muito fraca: use pelo menos 6 caracteres.', false);
+          else
+            showAuthMsg('Não foi possível criar a conta (erro ' + r.status + '). Tente de novo.', false);
+          return;
+        }
+        if(identities && identities.length === 0){
+          showAuthMsg('Esse nome de usuário já existe. Se a conta é sua, volte e entre com usuário e senha.', false);
+          return;
+        }
+        if(!d.access_token){
+          /* Conta criada, mas sem sessão: confirmação de email ligada. */
+          showAuthMsg(CONFIRM_EMAIL_MSG + ' Depois de desligar, entre com o usuário e a senha que você acabou de criar.', false);
+          return;
+        }
+        setSessionFrom(d, username);
+        document.getElementById('suSenha').value = '';
+        document.getElementById('suSenha2').value = '';
+        return afterAuth(nome);
+      })
+      .catch(function(){
+        btn.disabled = false;
+        showAuthMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
+    });
+    document.getElementById('btnLogout').addEventListener('click', function(){
+      forceLogout('');
+      showAuthMsg('Você saiu do painel.', true);
+    });
+
+    /* ----- Menu Usuários ----- */
+    function permCheckboxesHtml(perms, disabled){
+      return PERMS.map(function(p){
+        return '<label><input type="checkbox" data-perm="' + p[0] + '"'
+          + (perms && perms[p[0]] ? ' checked' : '')
+          + (disabled ? ' disabled' : '') + ' /> ' + esc(p[1]) + '</label>';
+      }).join('');
+    }
+    function readPerms(container){
+      var out = {};
+      container.querySelectorAll('input[data-perm]').forEach(function(inp){
+        out[inp.getAttribute('data-perm')] = !!inp.checked;
+      });
+      return out;
+    }
+    function showUsersMsg(msg, ok){
+      var el = document.getElementById('usersMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function activeSupers(){
+      return usersCache.filter(function(u){ return u.super_admin && u.ativo !== false; });
+    }
+    function renderUsers(){
+      var el = document.getElementById('usersList');
+      if(!usersCache.length){
+        el.innerHTML = '<div class="empty">Nenhum usuário encontrado.</div>';
+        return;
+      }
+      var supers = activeSupers();
+      el.innerHTML = usersCache.map(function(u){
+        var isSelf = currentUser && u.id === currentUser.id;
+        var lockedSuper = u.super_admin && !(currentUser && currentUser.super_admin);
+        var lastSuper = u.super_admin && u.ativo !== false && supers.length <= 1;
+        var dis = lockedSuper ? ' disabled' : '';
+        var html = '<div class="usr-row" data-user-id="' + esc(u.id) + '">'
+          + '<div class="usr-head"><b>' + esc(u.nome || u.username) + '</b>'
+          + '<small>@' + esc(u.username) + (isSelf ? ' · você' : '') + '</small>'
+          + (u.super_admin ? '<span class="super-badge">SuperAdmin</span>' : '')
+          + (u.ativo === false ? '<span class="inactive-badge">Desativado</span>' : '')
+          + '<span class="sp"></span></div>'
+          + '<div class="perm-grid">' + permCheckboxesHtml(u.permissoes || {}, lockedSuper);
+        if(currentUser && currentUser.super_admin){
+          html += '<label><input type="checkbox" data-super="1"'
+            + (u.super_admin ? ' checked' : '')
+            + (lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
+            + ' /> SuperAdmin (acesso total)</label>';
+        }
+        html += '</div><div class="usr-actions">'
+          + '<button type="button" class="btn btn-green btn-sm" data-save-user="' + esc(u.id) + '"' + dis + '>Salvar permissões</button>'
+          + '<button type="button" class="btn btn-soft btn-sm" data-toggle-user="' + esc(u.id) + '"'
+          + ((isSelf || lockedSuper || (lastSuper && u.ativo !== false)) ? ' disabled' : '') + '>'
+          + (u.ativo === false ? 'Reativar usuário' : 'Desativar usuário') + '</button>'
+          + '</div>';
+        if(lockedSuper) html += '<p class="mini">Somente um SuperAdmin pode alterar outro SuperAdmin.</p>';
+        else if(isSelf) html += '<p class="mini">Você não pode desativar o próprio usuário.</p>';
+        else if(lastSuper) html += '<p class="mini">É o último SuperAdmin ativo: ele não pode ser desativado nem perder o SuperAdmin.</p>';
+        html += '</div>';
+        return html;
+      }).join('');
+    }
+    function loadUsers(){
+      showUsersMsg('Carregando usuários…', true);
+      return authReq('/rest/v1/usuarios?select=*&order=username', 'GET', null,
+        authSession && authSession.access_token)
+      .then(function(r){
+        if(isUsuariosTableMissing(r)){ showUsersMsg(NO_TABLE_MSG, false); return; }
+        if(r.status >= 400){ showUsersMsg('Não foi possível carregar os usuários (erro ' + r.status + ').', false); return; }
+        usersCache = r.data || [];
+        showUsersMsg('', false);
+        renderUsers();
+      })
+      .catch(function(){ showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false); });
+    }
+    function patchUser(id, fields){
+      return authReq('/rest/v1/usuarios?id=eq.' + encodeURIComponent(id), 'PATCH',
+        fields, authSession && authSession.access_token, { 'Prefer': 'return=representation' });
+    }
+    function afterUserChanged(changedId){
+      return loadUsers().then(function(){
+        if(currentUser && changedId === currentUser.id){
+          var me = usersCache.filter(function(u){ return u.id === currentUser.id; })[0];
+          if(me){
+            if(me.ativo === false){ forceLogout('Seu usuário foi desativado.'); return; }
+            currentUser = me;
+            updateUserChip(); applyPermissions(); render();
+          }
+        }
+      });
+    }
+    document.getElementById('btnUsers').addEventListener('click', function(){
+      if(!can('gerenciar_usuarios')){ toast('Você não tem permissão para gerenciar usuários.'); return; }
+      document.getElementById('nuPerms').innerHTML =
+        permCheckboxesHtml({ ver_escala:true }, false);
+      openOv('ovUsers');
+      loadUsers();
+    });
+    document.getElementById('usersList').addEventListener('click', function(ev){
+      var saveBtn = ev.target.closest('[data-save-user]');
+      var toggleBtn = ev.target.closest('[data-toggle-user]');
+      if(saveBtn){
+        var sid = saveBtn.getAttribute('data-save-user');
+        var row = saveBtn.closest('[data-user-id]');
+        var target = usersCache.filter(function(u){ return u.id === sid; })[0];
+        if(!target || !row) return;
+        if(target.super_admin && !currentUser.super_admin){
+          showUsersMsg('Somente um SuperAdmin pode alterar outro SuperAdmin.', false); return;
+        }
+        var fields = { permissoes: readPerms(row) };
+        var superInp = row.querySelector('input[data-super]');
+        if(superInp && currentUser.super_admin){
+          var wantSuper = !!superInp.checked;
+          if(target.super_admin && !wantSuper && target.ativo !== false && activeSupers().length <= 1){
+            showUsersMsg('Não é possível remover o último SuperAdmin ativo.', false); return;
+          }
+          fields.super_admin = wantSuper;
+        }
+        saveBtn.disabled = true;
+        patchUser(sid, fields).then(function(r){
+          saveBtn.disabled = false;
+          if(r.status >= 400){ showUsersMsg('Não foi possível salvar as permissões (erro ' + r.status + ').', false); return; }
+          showUsersMsg('Permissões de @' + target.username + ' salvas.', true);
+          afterUserChanged(sid);
+        }).catch(function(){
+          saveBtn.disabled = false;
+          showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+        });
+        return;
+      }
+      if(toggleBtn){
+        var tid = toggleBtn.getAttribute('data-toggle-user');
+        var t2 = usersCache.filter(function(u){ return u.id === tid; })[0];
+        if(!t2) return;
+        if(currentUser && tid === currentUser.id){
+          showUsersMsg('Você não pode desativar o próprio usuário.', false); return;
+        }
+        if(t2.super_admin && !currentUser.super_admin){
+          showUsersMsg('Somente um SuperAdmin pode alterar outro SuperAdmin.', false); return;
+        }
+        var deactivating = t2.ativo !== false;
+        if(deactivating && t2.super_admin && activeSupers().length <= 1){
+          showUsersMsg('Não é possível desativar o último SuperAdmin ativo.', false); return;
+        }
+        if(!window.confirm(deactivating
+          ? 'Desativar o usuário @' + t2.username + '? Ele não conseguirá mais entrar no painel (dá para reativar depois).'
+          : 'Reativar o usuário @' + t2.username + '?')) return;
+        toggleBtn.disabled = true;
+        patchUser(tid, { ativo: !deactivating }).then(function(r){
+          toggleBtn.disabled = false;
+          if(r.status >= 400){ showUsersMsg('Não foi possível ' + (deactivating ? 'desativar' : 'reativar') + ' o usuário (erro ' + r.status + ').', false); return; }
+          showUsersMsg('Usuário @' + t2.username + (deactivating ? ' desativado.' : ' reativado.'), true);
+          afterUserChanged(tid);
+        }).catch(function(){
+          toggleBtn.disabled = false;
+          showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+        });
+      }
+    });
+    document.getElementById('userForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      if(!can('gerenciar_usuarios')){ showUsersMsg('Você não tem permissão para gerenciar usuários.', false); return; }
+      var nome = document.getElementById('nuNome').value.trim();
+      var username = normUsername(document.getElementById('nuUsuario').value);
+      var senha = document.getElementById('nuSenha').value;
+      var perms = readPerms(document.getElementById('nuPerms'));
+      if(!nome){ showUsersMsg('Informe o nome completo do usuário.', false); return; }
+      if(!validUsername(username)){ showUsersMsg(USERNAME_HINT, false); return; }
+      if(senha.length < 6){ showUsersMsg('A senha inicial precisa ter pelo menos 6 caracteres.', false); return; }
+      if(usersCache.some(function(u){ return u.username === username; })){
+        showUsersMsg('Já existe um usuário com esse nome de usuário.', false); return;
+      }
+      var btn = document.getElementById('btnCreateUser');
+      btn.disabled = true; showUsersMsg('Criando usuário…', true);
+      /* Criar a conta pelo signup NÃO derruba a sessão atual: a
+         sessão retornada (se houver) é ignorada de propósito. */
+      authReq('/auth/v1/signup', 'POST',
+        { email: usernameToEmail(username), password: senha })
+      .then(function(r){
+        var d = r.data || {};
+        var uid = d.user ? d.user.id : d.id;
+        var identities = d.user ? d.user.identities : d.identities;
+        if(r.status >= 400 || !uid || (identities && identities.length === 0)){
+          btn.disabled = false;
+          var code = authErrorText(d);
+          if(code === 'user_already_exists' || code === 'email_exists' || (identities && identities.length === 0))
+            showUsersMsg('Esse nome de usuário já existe. Escolha outro.', false);
+          else if(code === 'weak_password')
+            showUsersMsg('Senha inicial muito fraca: use pelo menos 6 caracteres.', false);
+          else
+            showUsersMsg('Não foi possível criar o usuário (erro ' + r.status + '). Tente de novo.', false);
+          return null;
+        }
+        var row = { id: uid, username: username, nome: nome,
+          super_admin: false, permissoes: perms, ativo: true };
+        return authReq('/rest/v1/usuarios', 'POST', row,
+          authSession && authSession.access_token, { 'Prefer': 'return=representation' })
+        .then(function(r2){
+          btn.disabled = false;
+          if(isUsuariosTableMissing(r2)){ showUsersMsg(NO_TABLE_MSG, false); return; }
+          if(r2.status >= 400){
+            showUsersMsg('A conta foi criada, mas não foi possível gravar as permissões (erro ' + r2.status + '). Confira se o SQL de usuários foi rodado por completo.', false);
+            return;
+          }
+          document.getElementById('nuNome').value = '';
+          document.getElementById('nuUsuario').value = '';
+          document.getElementById('nuSenha').value = '';
+          document.getElementById('nuPerms').innerHTML =
+            permCheckboxesHtml({ ver_escala:true }, false);
+          showUsersMsg('Usuário @' + username + ' criado. Passe a senha inicial para a pessoa; ela pode trocar depois em “Minha senha”.'
+            + (d.access_token ? '' : ' Atenção: a confirmação de email ainda está ligada no Supabase — desligue "Confirm email" em Authentication > Providers > Email, senão o usuário não consegue entrar.'), true);
+          loadUsers();
+        });
+      })
+      .catch(function(){
+        btn.disabled = false;
+        showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
+    });
+
+    /* ----- Alterar minha senha ----- */
+    function showPassMsg(msg, ok){
+      var el = document.getElementById('passMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    document.getElementById('btnMyPass').addEventListener('click', function(){
+      showPassMsg('', false);
+      document.getElementById('npSenha').value = '';
+      document.getElementById('npSenha2').value = '';
+      openOv('ovPass');
+    });
+    document.getElementById('passForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var senha = document.getElementById('npSenha').value;
+      var senha2 = document.getElementById('npSenha2').value;
+      if(senha.length < 6){ showPassMsg('A nova senha precisa ter pelo menos 6 caracteres.', false); return; }
+      if(senha !== senha2){ showPassMsg('As senhas não conferem.', false); return; }
+      var btn = document.getElementById('btnChangePass');
+      btn.disabled = true; showPassMsg('Trocando a senha…', true);
+      function attempt(){
+        return authReq('/auth/v1/user', 'PUT', { password: senha },
+          authSession && authSession.access_token);
+      }
+      attempt().then(function(r){
+        if(r.status === 401){
+          return authRefresh().then(function(ok){
+            if(ok) return attempt();
+            btn.disabled = false;
+            forceLogout('Sua sessão expirou. Entre novamente.');
+            return null;
+          });
+        }
+        return r;
+      }).then(function(r){
+        if(!r) return;
+        btn.disabled = false;
+        if(r.status >= 200 && r.status < 300){
+          document.getElementById('npSenha').value = '';
+          document.getElementById('npSenha2').value = '';
+          showPassMsg('Senha alterada com sucesso. Use a nova senha no próximo acesso.', true);
+          toast('Senha alterada com sucesso.');
+        } else if(authErrorText(r.data) === 'weak_password'){
+          showPassMsg('Senha muito fraca: use pelo menos 6 caracteres.', false);
+        } else {
+          showPassMsg('Não foi possível trocar a senha (erro ' + r.status + '). Tente de novo.', false);
+        }
+      }).catch(function(){
+        btn.disabled = false;
+        showPassMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
+    });
+
+    /* ----- Início com login ----- */
+    function authInit(){
+      var saved = loadSession();
+      if(!saved){ showLogin(''); return; }
+      authSession = saved;
+      showAuthMsg('Reconectando…', true);
+      authRefresh().then(function(ok){
+        if(!ok){ forceLogout('Sua sessão expirou. Entre novamente.'); return; }
+        return afterAuth(null);
+      }).catch(function(){
+        showLogin('Sem conexão com o Supabase. Verifique a internet e tente de novo.');
+      });
+    }
+
     /* ---------- Início ---------- */
-    load().then(function(){ render(); });
+    authInit();
     </script>
   </body>
 </html>

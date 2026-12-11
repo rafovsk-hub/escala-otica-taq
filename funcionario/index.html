@@ -520,8 +520,10 @@
 var STORE_KEY = "minha-escala-funcionario:v1:quem";
 
 /* ================= SUPABASE (banco compartilhado, só leitura) =================
-   As escalas, os funcionários, as marcações e as ocorrências vêm do
-   Supabase — o mesmo banco que o painel do supervisor escreve.
+   As escalas, os funcionários (pela view pública, sem CPF/RG/telefone)
+   e as marcações vêm do Supabase — o mesmo banco que o painel do
+   supervisor escreve. As ocorrências não são mais lidas sem login:
+   se a leitura falhar, a tela funciona sem elas.
    A chave abaixo é a chave "publishable" (pública, feita para uso no
    navegador). Este aplicativo NÃO escreve no banco: só o id do
    funcionário escolhido continua guardado no navegador (localStorage,
@@ -593,9 +595,20 @@ function marksFromDb(rows, empId){
   });
   return out;
 }
+function loadFuncionarios(){
+  /* View pública (id, nome, cargo, escala_id, situacao): é o que o
+     acesso sem login pode ler. Se a view ainda não existir (SQL de
+     usuários não rodado), cai para a tabela funcionarios, como antes. */
+  return sbGet('funcionarios_publico').catch(function(){
+    return sbGet('funcionarios');
+  });
+}
 function loadFromSupabase(){
   return Promise.all([
-    sbGet('escalas'), sbGet('funcionarios'), sbGet('marcacoes'), sbGet('ocorrencias')
+    sbGet('escalas'), loadFuncionarios(), sbGet('marcacoes'),
+    /* Ocorrências: sem login a leitura é negada pelas políticas novas.
+       Nesse caso segue com lista vazia, sem quebrar a tela. */
+    sbGet('ocorrencias').catch(function(){ return []; })
   ]).then(function(res){
     var dbScales = res[0] || [], dbEmps = res[1] || [], dbMarks = res[2] || [], dbOccs = res[3] || [];
     SCALES = {};
