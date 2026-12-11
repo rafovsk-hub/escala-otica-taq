@@ -308,7 +308,7 @@
     <!-- Tela de login: cobre o app até o usuário entrar.
          O login é por nome de usuário (sem email); por baixo, o
          Supabase Auth usa um email interno invisível
-         (usuario@escala.app). O primeiro cadastro vira SuperAdmin. -->
+         (usuario@example.com). O primeiro cadastro vira SuperAdmin. -->
     <div class="login-screen" id="loginScreen">
       <div class="login-card">
         <div class="role">PAINEL DO SUPERVISOR</div>
@@ -1813,7 +1813,7 @@
 
     /* ---------- Login, usuários e permissões ----------
        Login por nome de usuário (sem email): por baixo, o Supabase
-       Auth usa um email interno invisível (usuario@escala.app).
+       Auth usa um email interno invisível (usuario@example.com).
        O primeiro cadastro (tabela "usuarios" vazia) vira SuperAdmin.
        Depois, só quem tem a permissão "gerenciar_usuarios" (ou o
        SuperAdmin) cria usuários no menu Usuários. A sessão fica em
@@ -1842,7 +1842,7 @@
     }
     function normUsername(u){ return String(u || '').trim().toLowerCase(); }
     function validUsername(u){ return /^[a-z0-9._]{3,}$/.test(u); }
-    function usernameToEmail(u){ return u + '@escala.app'; }
+    function usernameToEmail(u){ return u + '@example.com'; }
     var USERNAME_HINT = 'Nome de usuário inválido: use 3 ou mais caracteres, só letras minúsculas, números, ponto e underline.';
     var CONFIRM_EMAIL_MSG = 'A confirmação de email ainda está ligada no Supabase. Desligue "Confirm email" em Authentication > Providers > Email no painel do Supabase e tente de novo.';
     var NO_TABLE_MSG = 'A tabela de usuários ainda não existe no Supabase. Rode o SQL de usuários (criação da tabela public.usuarios e das políticas) no SQL Editor do Supabase e tente de novo.';
