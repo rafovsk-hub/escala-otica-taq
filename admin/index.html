@@ -152,6 +152,7 @@
       .notice{background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--green3);border-radius:10px;padding:.5rem .65rem;font-size:.74rem;margin-top:.55rem;color:var(--ink)}
 
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
+      #ovEmp{z-index:90}
       .overlay.open{display:flex}
       .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
       .sheet h3{font-size:1.1rem;margin-bottom:.2rem}
@@ -353,9 +354,10 @@
         <div class="menu-wrap">
           <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
           <div class="menu-drop hidden" id="menuDrop">
-            <button class="menu-item" id="btnReports" type="button">Relatórios</button>
-            <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
+            <button class="menu-item" id="btnFuncionarios" type="button">Funcionários</button>
             <button class="menu-item" id="btnCargos" type="button">Cargos</button>
+            <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
+            <button class="menu-item" id="btnReports" type="button">Relatórios</button>
             <button class="menu-item" id="btnUsers" type="button">Usuários</button>
           </div>
         </div>
@@ -372,9 +374,6 @@
           <div class="hstat"><b id="hsWork">0</b><span>TRABALHAM HOJE</span></div>
           <div class="hstat"><b id="hsOff">0</b><span>DE FOLGA HOJE</span></div>
           <div class="hstat"><b id="hsCargos">0</b><span>CARGOS</span></div>
-        </div>
-        <div class="hero-actions">
-          <button class="btn btn-gold" id="btnNewEmp" type="button">+ Novo funcionário</button>
         </div>
       </div>
 
@@ -417,15 +416,6 @@
         <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica já é salvo no Supabase na hora; o botão <b>Salvar escala</b> confirma a gravação e mostra a hora — aí pode fechar o aplicativo tranquilo, que ao voltar estará tudo como você deixou.</p>
       </section>
 
-      <!-- FUNCIONÁRIOS -->
-      <section class="sec">
-        <div class="card">
-          <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
-            <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo</button>
-          </div>
-          <div class="list" id="empList"></div>
-        </div>
-      </section>
       <p class="mini" style="margin-top:.9rem;text-align:center">Os dados ficam no Supabase e aparecem também no aplicativo do funcionário. Ocorrências e anotações antigas continuam salvas no banco, mesmo não aparecendo nesta tela.</p>
     </main>
 
@@ -543,6 +533,17 @@
             <button class="btn btn-gold" type="submit" id="btnChangePass">Trocar senha</button>
           </div>
         </form>
+      </div>
+    </div></div>
+
+    <!-- Modal: funcionários (menu Funcionários) -->
+    <div class="overlay" id="ovFuncionarios"><div class="sheet sheet-wide">
+      <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
+        <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo funcionário</button>
+      </div>
+      <div class="list" id="empList"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
     </div></div>
 
@@ -1058,7 +1059,7 @@
         return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span>'
           + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+(e.cpf?' · CPF '+esc(e.cpf):'')+' · '+esc(scaleLabelOf(e))+'</small></span>'
           + (can('gerenciar_funcionarios') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
-      }).join('') : '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo”.</div>';
+      }).join('') : '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo funcionário”.</div>';
     }
 
     /* ---------- Cargos ---------- */
@@ -1387,7 +1388,7 @@
         return;
       }
     });
-    document.getElementById('btnNewEmp').addEventListener('click', function(){ openEmpForm(null); });
+    document.getElementById('btnFuncionarios').addEventListener('click', function(){ openOv('ovFuncionarios'); });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnCargos').addEventListener('click', function(){
       openOv('ovCargos');
@@ -1992,7 +1993,7 @@
       show('btnReports', can('relatorios'));
       show('btnOcc', can('ocorrencias'));
       show('gridTools', can('editar_escala'));
-      show('btnNewEmp', can('gerenciar_funcionarios'));
+      show('btnFuncionarios', can('gerenciar_funcionarios'));
       show('btnNewEmp2', can('gerenciar_funcionarios'));
       show('btnCargos', can('gerenciar_funcionarios'));
       show('cargoForm', can('gerenciar_funcionarios'));
