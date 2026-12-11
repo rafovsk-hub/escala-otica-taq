@@ -355,6 +355,7 @@
           <div class="menu-drop hidden" id="menuDrop">
             <button class="menu-item" id="btnReports" type="button">Relatórios</button>
             <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
+            <button class="menu-item" id="btnCargos" type="button">Cargos</button>
             <button class="menu-item" id="btnUsers" type="button">Usuários</button>
           </div>
         </div>
@@ -374,7 +375,6 @@
         </div>
         <div class="hero-actions">
           <button class="btn btn-gold" id="btnNewEmp" type="button">+ Novo funcionário</button>
-          <button class="btn btn-ghost" id="btnNewCargo" type="button">+ Criar cargo</button>
         </div>
       </div>
 
@@ -417,23 +417,13 @@
         <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica já é salvo no Supabase na hora; o botão <b>Salvar escala</b> confirma a gravação e mostra a hora — aí pode fechar o aplicativo tranquilo, que ao voltar estará tudo como você deixou.</p>
       </section>
 
-      <!-- FUNCIONÁRIOS + CARGOS -->
-      <section class="sec cols2">
+      <!-- FUNCIONÁRIOS -->
+      <section class="sec">
         <div class="card">
           <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
             <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo</button>
           </div>
           <div class="list" id="empList"></div>
-        </div>
-        <div class="card">
-          <div class="sec-head" style="margin-top:0"><h3>Cargos</h3><span class="hint">crie aqui e escolha no cadastro</span></div>
-          <form class="cargo-form" id="cargoForm">
-            <input id="cargoName" placeholder="Ex.: Vendedor, Caixa, Gerente…" autocomplete="off" />
-            <button class="btn btn-green btn-sm" type="submit" style="flex:none">Criar cargo</button>
-          </form>
-          <div class="chips" id="cargoChips"></div>
-          <div class="notice" id="cargoNotice" style="display:none">A tabela <b>cargos</b> ainda não existe no Supabase — os cargos estão salvos só neste aparelho até você criar a tabela. Rode a query de criação no Supabase e os cargos passam a valer para todos os aparelhos.</div>
-          <p class="mini" style="margin-top:.55rem">O campo Cargo do cadastro é uma lista com os cargos criados aqui. Para trocar o cargo de alguém, toque no funcionário ao lado e escolha outro cargo.</p>
         </div>
       </section>
       <p class="mini" style="margin-top:.9rem;text-align:center">Os dados ficam no Supabase e aparecem também no aplicativo do funcionário. Ocorrências e anotações antigas continuam salvas no banco, mesmo não aparecendo nesta tela.</p>
@@ -553,6 +543,22 @@
             <button class="btn btn-gold" type="submit" id="btnChangePass">Trocar senha</button>
           </div>
         </form>
+      </div>
+    </div></div>
+
+    <!-- Modal: cargos (menu Cargos) -->
+    <div class="overlay" id="ovCargos"><div class="sheet">
+      <h3>Cargos</h3>
+      <div class="sub">Crie aqui e escolha no cadastro do funcionário.</div>
+      <form class="cargo-form" id="cargoForm">
+        <input id="cargoName" placeholder="Ex.: Vendedor, Caixa, Gerente…" autocomplete="off" />
+        <button class="btn btn-green btn-sm" type="submit" style="flex:none">Criar cargo</button>
+      </form>
+      <div class="chips" id="cargoChips"></div>
+      <div class="notice" id="cargoNotice" style="display:none">A tabela <b>cargos</b> ainda não existe no Supabase — os cargos estão salvos só neste aparelho até você criar a tabela. Rode a query de criação no Supabase e os cargos passam a valer para todos os aparelhos.</div>
+      <p class="mini" style="margin-top:.55rem">O campo Cargo do cadastro é uma lista com os cargos criados aqui. Para trocar o cargo de alguém, toque no funcionário na lista e escolha outro cargo.</p>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
     </div></div>
 
@@ -1383,9 +1389,9 @@
     });
     document.getElementById('btnNewEmp').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
-    document.getElementById('btnNewCargo').addEventListener('click', function(){
-      document.getElementById('cargoName').focus();
-      document.getElementById('cargoName').scrollIntoView({behavior:'smooth', block:'center'});
+    document.getElementById('btnCargos').addEventListener('click', function(){
+      openOv('ovCargos');
+      setTimeout(function(){ document.getElementById('cargoName').focus(); }, 60);
     });
     document.getElementById('gridPrev').addEventListener('click', function(){ gridYM.m--; if(gridYM.m<0){ gridYM.m=11; gridYM.y--; } render(); });
     document.getElementById('gridNext').addEventListener('click', function(){ gridYM.m++; if(gridYM.m>11){ gridYM.m=0; gridYM.y++; } render(); });
@@ -1988,7 +1994,7 @@
       show('gridTools', can('editar_escala'));
       show('btnNewEmp', can('gerenciar_funcionarios'));
       show('btnNewEmp2', can('gerenciar_funcionarios'));
-      show('btnNewCargo', can('gerenciar_funcionarios'));
+      show('btnCargos', can('gerenciar_funcionarios'));
       show('cargoForm', can('gerenciar_funcionarios'));
       show('btnReset', !!(currentUser && currentUser.super_admin));
     }
