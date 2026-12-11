@@ -1,7 +1,7 @@
 /* Minha Escala — Funcionário (service worker, escopo /funcionario/) */
 'use strict';
 
-var CACHE = 'minha-escala-v1';
+var CACHE = 'minha-escala-v2';
 var CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
