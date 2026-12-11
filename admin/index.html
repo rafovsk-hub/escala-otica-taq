@@ -180,20 +180,69 @@
       }
       @media (max-width:859px){
         .cols2{grid-template-columns:1fr}
+        .sheet-wide{max-width:100%}
       }
       @media (max-width:620px){
         body{font-size:13.5px}
-        .wrap{padding:.55rem .6rem .8rem}
-        input,select{font-size:16px;padding:.45rem .55rem}
-        .hero h2{font-size:1.12rem}
-        .hstat{min-width:70px;padding:.45rem .5rem}
-        .cell{width:30px;height:33px;font-size:.74rem}
-        table.grid thead th.emp,table.grid tbody td.emp,table.grid tfoot td.emp{min-width:118px;max-width:118px;padding:.28rem .4rem}
-        td.emp b{font-size:.68rem}
-        .monthnav h3{font-size:.98rem;min-width:0}
-        .navbtn{width:36px;height:36px}
+        .wrap{padding:.55rem .55rem .9rem}
+        input,select,textarea{font-size:16px;padding:.5rem .55rem}
+        /* Barra superior compacta, sem quebrar em varias linhas */
+        .topbar-in{gap:.35rem;padding:.45rem .55rem}
+        .topbar .role{font-size:.6rem}
+        .topbar .date{font-size:.82rem}
         .testbadge{display:none}
-        .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:.76rem}
+        #sbStatus{font-size:.6rem;padding:.2rem .45rem}
+        .tbtn{min-height:40px;padding:.35rem .55rem;font-size:.74rem}
+        .user-chip{max-width:30vw;overflow:hidden;text-overflow:ellipsis;font-size:.72rem}
+        .user-chip small{display:none}
+        .super-badge{font-size:.56rem;padding:.1rem .4rem}
+        /* Menu grande e facil de tocar */
+        .menu-drop{min-width:235px;max-width:calc(100vw - 20px);padding:.45rem}
+        .menu-item{padding:.78rem .85rem;font-size:.95rem;border-radius:10px}
+        /* Topo da pagina */
+        .hero{padding:.75rem .8rem}
+        .hero h2{font-size:1.12rem}
+        .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .8rem}
+        .hstat{min-width:0;padding:.25rem 0}
+        .hstat b{font-size:1.1rem}
+        /* Planilha */
+        .sec-head h3{font-size:1rem}
+        .monthnav h3{font-size:.95rem;min-width:0}
+        .navbtn{width:40px;height:40px}
+        .grid-tools{gap:.4rem}
+        .grid-tools label{width:100%}
+        .grid-tools select{flex:1;min-width:130px;min-height:42px}
+        .grid-tools .btn{flex:1 1 auto;min-height:42px}
+        .cell{width:31px;height:38px;font-size:.76rem}
+        table.grid thead th.emp,table.grid tbody td.emp,table.grid tfoot td.emp{min-width:112px;max-width:112px;padding:.28rem .4rem}
+        td.emp b{font-size:.68rem}
+        td.emp small{font-size:.58rem}
+        .legend{gap:.28rem}
+        .pill{font-size:.62rem;padding:.16rem .45rem}
+        /* Janelas (modais) em tela cheia confortavel */
+        .sheet{max-height:94dvh;padding:.85rem .8rem calc(.9rem + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
+        .sheet h3{font-size:1.05rem}
+        .sheet-actions .btn{min-height:44px}
+        .btn{min-height:42px}
+        .btn-sm{min-height:38px}
+        /* Relatorios */
+        .rep-chip{min-height:38px;padding:.45rem .75rem;font-size:.78rem}
+        .kpis{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:.4rem}
+        .kpi{padding:.5rem .55rem}
+        .kpi b{font-size:1.1rem}
+        table.rep{font-size:.74rem}
+        table.rep th,table.rep td{padding:.38rem .3rem}
+        .bar{min-width:44px}
+        /* Usuarios e permissoes */
+        .usr-row{padding:.55rem .6rem}
+        .perm-grid{grid-template-columns:1fr 1fr;gap:.35rem .6rem}
+        .perm-grid label{font-size:.72rem;align-items:flex-start}
+        .usr-actions .btn{flex:1}
+        /* Formularios */
+        .cargo-form input{min-width:0}
+        .login-card{padding:1.1rem 1rem}
+        .login-card h2{font-size:1.2rem}
+        .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:.76rem;max-width:94vw}
       }
       @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
@@ -359,7 +408,6 @@
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
-        <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
         <span class="user-chip" id="userChip"></span>
         <div class="menu-wrap">
           <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
@@ -369,6 +417,7 @@
             <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
             <button class="menu-item" id="btnReports" type="button">Relatórios</button>
             <button class="menu-item" id="btnUsers" type="button">Usuários</button>
+            <button class="menu-item" id="btnReset" type="button">Restaurar exemplo</button>
           </div>
         </div>
         <button class="tbtn" id="btnLogout" type="button">Sair</button>
