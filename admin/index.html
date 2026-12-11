@@ -51,6 +51,11 @@
       .topbar .date{font-size:.92rem;font-weight:700;color:#fff}
       .topbar .sp{flex:1}
       .tbtn{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:.3rem .6rem;font-size:.76rem;font-weight:700;min-height:36px;display:inline-flex;align-items:center;gap:.35rem}
+      .menu-wrap{position:relative}
+      .menu-drop{position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.4rem;display:flex;flex-direction:column;gap:.25rem;min-width:200px;z-index:60;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+      .menu-drop.hidden{display:none}
+      .menu-item{background:transparent;border:0;color:var(--ink);border-radius:8px;padding:.55rem .7rem;font-size:.85rem;font-weight:700;text-align:left;cursor:pointer}
+      .menu-item:hover{background:rgba(255,255,255,.07)}
       .testbadge{background:var(--surface2);color:var(--muted);border:1px solid var(--line);font-size:.64rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;letter-spacing:.05em;white-space:nowrap}
       #sbStatus{font-size:.68rem;font-weight:700;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.28rem .6rem;white-space:nowrap}
 
@@ -342,12 +347,15 @@
         <span class="testbadge">VERSÃO DE TESTE</span>
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
-        <button class="tbtn" id="btnReports" type="button">Relatórios</button>
-        <button class="tbtn" id="btnSave" type="button">Salvar</button>
-        <button class="tbtn" id="btnOcc" type="button">Ocorrências</button>
+        <div class="menu-wrap">
+          <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
+          <div class="menu-drop hidden" id="menuDrop">
+            <button class="menu-item" id="btnReports" type="button">Relatórios</button>
+            <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
+            <button class="menu-item" id="btnUsers" type="button">Usuários</button>
+          </div>
+        </div>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
-        <button class="tbtn" id="btnUsers" type="button" style="display:none">Usuários</button>
-        <button class="tbtn" id="btnMyPass" type="button">Minha senha</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
         <span class="user-chip" id="userChip"></span>
         <button class="tbtn" id="btnLogout" type="button">Sair</button>
@@ -507,15 +515,16 @@
       </div>
     </div></div>
 
-    <!-- Modal: usuários e permissões (SuperAdmin / gerenciar_usuarios) -->
+    <!-- Modal: usuários, permissões e minha senha -->
     <div class="overlay" id="ovUsers"><div class="sheet sheet-wide">
       <h3>Usuários</h3>
+      <div id="usersAdminSection">
       <div class="sub">Crie usuários para outras pessoas acessarem o painel, cada uma com suas permissões. Para tirar o acesso de alguém, <b>desative</b> o usuário — excluir de verdade só é possível pelo painel do Supabase.</div>
       <div class="auth-msg" id="usersMsg" role="alert"></div>
       <div id="usersList"></div>
       <div style="margin-top:1.1rem">
         <h3 style="font-size:1rem">Criar usuário</h3>
-        <div class="sub">A pessoa entra com o nome de usuário e a senha inicial abaixo, e pode trocar a senha depois em “Minha senha”.</div>
+        <div class="sub">A pessoa entra com o nome de usuário e a senha inicial abaixo, e pode trocar a senha depois aqui mesmo, em Usuários &gt; Minha senha.</div>
         <form id="userForm">
           <div class="fgrid">
             <div><label for="nuNome">Nome completo *</label><input id="nuNome" autocomplete="off" placeholder="Ex.: Maria Souza" required /></div>
@@ -529,23 +538,22 @@
           </div>
         </form>
       </div>
-    </div></div>
-
-    <!-- Modal: alterar minha senha -->
-    <div class="overlay" id="ovPass"><div class="sheet">
-      <h3>Alterar minha senha</h3>
-      <div class="sub">Cada usuário troca a própria senha aqui. O SuperAdmin não redefine a senha de outra pessoa pelo aplicativo.</div>
-      <div class="auth-msg" id="passMsg" role="alert"></div>
-      <form id="passForm">
-        <div class="fgrid">
-          <div><label for="npSenha">Nova senha (mínimo 6 caracteres)</label><input id="npSenha" type="password" autocomplete="new-password" required /></div>
-          <div><label for="npSenha2">Repita a nova senha</label><input id="npSenha2" type="password" autocomplete="new-password" required /></div>
-        </div>
-        <div class="sheet-actions">
-          <button class="btn btn-soft" type="button" data-close>Cancelar</button>
-          <button class="btn btn-gold" type="submit" id="btnChangePass">Trocar senha</button>
-        </div>
-      </form>
+      </div>
+      <div style="margin-top:1.1rem;border-top:1px solid var(--line);padding-top:1rem">
+        <h3 style="font-size:1rem">Minha senha</h3>
+        <div class="sub">Troque a sua própria senha aqui. O SuperAdmin não redefine a senha de outra pessoa pelo aplicativo.</div>
+        <div class="auth-msg" id="passMsg" role="alert"></div>
+        <form id="passForm">
+          <div class="fgrid">
+            <div><label for="npSenha">Nova senha (mínimo 6 caracteres)</label><input id="npSenha" type="password" autocomplete="new-password" required /></div>
+            <div><label for="npSenha2">Repita a nova senha</label><input id="npSenha2" type="password" autocomplete="new-password" required /></div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-soft" type="button" data-close>Fechar</button>
+            <button class="btn btn-gold" type="submit" id="btnChangePass">Trocar senha</button>
+          </div>
+        </form>
+      </div>
     </div></div>
 
     <div class="toast" id="toast"></div>
@@ -1776,7 +1784,6 @@
       save(); render();
       toast('Marcações do mês limpas.');
     }
-    document.getElementById('btnSave').addEventListener('click', saveNow);
     document.getElementById('btnSaveGrid').addEventListener('click', saveNow);
     document.getElementById('btnFillMonth').addEventListener('click', fillMonth);
     document.getElementById('btnClearMonth').addEventListener('click', clearMonth);
@@ -1978,8 +1985,6 @@
       }
       show('btnReports', can('relatorios'));
       show('btnOcc', can('ocorrencias'));
-      show('btnUsers', can('gerenciar_usuarios'));
-      show('btnSave', can('editar_escala'));
       show('gridTools', can('editar_escala'));
       show('btnNewEmp', can('gerenciar_funcionarios'));
       show('btnNewEmp2', can('gerenciar_funcionarios'));
@@ -2200,12 +2205,35 @@
         }
       });
     }
+    /* ----- Menu suspenso da barra superior ----- */
+    var menuDrop = document.getElementById('menuDrop');
+    var btnMenu = document.getElementById('btnMenu');
+    function closeMenu(){
+      menuDrop.classList.add('hidden');
+      btnMenu.setAttribute('aria-expanded', 'false');
+    }
+    btnMenu.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var abrir = menuDrop.classList.contains('hidden');
+      menuDrop.classList.toggle('hidden', !abrir);
+      btnMenu.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    });
+    menuDrop.addEventListener('click', function(){ closeMenu(); });
+    document.addEventListener('click', function(ev){
+      if(!menuDrop.classList.contains('hidden') && !ev.target.closest('.menu-wrap')) closeMenu();
+    });
     document.getElementById('btnUsers').addEventListener('click', function(){
-      if(!can('gerenciar_usuarios')){ toast('Você não tem permissão para gerenciar usuários.'); return; }
-      document.getElementById('nuPerms').innerHTML =
-        permCheckboxesHtml({ ver_escala:true }, false);
+      var admin = can('gerenciar_usuarios');
+      document.getElementById('usersAdminSection').style.display = admin ? '' : 'none';
+      showPassMsg('', false);
+      document.getElementById('npSenha').value = '';
+      document.getElementById('npSenha2').value = '';
+      if(admin){
+        document.getElementById('nuPerms').innerHTML =
+          permCheckboxesHtml({ ver_escala:true }, false);
+      }
       openOv('ovUsers');
-      loadUsers();
+      if(admin) loadUsers();
     });
     document.getElementById('usersList').addEventListener('click', function(ev){
       var saveBtn = ev.target.closest('[data-save-user]');
@@ -2318,7 +2346,7 @@
           document.getElementById('nuSenha').value = '';
           document.getElementById('nuPerms').innerHTML =
             permCheckboxesHtml({ ver_escala:true }, false);
-          showUsersMsg('Usuário @' + username + ' criado. Passe a senha inicial para a pessoa; ela pode trocar depois em “Minha senha”.'
+          showUsersMsg('Usuário @' + username + ' criado. Passe a senha inicial para a pessoa; ela pode trocar depois em Usuários &gt; Minha senha.'
             + (d.access_token ? '' : ' Atenção: a confirmação de email ainda está ligada no Supabase — desligue "Confirm email" em Authentication > Providers > Email, senão o usuário não consegue entrar.'), true);
           loadUsers();
         });
@@ -2335,12 +2363,6 @@
       el.textContent = msg || '';
       el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
     }
-    document.getElementById('btnMyPass').addEventListener('click', function(){
-      showPassMsg('', false);
-      document.getElementById('npSenha').value = '';
-      document.getElementById('npSenha2').value = '';
-      openOv('ovPass');
-    });
     document.getElementById('passForm').addEventListener('submit', function(ev){
       ev.preventDefault();
       var senha = document.getElementById('npSenha').value;
