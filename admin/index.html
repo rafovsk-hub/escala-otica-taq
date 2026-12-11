@@ -308,7 +308,7 @@
     <!-- Tela de login: cobre o app até o usuário entrar.
          O login é por nome de usuário (sem email); por baixo, o
          Supabase Auth usa um email interno invisível
-         (usuario@escala.local). O primeiro cadastro vira SuperAdmin. -->
+         (usuario@escala.app). O primeiro cadastro vira SuperAdmin. -->
     <div class="login-screen" id="loginScreen">
       <div class="login-card">
         <div class="role">PAINEL DO SUPERVISOR</div>
@@ -1813,7 +1813,7 @@
 
     /* ---------- Login, usuários e permissões ----------
        Login por nome de usuário (sem email): por baixo, o Supabase
-       Auth usa um email interno invisível (usuario@escala.local).
+       Auth usa um email interno invisível (usuario@escala.app).
        O primeiro cadastro (tabela "usuarios" vazia) vira SuperAdmin.
        Depois, só quem tem a permissão "gerenciar_usuarios" (ou o
        SuperAdmin) cria usuários no menu Usuários. A sessão fica em
@@ -1842,7 +1842,7 @@
     }
     function normUsername(u){ return String(u || '').trim().toLowerCase(); }
     function validUsername(u){ return /^[a-z0-9._]{3,}$/.test(u); }
-    function usernameToEmail(u){ return u + '@escala.local'; }
+    function usernameToEmail(u){ return u + '@escala.app'; }
     var USERNAME_HINT = 'Nome de usuário inválido: use 3 ou mais caracteres, só letras minúsculas, números, ponto e underline.';
     var CONFIRM_EMAIL_MSG = 'A confirmação de email ainda está ligada no Supabase. Desligue "Confirm email" em Authentication > Providers > Email no painel do Supabase e tente de novo.';
     var NO_TABLE_MSG = 'A tabela de usuários ainda não existe no Supabase. Rode o SQL de usuários (criação da tabela public.usuarios e das políticas) no SQL Editor do Supabase e tente de novo.';
@@ -1880,6 +1880,10 @@
     function authErrorText(data){
       if(!data) return '';
       return data.error_code || data.code || data.error || '';
+    }
+    function authServerMsg(data){
+      if(!data) return '';
+      return data.msg || data.message || data.error_description || '';
     }
     function setSessionFrom(data, username){
       authSession = {
@@ -2044,7 +2048,7 @@
         var code = authErrorText(r.data);
         if(code === 'email_not_confirmed') showAuthMsg(CONFIRM_EMAIL_MSG, false);
         else if(code === 'invalid_credentials' || r.status === 400) showAuthMsg('Usuário ou senha incorretos.', false);
-        else showAuthMsg('Não foi possível entrar (erro ' + r.status + '). Tente de novo.', false);
+        else showAuthMsg('Não foi possível entrar (erro ' + r.status + ')' + (authServerMsg(r.data) ? ': ' + authServerMsg(r.data) : '. Tente de novo.'), false);
       })
       .catch(function(){
         btn.disabled = false;
@@ -2076,8 +2080,10 @@
             showAuthMsg('Esse nome de usuário já existe. Se a conta é sua, volte e entre com usuário e senha.', false);
           else if(code === 'weak_password')
             showAuthMsg('Senha muito fraca: use pelo menos 6 caracteres.', false);
+          else if(code === 'signup_disabled')
+            showAuthMsg('O cadastro de novos usuários está desligado no Supabase. Ative "Allow new users to sign up" em Authentication e tente de novo.', false);
           else
-            showAuthMsg('Não foi possível criar a conta (erro ' + r.status + '). Tente de novo.', false);
+            showAuthMsg('Não foi possível criar a conta (erro ' + r.status + ')' + (authServerMsg(d) ? ': ' + authServerMsg(d) : '. Tente de novo.'), false);
           return;
         }
         if(identities && identities.length === 0){
@@ -2293,7 +2299,7 @@
           else if(code === 'weak_password')
             showUsersMsg('Senha inicial muito fraca: use pelo menos 6 caracteres.', false);
           else
-            showUsersMsg('Não foi possível criar o usuário (erro ' + r.status + '). Tente de novo.', false);
+            showUsersMsg('Não foi possível criar o usuário (erro ' + r.status + ')' + (authServerMsg(d) ? ': ' + authServerMsg(d) : '. Tente de novo.'), false);
           return null;
         }
         var row = { id: uid, username: username, nome: nome,
