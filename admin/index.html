@@ -109,16 +109,22 @@
       .c-F.def{background:var(--grn-soft);color:var(--grn-ink)}
       .c-FER{background:var(--purple);color:#fff}
       .c-AT{background:var(--orange);color:#fff}
+      .c-FC{background:#bfe6f5;color:#0b4a63}
       .c-FA{background:#7b1f1a;color:#fff}
       table.grid tfoot td{background:var(--surface2);font-weight:800;font-size:.72rem;padding:.34rem 0}
       table.grid tfoot td.emp{font-size:.68rem}
       .legend{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
+      .grid-tools{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin:.4rem 0 .55rem}
+      .grid-tools label{font-size:.76rem;font-weight:700;color:var(--muted)}
+      .grid-tools select{width:auto;min-width:150px}
+      .grid-tools .hint{font-size:.72rem}
       .pill{display:inline-flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:800;border-radius:99px;padding:.14rem .5rem;white-space:nowrap}
       .p-T{background:var(--red);color:#fff}
       .p-F{background:var(--grn);color:#fff}
       .p-def{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
       .p-FER{background:var(--purple);color:#fff}
       .p-AT{background:var(--orange);color:#fff}
+      .p-FC{background:#bfe6f5;color:#0b4a63}
       .p-FA{background:#7b1f1a;color:#fff}
 
       /* Funcionários e cargos */
@@ -197,6 +203,7 @@
       .num-F{color:var(--grn);font-weight:800}
       .num-AT{color:var(--orange);font-weight:800}
       .num-FE{color:var(--purple);font-weight:800}
+      .num-FC{color:#2b7ea6;font-weight:800}
       .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:70px}
       .bar i{display:block;height:100%;background:var(--green3)}
       tr.low td{background:var(--red-soft);color:var(--red-ink)}
@@ -238,6 +245,7 @@
         #printSheet .num-F{color:#2e7d32;font-weight:800}
         #printSheet .num-AT{color:#bc6414;font-weight:800}
         #printSheet .num-FE{color:#68479e;font-weight:800}
+        #printSheet .num-FC{color:#2b7ea6;font-weight:800}
         #printSheet .ps-foot{margin-top:14px;font-size:11px;color:#333}
         #printSheet .ps-sign{margin-top:20px;display:flex;justify-content:space-between;gap:20px}
         #printSheet .ps-sign div{flex:1;border-top:1px solid #333;padding-top:5px;font-size:11px}
@@ -258,6 +266,7 @@
         #printSheet .psc-F{background:#2e7d32!important;color:#fff!important}
         #printSheet .psc-FER{background:#68479e!important;color:#fff!important}
         #printSheet .psc-AT{background:#bc6414!important;color:#fff!important}
+        #printSheet .psc-FC{background:#bfe6f5!important;color:#0b4a63!important}
         #printSheet .psc-FA{background:#7b1f1a!important;color:#fff!important}
         #printSheet .psc-T.def{background:#f6cfcb!important;color:#7b1f1a!important}
         #printSheet .psc-F.def{background:#c8e6c9!important;color:#1b4d1f!important}
@@ -277,6 +286,7 @@
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
         <button class="tbtn" id="btnReports" type="button">Relatórios</button>
+        <button class="tbtn" id="btnSave" type="button">Salvar</button>
         <button class="tbtn" id="btnOcc" type="button">Ocorrências</button>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
         <button class="tbtn" id="btnReset" type="button">Restaurar exemplo</button>
@@ -303,7 +313,7 @@
       <section class="sec">
         <div class="sec-head">
           <h3>Escala do mês</h3>
-          <span class="hint">toque num dia: vazio → T → F → AT → FE → vazio · a cor preenche sozinha</span>
+          <span class="hint">toque num dia: vazio → T → F → AT → FE → FC → vazio · a cor preenche sozinha</span>
         </div>
         <div class="monthnav" style="margin-bottom:.55rem">
           <button class="navbtn" id="gridPrev" type="button" aria-label="Mês anterior">‹</button>
@@ -311,16 +321,31 @@
           <button class="navbtn" id="gridNext" type="button" aria-label="Próximo mês">›</button>
           <button class="btn btn-green btn-sm" id="gridToday" type="button">Mês atual</button>
         </div>
+        <div class="grid-tools">
+          <label for="fillLetter">Preencher o mês todo com:</label>
+          <select id="fillLetter">
+            <option value="TX">T · Trabalha</option>
+            <option value="FE">F · Folga</option>
+            <option value="AT">AT · Atestado</option>
+            <option value="FER">FE · Férias</option>
+            <option value="FC">FC · Folga coletiva</option>
+          </select>
+          <button class="btn btn-green btn-sm" id="btnFillMonth" type="button">Preencher mês todo</button>
+          <button class="btn btn-soft btn-sm" id="btnClearMonth" type="button">Limpar mês</button>
+          <button class="btn btn-gold btn-sm" id="btnSaveGrid" type="button">Salvar escala</button>
+          <span class="hint" id="saveState"></span>
+        </div>
         <div class="grid-scroll"><table class="grid" id="gridTable"></table></div>
         <div class="legend">
           <span class="pill p-T">T · Trabalha</span>
           <span class="pill p-F">F · Folga</span>
           <span class="pill p-AT">AT · Atestado</span>
           <span class="pill p-FER">FE · Férias</span>
+          <span class="pill p-FC">FC · Folga coletiva</span>
           <span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span>
           <span class="pill p-FA">FA · Falta</span>
         </div>
-        <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica é salvo no Supabase na hora.</p>
+        <p class="mini" style="margin-top:.45rem">O padrão de cada linha vem da escala do funcionário (5x2 fixo, rodízio, 6x1, 6x2 ou 12x36). Quem não tem escala fica com os dias em branco até você clicar. Tudo que você clica já é salvo no Supabase na hora; o botão <b>Salvar escala</b> confirma a gravação e mostra a hora — aí pode fechar o aplicativo tranquilo, que ao voltar estará tudo como você deixou.</p>
       </section>
 
       <!-- FUNCIONÁRIOS + CARGOS -->
@@ -542,8 +567,8 @@
     }
 
     /* ---------- Mapeamento front <-> Supabase ---------- */
-    var MARK_DB = { FE:'FOLGA_EXTRA', TX:'TRABALHO_EXTRA', FER:'FERIAS', AT:'ATESTADO', FA:'FALTA' };
-    var MARK_FRONT = { FOLGA_EXTRA:'FE', TRABALHO_EXTRA:'TX', FERIAS:'FER', ATESTADO:'AT', FALTA:'FA' };
+    var MARK_DB = { FE:'FOLGA_EXTRA', TX:'TRABALHO_EXTRA', FER:'FERIAS', AT:'ATESTADO', FA:'FALTA', FC:'FOLGA_COLETIVA' };
+    var MARK_FRONT = { FOLGA_EXTRA:'FE', TRABALHO_EXTRA:'TX', FERIAS:'FER', ATESTADO:'AT', FALTA:'FA', FOLGA_COLETIVA:'FC' };
     function scaleToDb(s){
       return { id: s.id, nome: s.nome,
         tipo: (s.tipo === 'fixa' || s.tipo === 'rodizio') ? '5x2' : s.tipo,
@@ -789,6 +814,7 @@
       if(m === 'FE') return {letter:'F', cls:'c-F', explicit:true};
       if(m === 'FER') return {letter:'FE', cls:'c-FER', explicit:true};
       if(m === 'AT') return {letter:'AT', cls:'c-AT', explicit:true};
+      if(m === 'FC') return {letter:'FC', cls:'c-FC', explicit:true};
       if(m === 'FA') return {letter:'FA', cls:'c-FA', explicit:true};
       if(!scaleOf(e)) return {letter:'', cls:'', explicit:false};
       var b = baseStatus(e, date);
@@ -802,6 +828,7 @@
       if(cs.letter==='F') return 'Folga';
       if(cs.letter==='FE') return 'Férias';
       if(cs.letter==='AT') return 'Atestado';
+      if(cs.letter==='FC') return 'Folga coletiva';
       if(cs.letter==='FA') return 'Falta';
       return cs.letter;
     }
@@ -815,7 +842,7 @@
       for(var d=1; d<=days; d++){
         var st = cellState(e, new Date(y,m,d));
         if(st.letter === 'T') t++;
-        else if(st.letter === 'F' || st.letter === 'FE') f++;
+        else if(st.letter === 'F' || st.letter === 'FE' || st.letter === 'FC') f++;
       }
       return { T:t, F:f, hours: t * 8 };
     }
@@ -847,7 +874,7 @@
       document.getElementById('hsWork').textContent = work;
       document.getElementById('hsOff').textContent = off;
       document.getElementById('hsCargos').textContent = cargoNames().length;
-      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T, F, AT ou FE';
+      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T, F, AT, FE ou FC';
     }
     function renderGrid(){
       var now = new Date();
@@ -957,7 +984,7 @@
       return out;
     }
 
-    /* ---------- Clique na célula: vazio -> T -> F -> AT -> FE -> vazio ---------- */
+    /* ---------- Clique na célula: vazio -> T -> F -> AT -> FE -> FC -> vazio ---------- */
     function cycleCell(empId, dateStr){
       var e = empById(empId); if(!e) return;
       var key = empId+'|'+dateStr;
@@ -966,7 +993,8 @@
       else if(cur === 'TX'){ state.marks[key] = 'FE'; }  /* F · folga (verde) */
       else if(cur === 'FE'){ state.marks[key] = 'AT'; }  /* AT · atestado (laranja) */
       else if(cur === 'AT'){ state.marks[key] = 'FER'; } /* FE · férias (lilás) */
-      else if(cur === 'FER'){ delete state.marks[key]; }
+      else if(cur === 'FER'){ state.marks[key] = 'FC'; } /* FC · folga coletiva (azul claro) */
+      else if(cur === 'FC'){ delete state.marks[key]; }
       else { state.marks[key] = 'TX'; } /* FA antiga: primeiro clique vira T */
       save();
       render();
@@ -1255,7 +1283,7 @@
     function repMonthData(y, m){
       var days = new Date(y, m+1, 0).getDate();
       var rows = state.employees.map(function(e){
-        var c = {T:0, F:0, FER:0, AT:0, FA:0, blank:0};
+        var c = {T:0, F:0, FER:0, AT:0, FA:0, FC:0, blank:0};
         for(var d=1; d<=days; d++){
           var st = cellState(e, new Date(y, m, d));
           if(st.letter==='T') c.T++;
@@ -1263,18 +1291,19 @@
           else if(st.letter==='FE') c.FER++;
           else if(st.letter==='AT') c.AT++;
           else if(st.letter==='FA') c.FA++;
+          else if(st.letter==='FC') c.FC++;
           else c.blank++;
         }
         c.hours = c.T * 8;
-        c.off = c.F + c.FER + c.AT + c.FA;
+        c.off = c.F + c.FER + c.AT + c.FA + c.FC;
         c.counted = c.T + c.off;
         c.pctFolga = c.counted ? Math.round(c.off / c.counted * 100) : 0;
         return {e:e, c:c};
       });
-      var tot = {T:0, F:0, FER:0, AT:0, FA:0, blank:0, hours:0, counted:0, off:0};
+      var tot = {T:0, F:0, FER:0, AT:0, FA:0, FC:0, blank:0, hours:0, counted:0, off:0};
       rows.forEach(function(r){
         tot.T+=r.c.T; tot.F+=r.c.F; tot.FER+=r.c.FER; tot.AT+=r.c.AT;
-        tot.FA+=r.c.FA; tot.blank+=r.c.blank; tot.hours+=r.c.hours;
+        tot.FA+=r.c.FA; tot.FC+=r.c.FC; tot.blank+=r.c.blank; tot.hours+=r.c.hours;
         tot.counted+=r.c.counted; tot.off+=r.c.off;
       });
       var cov = [];
@@ -1371,14 +1400,14 @@
       }
       if(repType === 'folgas'){
         html += '<table class="rep">' + repTableHead([
-          {label:'Funcionário'},{label:'Folgas (F)',num:true},{label:'Férias (FE)',num:true},{label:'Atestados (AT)',num:true},{label:'Faltas (FA)',num:true},{label:'Total ausências',num:true}
+          {label:'Funcionário'},{label:'Folgas (F)',num:true},{label:'Férias (FE)',num:true},{label:'Atestados (AT)',num:true},{label:'Folga coletiva (FC)',num:true},{label:'Faltas (FA)',num:true},{label:'Total ausências',num:true}
         ]) + '<tbody>' + d.rows.map(function(r){
           return '<tr><td>'+esc(r.e.nome)+'</td>'
             + '<td class="num num-F">'+r.c.F+'</td><td class="num num-FE">'+r.c.FER+'</td>'
-            + '<td class="num num-AT">'+r.c.AT+'</td><td class="num">'+r.c.FA+'</td>'
+            + '<td class="num num-AT">'+r.c.AT+'</td><td class="num num-FC">'+r.c.FC+'</td><td class="num">'+r.c.FA+'</td>'
             + '<td class="num num-F">'+r.c.off+'</td></tr>';
-        }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td><td class="num num-F">'+t.F+'</td><td class="num num-FE">'+t.FER+'</td><td class="num num-AT">'+t.AT+'</td><td class="num">'+t.FA+'</td><td class="num num-F">'+t.off+'</td></tr></tfoot></table>'
-          + '<p class="rep-note">Folgas (F) são os dias de folga da escala ou marcados à mão. Férias (FE, lilás), atestados (AT, laranja) e faltas (FA) vêm das marcações da planilha. Clique num dia da planilha para ciclar: vazio → T → F → AT → FE → vazio.</p>';
+        }).join('') + '</tbody><tfoot><tr><td>Total da equipe</td><td class="num num-F">'+t.F+'</td><td class="num num-FE">'+t.FER+'</td><td class="num num-AT">'+t.AT+'</td><td class="num num-FC">'+t.FC+'</td><td class="num">'+t.FA+'</td><td class="num num-F">'+t.off+'</td></tr></tfoot></table>'
+          + '<p class="rep-note">Folgas (F) são os dias de folga da escala ou marcados à mão. Férias (FE, lilás), atestados (AT, laranja), folga coletiva (FC, azul claro) e faltas (FA) vêm das marcações da planilha. Clique num dia da planilha para ciclar: vazio → T → F → AT → FE → FC → vazio.</p>';
         return html;
       }
       if(repType === 'cobertura'){
@@ -1505,7 +1534,7 @@
           pRows = '<tr><td colspan="'+(pDays+4)+'">Sem dados neste mês — cadastre funcionários e marque os dias na planilha para gerar a escala.</td></tr>';
         } else {
           pRows = d.rows.map(function(r){
-            var folgas = r.c.F + r.c.FER;
+            var folgas = r.c.F + r.c.FER + r.c.FC;
             var h = '<tr><td style="text-align:left"><b>'+esc(r.e.nome)+'</b><br><small>'+esc(r.e.cargo||'—')+'</small></td>';
             for(var pd=1; pd<=pDays; pd++){
               var st = cellState(r.e, new Date(d.y, d.m, pd));
@@ -1517,13 +1546,13 @@
         }
         var pCov = '<tr><td style="text-align:left"><b>Trabalhando no dia</b></td>';
         d.cov.forEach(function(c){ pCov += '<td class="num">'+c.work+'</td>'; });
-        pCov += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER)+'</td><td class="num">'+t.hours+'h</td></tr>';
+        pCov += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER + t.FC)+'</td><td class="num">'+t.hours+'h</td></tr>';
         document.getElementById('printSheet').innerHTML =
           '<div class="ps-head"><div class="ps-brand">Ótica Taq</div>'
           + '<h1>Escala de Funcionários</h1>'
           + '<p>Escala do mês · '+esc(repMonthTitle(d.y, d.m))+'</p></div>'
           + '<table class="pscale">'+pCol+'<thead>'+pH1+pH2+'</thead><tbody>'+pRows+'</tbody><tfoot>'+pCov+'</tfoot></table>'
-          + '<div class="ps-legend"><span class="psc lg psc-T">T</span> Trabalha &nbsp; <span class="psc lg psc-F">F</span> Folga &nbsp; <span class="psc lg psc-AT">AT</span> Atestado &nbsp; <span class="psc lg psc-FER">FE</span> Férias &nbsp; <span class="psc lg psc-FA">FA</span> Falta &nbsp;·&nbsp; Cor forte = marcado à mão · cor clara = padrão da escala</div>'
+          + '<div class="ps-legend"><span class="psc lg psc-T">T</span> Trabalha &nbsp; <span class="psc lg psc-F">F</span> Folga &nbsp; <span class="psc lg psc-AT">AT</span> Atestado &nbsp; <span class="psc lg psc-FER">FE</span> Férias &nbsp; <span class="psc lg psc-FC">FC</span> Folga coletiva &nbsp; <span class="psc lg psc-FA">FA</span> Falta &nbsp;·&nbsp; Cor forte = marcado à mão · cor clara = padrão da escala</div>'
           + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
           + '<div>Data: ______ / ______ / __________</div></div>'
           + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · Horas = dias T × 8</p></div>';
@@ -1556,6 +1585,7 @@
           + '<tr><td>Total de dias trabalhados (T)</td><td class="num">'+t.T+'</td></tr>'
           + '<tr><td>Total de folgas (F)</td><td class="num">'+t.F+'</td></tr>'
           + '<tr><td>Férias</td><td class="num">'+t.FER+'</td></tr>'
+          + '<tr><td>Folga coletiva</td><td class="num">'+t.FC+'</td></tr>'
           + '<tr><td>Atestados</td><td class="num">'+t.AT+'</td></tr>'
           + '<tr><td>Faltas</td><td class="num">'+t.FA+'</td></tr>'
           + '<tr><td>Total de horas (T × 8)</td><td class="num">'+t.hours+'h</td></tr>'
@@ -1570,13 +1600,59 @@
         + kpis + body
         + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
         + '<div>Data: ______ / ______ / __________</div></div>'
-        + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · AT = Atestado · FE = Férias · Horas = dias T × 8</p></div>';
+        + '<p class="ps-note">Gerado em '+genDateStr()+' · Escala de Funcionários — Ótica Taq · T = Trabalha · F = Folga · AT = Atestado · FE = Férias · FC = Folga coletiva · Horas = dias T × 8</p></div>';
     }
     document.getElementById('btnReports').addEventListener('click', function(){
       if(!repYM && gridYM) repYM = {y:gridYM.y, m:gridYM.m};
       renderReport();
       openOv('ovRep');
     });
+
+    /* ---------- Salvar / Preencher o mês / Limpar o mês ----------
+       O aplicativo já salva cada clique no Supabase na hora; o botão
+       Salvar força a sincronização agora e confirma com a hora, para
+       o supervisor fechar o aplicativo tranquilo. Ao trocar de aba
+       ou fechar, o navegador também tenta salvar o que estiver
+       pendente (melhor esforço — o botão Salvar é a garantia). */
+    var FILL_LABELS = {TX:'T · Trabalha', FE:'F · Folga', AT:'AT · Atestado', FER:'FE · Férias', FC:'FC · Folga coletiva'};
+    function saveNow(){
+      save();
+      sbSyncChain.then(function(){
+        var n = new Date();
+        var el = document.getElementById('saveState');
+        if(el) el.textContent = 'Salvo às '+pad(n.getHours())+':'+pad(n.getMinutes());
+        toast('Escala salva! Pode fechar o aplicativo — ao voltar, tudo estará como você deixou.');
+      });
+    }
+    function fillMonth(){
+      if(!gridYM) gridYM = {y:new Date().getFullYear(), m:new Date().getMonth()};
+      var code = document.getElementById('fillLetter').value;
+      var label = FILL_LABELS[code] || code;
+      if(!state.employees.length){ toast('Cadastre um funcionário primeiro.'); return; }
+      if(!window.confirm('Preencher TODOS os dias de '+MONTHS[gridYM.m]+' de '+gridYM.y+' com "'+label+'" para TODOS os funcionários? As marcações atuais deste mês serão substituídas. Depois você ajusta só os dias diferentes clicando neles.')) return;
+      var days = new Date(gridYM.y, gridYM.m+1, 0).getDate();
+      state.employees.forEach(function(e){
+        for(var d=1; d<=days; d++){ state.marks[e.id+'|'+iso(new Date(gridYM.y, gridYM.m, d))] = code; }
+      });
+      save(); render();
+      toast('Mês preenchido com '+label+'. Agora ajuste só os dias diferentes.');
+    }
+    function clearMonth(){
+      if(!gridYM) gridYM = {y:new Date().getFullYear(), m:new Date().getMonth()};
+      if(!window.confirm('Limpar TODAS as marcações manuais de '+MONTHS[gridYM.m]+' de '+gridYM.y+'? Os dias voltam ao padrão da escala de cada funcionário.')) return;
+      var days = new Date(gridYM.y, gridYM.m+1, 0).getDate();
+      state.employees.forEach(function(e){
+        for(var d=1; d<=days; d++){ delete state.marks[e.id+'|'+iso(new Date(gridYM.y, gridYM.m, d))]; }
+      });
+      save(); render();
+      toast('Marcações do mês limpas.');
+    }
+    document.getElementById('btnSave').addEventListener('click', saveNow);
+    document.getElementById('btnSaveGrid').addEventListener('click', saveNow);
+    document.getElementById('btnFillMonth').addEventListener('click', fillMonth);
+    document.getElementById('btnClearMonth').addEventListener('click', clearMonth);
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) save(); });
+    window.addEventListener('pagehide', function(){ save(); });
     document.getElementById('repChips').addEventListener('click', function(ev){
       var b = ev.target.closest('[data-rep-type]');
       if(!b) return;

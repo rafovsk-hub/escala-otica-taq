@@ -39,6 +39,7 @@
     --ferias:#eec95e;
     --atestado:#f0825f;
     --extra-off:#5cc6d8;
+    --fc:#bfe6f5;
     --extra-work:#bd97ec;
     --feriado:#e58fb4;
     --radius:16px;
@@ -538,7 +539,7 @@ function sbGet(table){
     return res.json();
   });
 }
-var MARK_SLUG = { FOLGA_EXTRA:'folga-extra', TRABALHO_EXTRA:'trabalho-extra', FERIAS:'ferias', ATESTADO:'atestado', FALTA:'falta' };
+var MARK_SLUG = { FOLGA_EXTRA:'folga-extra', TRABALHO_EXTRA:'trabalho-extra', FERIAS:'ferias', ATESTADO:'atestado', FALTA:'falta', FOLGA_COLETIVA:'folga-coletiva' };
 var DIAS_NOME = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 function intervaloLabel(min){
   min = +min || 0;
@@ -643,6 +644,7 @@ var STATUS = {
   "ferias":         { label:"Férias",          curto:"Férias",   color:"var(--ferias)",      icon:"✈" },
   "atestado":       { label:"Atestado",        curto:"Atestado", color:"var(--atestado)",    icon:"✚" },
   "folga-extra":    { label:"Folga extra",     curto:"Folga ex.",color:"var(--extra-off)",   icon:"◆" },
+  "folga-coletiva": { label:"Folga coletiva",  curto:"Folga col.",color:"var(--fc)",         icon:"●" },
   "trabalho-extra": { label:"Trabalho extra",  curto:"Trab. ex.",color:"var(--extra-work)",  icon:"◆" },
   "feriado":        { label:"Feriado",         curto:"Feriado",  color:"var(--feriado)",     icon:"★" },
   "falta":          { label:"Falta",           curto:"Falta",    color:"var(--atestado)",   icon:"✕" }
@@ -715,6 +717,7 @@ function dayDetailText(emp, d, info){
     case "ferias": return "Você está de férias neste dia. Período: "+fmtShort(info.mark.de)+" a "+fmtShort(info.mark.ate)+".";
     case "atestado": return "Atestado médico registrado pelo supervisor. "+esc(info.mark.motivo||"");
     case "folga-extra": return "Folga extra concedida pelo supervisor. "+esc(info.mark.motivo||"");
+    case "folga-coletiva": return "Folga coletiva para toda a equipe neste dia. "+esc(info.mark.motivo||"");
     case "trabalho-extra": return "Trabalho extra lançado pelo supervisor — dia de trabalho fora da escala normal. Horário: "+horas+". "+esc(info.mark.motivo||"");
     case "falta": return "Falta registrada pelo supervisor neste dia. "+esc(info.mark.motivo||"");
     case "feriado": return esc(info.mark.motivo||"Feriado")+" — sem expediente nesta escala.";
@@ -1032,6 +1035,7 @@ function mateDayText(emp, d, info){
     case "ferias": return "De férias neste dia.";
     case "atestado": return "Ausente neste dia — os detalhes ficam só com o supervisor e com o próprio funcionário.";
     case "folga-extra": return "Folga extra neste dia.";
+    case "folga-coletiva": return "Folga coletiva neste dia.";
     case "trabalho-extra": return "Trabalho extra neste dia. Horário: "+horas+".";
     case "feriado": return "Feriado — sem expediente nesta escala.";
   }
