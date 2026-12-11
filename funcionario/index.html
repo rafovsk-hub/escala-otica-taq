@@ -533,13 +533,37 @@ var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
 var SB_REST = SUPABASE_URL + '/rest/v1/';
 var sbOnline = false;
-function sbGet(table){
-  return fetch(SB_REST + table + '?select=*&order=id', {
+function sbGet(table, query){
+  return fetch(SB_REST + table + (query || '?select=*&order=id'), {
     headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
   }).then(function(res){
     if(!res.ok) throw new Error(table + ' ' + res.status);
     return res.json();
   });
+}
+/* Multi-empresa: o link traz o apelido da empresa
+   (funcionario/?empresa=otica). Sem apelido, usa a primeira
+   empresa cadastrada, para o link antigo continuar funcionando.
+   Cada empresa só enxerga os próprios funcionários e escalas. */
+var EMPRESA_ID = null;
+var EMPRESA_NOME = '';
+function empFilter(){
+  return EMPRESA_ID ? '&empresa_id=eq.' + encodeURIComponent(EMPRESA_ID) : '';
+}
+function resolveEmpresa(){
+  var slug = '';
+  try{ slug = new URLSearchParams(location.search).get('empresa') || ''; }catch(err){}
+  return sbGet('empresas', '?select=id,nome,slug&order=criado_em').then(function(rows){
+    rows = rows || [];
+    var found = null;
+    for(var i=0;i<rows.length;i++) if(rows[i].slug === slug) found = rows[i];
+    if(!found) found = rows[0] || null;
+    if(found){
+      EMPRESA_ID = found.id;
+      EMPRESA_NOME = found.nome;
+      document.title = 'Minha Escala — ' + found.nome;
+    }
+  }).catch(function(){ EMPRESA_ID = null; });
 }
 var MARK_SLUG = { FOLGA_EXTRA:'folga-extra', TRABALHO_EXTRA:'trabalho-extra', FERIAS:'ferias', ATESTADO:'atestado', FALTA:'falta', FOLGA_COLETIVA:'folga-coletiva' };
 var DIAS_NOME = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
@@ -599,13 +623,16 @@ function loadFuncionarios(){
   /* View pública (id, nome, cargo, escala_id, situacao): é o que o
      acesso sem login pode ler. Se a view ainda não existir (SQL de
      usuários não rodado), cai para a tabela funcionarios, como antes. */
-  return sbGet('funcionarios_publico').catch(function(){
-    return sbGet('funcionarios');
+  var f = '?select=*&order=id' + empFilter();
+  return sbGet('funcionarios_publico', f).catch(function(){
+    return sbGet('funcionarios', f);
   });
 }
 function loadFromSupabase(){
-  return Promise.all([
-    sbGet('escalas'), loadFuncionarios(), sbGet('marcacoes'),
+  return resolveEmpresa().then(function(){
+    var f = '?select=*&order=id' + empFilter();
+    return Promise.all([
+    sbGet('escalas', f), loadFuncionarios(), sbGet('marcacoes', f),
     /* Ocorrências: sem login a leitura é negada pelas políticas novas.
        Nesse caso segue com lista vazia, sem quebrar a tela. */
     sbGet('ocorrencias').catch(function(){ return []; })
@@ -643,6 +670,7 @@ function loadFromSupabase(){
     if(list) list.innerHTML = '<p class="empty-note">Não foi possível carregar as escalas do Supabase. Verifique a conexão com a internet e tente de novo.</p>';
     toast('Sem conexão com o Supabase — as escalas não puderam ser carregadas.');
     throw err;
+  });
   });
 }
 

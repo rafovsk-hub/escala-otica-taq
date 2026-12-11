@@ -408,6 +408,7 @@
         <span id="sbStatus">Supabase: conectando…</span>
         <div class="sp"></div>
         <button class="tbtn" id="btnInstall" type="button">Instalar</button>
+        <select id="empresaSelect" class="tbtn" style="display:none;width:auto;max-width:170px" aria-label="Empresa ativa"></select>
         <span class="user-chip" id="userChip"></span>
         <div class="menu-wrap">
           <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
@@ -417,6 +418,7 @@
             <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
             <button class="menu-item" id="btnReports" type="button">Relatórios</button>
             <button class="menu-item" id="btnUsers" type="button">Usuários</button>
+            <button class="menu-item" id="btnEmpresas" type="button">Empresas</button>
             <button class="menu-item" id="btnReset" type="button">Restaurar exemplo</button>
           </div>
         </div>
@@ -569,6 +571,7 @@
             <div><label for="nuNome">Nome completo *</label><input id="nuNome" autocomplete="off" placeholder="Ex.: Maria Souza" required /></div>
             <div><label for="nuUsuario">Nome de usuário *</label><input id="nuUsuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
             <div><label for="nuSenha">Senha inicial (mínimo 6 caracteres) *</label><input id="nuSenha" type="text" autocomplete="off" placeholder="Senha que a pessoa vai usar no primeiro acesso" required /></div>
+            <div><label for="nuEmpresa">Empresa do usuário *</label><select id="nuEmpresa"></select></div>
             <div><label>Permissões</label><div class="perm-grid" id="nuPerms"></div></div>
           </div>
           <div class="sheet-actions">
@@ -605,6 +608,25 @@
       <div class="sheet-actions">
         <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
+    </div></div>
+
+    <!-- Modal: empresas (menu Empresas, só SuperAdmin) -->
+    <div class="overlay" id="ovEmpresas"><div class="sheet sheet-wide">
+      <h3>Empresas</h3>
+      <div class="sub">Cada empresa tem a própria escala, funcionários e usuários — os dados ficam isolados no banco. Para montar a escala de uma empresa, selecione ela na barra superior (ou toque em “Usar esta”) e trabalhe normalmente. Depois crie os usuários dela em Menu &gt; Usuários, escolhendo a empresa no cadastro.</div>
+      <div class="auth-msg" id="empresasMsg" role="alert"></div>
+      <div id="empresasList"></div>
+      <div class="sec-head" style="margin-top:1rem"><h3 style="font-size:.95rem">Nova empresa</h3></div>
+      <form id="empresaForm">
+        <div class="fgrid">
+          <div><label for="empresaNome">Nome da empresa *</label><input id="empresaNome" autocomplete="off" placeholder="Ex.: Farmácia Central" required /></div>
+          <div><label for="empresaSlug">Apelido no link do funcionário *</label><input id="empresaSlug" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ex.: farmacia-central" required /></div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-gold" type="submit" id="btnCreateEmpresa">Criar empresa</button>
+          <button class="btn btn-soft" type="button" data-close>Fechar</button>
+        </div>
+      </form>
     </div></div>
 
     <!-- Modal: cargos (menu Cargos) -->
@@ -706,6 +728,49 @@
     var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
     var SB_REST = SUPABASE_URL + '/rest/v1/';
     var authSession = null; /* {access_token, refresh_token, user_id, username, expires_at} */
+    /* ---------- Multi-empresa ----------
+       Cada empresa tem os próprios dados, isolados no banco (RLS).
+       Usuário comum só enxerga a empresa dele; o SuperAdmin troca
+       de empresa pelo seletor da barra superior. Todas as leituras
+       e gravações são filtradas pela empresa ativa — inclusive a
+       limpeza de registros excluídos, para nunca apagar dados de
+       outra empresa. */
+    var empresas = [];
+    var activeEmpresaId = null;
+    var LS_EMPRESA = 'escalaAdmin.empresa.v1';
+    function empFilter(){
+      return activeEmpresaId ? '&empresa_id=eq.' + encodeURIComponent(activeEmpresaId) : '';
+    }
+    function empresaNome(id){
+      for(var i=0;i<empresas.length;i++) if(empresas[i].id === id) return empresas[i].nome;
+      return '';
+    }
+    function slugify(t){
+      return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+    }
+    function renderEmpresaSelect(){
+      var sel = document.getElementById('empresaSelect');
+      if(!sel) return;
+      sel.innerHTML = empresas.map(function(e){
+        return '<option value="' + esc(e.id) + '"' + (e.id === activeEmpresaId ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
+      }).join('');
+    }
+    function loadEmpresas(){
+      return sbGet('empresas', '?select=*&order=nome').then(function(rows){
+        empresas = rows || [];
+        var saved = null;
+        try{ saved = localStorage.getItem(LS_EMPRESA); }catch(err){}
+        var mine = currentUser && currentUser.empresa_id;
+        if(currentUser && currentUser.super_admin){
+          activeEmpresaId = (saved && empresas.some(function(e){ return e.id === saved; })) ? saved
+            : (mine || (empresas[0] && empresas[0].id) || null);
+        } else {
+          activeEmpresaId = mine || (empresas[0] && empresas[0].id) || null;
+        }
+        renderEmpresaSelect();
+      }).catch(function(){ empresas = []; activeEmpresaId = null; });
+    }
     var sbLoaded = false;   /* true quando o load inicial leu o Supabase */
     var sbOnline = false;   /* true quando a última operação deu certo */
     var sbSyncChain = Promise.resolve();
@@ -763,7 +828,7 @@
         dias_trabalho: s.diasTrab || [], dias_folga: s.folgas || [],
         ciclo_inicio: s.ciclo || null, entrada: s.entrada || null, saida: s.saida || null,
         intervalo_min: +s.intervalo || 0, folgas_extras_mes: +s.extrasMes || 0,
-        observacao: s.obs || '' };
+        observacao: s.obs || '', empresa_id: activeEmpresaId };
     }
     function scaleFromDb(r){
       return { id: r.id, nome: r.nome,
@@ -779,7 +844,7 @@
         cargo: e.cargo || '', setor: e.setor || '', telefone: e.tel || '',
         email: e.email || '', admissao: e.adm || null,
         situacao: e.situacao || 'ativo', observacao: e.obs || '',
-        escala_id: e.scaleId || null };
+        escala_id: e.scaleId || null, empresa_id: activeEmpresaId };
     }
     function empFromDb(r){
       return { id: r.id, nome: r.nome, cpf: r.cpf || '', rg: r.rg || '',
@@ -790,7 +855,7 @@
     function markToDb(key, code){
       var parts = key.split('|');
       return { id: key, funcionario_id: parts[0], data: parts[1],
-        tipo: MARK_DB[code] || 'FOLGA_EXTRA', motivo: '', observacao: '' };
+        tipo: MARK_DB[code] || 'FOLGA_EXTRA', motivo: '', observacao: '', empresa_id: activeEmpresaId };
     }
     function marksFromDb(rows){
       var m = {};
@@ -807,7 +872,7 @@
          Supabase (ver probeFotoColumn): enviar o campo sem a coluna
          faria o Supabase rejeitar o lote inteiro de ocorrências. */
       var row = { id: o.id, funcionario_id: o.empId, tipo: o.tipo, data: o.data,
-        hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '' };
+        hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '', empresa_id: activeEmpresaId };
       if(fotoColOk && o.foto) row.foto = o.foto;
       return row;
     }
@@ -828,13 +893,13 @@
     }
     function noteToDb(n){
       return { id: n.id, funcionario_id: n.empId, categoria: n.cat,
-        texto: n.texto, data: n.data };
+        texto: n.texto, data: n.data, empresa_id: activeEmpresaId };
     }
     function noteFromDb(r){
       return { id: r.id, empId: r.funcionario_id, data: r.data,
         cat: r.categoria || 'Geral', texto: r.texto || '' };
     }
-    function cargoToDb(c){ return { id: c.id, nome: c.nome }; }
+    function cargoToDb(c){ return { id: c.id, nome: c.nome, empresa_id: activeEmpresaId }; }
     function cargoFromDb(r){ return { id: r.id, nome: r.nome }; }
 
     /* ---------- Cargos ----------
@@ -852,7 +917,7 @@
       try{ localStorage.setItem(LS_CARGOS_LOCAL, JSON.stringify(list)); }catch(err){}
     }
     function loadCargos(){
-      return sbGet('cargos').then(function(rows){
+      return sbGet('cargos', '?select=*&order=id' + empFilter()).then(function(rows){
         cargosAvailable = true;
         return (rows || []).map(cargoFromDb);
       }).catch(function(){
@@ -876,9 +941,10 @@
 
     var state;
     function load(){
+      var f = '?select=*&order=id' + empFilter();
       return Promise.all([
-        sbGet('escalas'), sbGet('funcionarios'), sbGet('marcacoes'),
-        sbGet('ocorrencias'), sbGet('anotacoes')
+        sbGet('escalas', f), sbGet('funcionarios', f), sbGet('marcacoes', f),
+        sbGet('ocorrencias', f), sbGet('anotacoes', f)
       ]).then(function(res){
         state = {
           scales: (res[0] || []).map(scaleFromDb),
@@ -942,16 +1008,17 @@
         })
         .then(function(){
           if(!tiposOccAvailable) return null;
-          return sbUpsert('tipos_ocorrencia', state.tiposOcc.map(function(t){ return {id:t.id, nome:t.nome}; }));
+          return sbUpsert('tipos_ocorrencia', state.tiposOcc.map(function(t){ return {id:t.id, nome:t.nome, empresa_id:activeEmpresaId}; }));
         })
         .then(function(){
           if(!sbLoaded) return null;
+          var f = '?select=id' + empFilter();
           return Promise.all([
-            sbGet('escalas', '?select=id'), sbGet('funcionarios', '?select=id'),
-            sbGet('marcacoes', '?select=id'), sbGet('ocorrencias', '?select=id'),
-            sbGet('anotacoes', '?select=id'),
-            cargosAvailable ? sbGet('cargos', '?select=id') : Promise.resolve([]),
-            tiposOccAvailable ? sbGet('tipos_ocorrencia', '?select=id') : Promise.resolve([])
+            sbGet('escalas', f), sbGet('funcionarios', f),
+            sbGet('marcacoes', f), sbGet('ocorrencias', f),
+            sbGet('anotacoes', f),
+            cargosAvailable ? sbGet('cargos', f) : Promise.resolve([]),
+            tiposOccAvailable ? sbGet('tipos_ocorrencia', f) : Promise.resolve([])
           ]).then(function(existing){
             var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes', 'cargos', 'tipos_ocorrencia'];
             var jobs = [];
@@ -1063,7 +1130,7 @@
       document.getElementById('hsWork').textContent = work;
       document.getElementById('hsOff').textContent = off;
       document.getElementById('hsCargos').textContent = cargoNames().length;
-      document.getElementById('heroSub').textContent = state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T, F, AT, FE ou FC';
+      document.getElementById('heroSub').textContent = (empresaNome(activeEmpresaId) ? empresaNome(activeEmpresaId)+' · ' : '') + state.employees.length+' funcionário(s) · '+state.scales.length+' escala(s) no banco · toque num dia da planilha para marcar T, F, AT, FE ou FC';
     }
     function renderGrid(){
       var now = new Date();
@@ -1185,7 +1252,7 @@
       try{ localStorage.setItem(LS_TIPOS_OCC_LOCAL, JSON.stringify(list)); }catch(err){}
     }
     function loadTiposOcc(){
-      return sbGet('tipos_ocorrencia').then(function(rows){
+      return sbGet('tipos_ocorrencia', '?select=*&order=id' + empFilter()).then(function(rows){
         tiposOccAvailable = true;
         return (rows || []).map(function(r){ return {id:r.id, nome:r.nome}; });
       }).catch(function(){
@@ -2089,6 +2156,8 @@
       show('btnCargos', can('gerenciar_funcionarios'));
       show('cargoForm', can('gerenciar_funcionarios'));
       show('btnReset', !!(currentUser && currentUser.super_admin));
+      show('btnEmpresas', !!(currentUser && currentUser.super_admin));
+      show('empresaSelect', !!(currentUser && currentUser.super_admin) && empresas.length > 0);
     }
     function enterApp(profile){
       currentUser = profile;
@@ -2100,7 +2169,8 @@
       refreshTimer = setInterval(function(){ authRefresh(); }, 45 * 60 * 1000);
       if(!appLoaded){
         appLoaded = true;
-        load().then(function(){ render(); });
+        loadEmpresas().then(function(){ applyPermissions(); return load(); })
+          .then(function(){ render(); });
       } else {
         render();
       }
@@ -2250,7 +2320,8 @@
         var dis = lockedSuper ? ' disabled' : '';
         var html = '<div class="usr-row" data-user-id="' + esc(u.id) + '">'
           + '<div class="usr-head"><b>' + esc(u.nome || u.username) + '</b>'
-          + '<small>@' + esc(u.username) + (isSelf ? ' · você' : '') + '</small>'
+          + '<small>@' + esc(u.username) + (isSelf ? ' · você' : '')
+          + (empresaNome(u.empresa_id) ? ' · ' + esc(empresaNome(u.empresa_id)) : '') + '</small>'
           + (u.super_admin ? '<span class="super-badge">SuperAdmin</span>' : '')
           + (u.ativo === false ? '<span class="inactive-badge">Desativado</span>' : '')
           + '<span class="sp"></span></div>'
@@ -2320,6 +2391,94 @@
     document.addEventListener('click', function(ev){
       if(!menuDrop.classList.contains('hidden') && !ev.target.closest('.menu-wrap')) closeMenu();
     });
+    /* ----- Empresas (SuperAdmin) ----- */
+    function showEmpresasMsg(msg, ok){
+      var el = document.getElementById('empresasMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function funcionarioLink(slug){
+      return location.origin + location.pathname.replace(/admin\/?$/, '')
+        + 'funcionario/?empresa=' + encodeURIComponent(slug);
+    }
+    function renderEmpresas(){
+      var el = document.getElementById('empresasList');
+      if(!empresas.length){
+        el.innerHTML = '<div class="empty">Nenhuma empresa cadastrada ainda.</div>';
+        return;
+      }
+      el.innerHTML = empresas.map(function(e){
+        var ativa = e.id === activeEmpresaId;
+        return '<div class="usr-row"><div class="usr-head"><b>' + esc(e.nome) + '</b>'
+          + (ativa ? '<span class="super-badge">Empresa ativa</span>' : '')
+          + '<span class="sp"></span>'
+          + (ativa ? '' : '<button type="button" class="btn btn-soft btn-sm" data-use-empresa="' + esc(e.id) + '">Usar esta</button>')
+          + '</div><p class="mini" style="margin:.35rem 0 0">Link do app do funcionário:<br><b style="word-break:break-all">' + esc(funcionarioLink(e.slug)) + '</b></p></div>';
+      }).join('');
+    }
+    function switchEmpresa(id){
+      if(!id || id === activeEmpresaId) return;
+      activeEmpresaId = id;
+      try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
+      renderEmpresaSelect();
+      toast('Empresa ativa: ' + empresaNome(id));
+      load().then(function(){ render(); });
+    }
+    document.getElementById('empresaSelect').addEventListener('change', function(ev){
+      switchEmpresa(ev.target.value);
+    });
+    document.getElementById('btnEmpresas').addEventListener('click', function(){
+      showEmpresasMsg('', false);
+      renderEmpresas();
+      openOv('ovEmpresas');
+    });
+    document.getElementById('empresasList').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-use-empresa]');
+      if(b){ switchEmpresa(b.getAttribute('data-use-empresa')); renderEmpresas(); }
+    });
+    document.getElementById('empresaNome').addEventListener('input', function(ev){
+      var slugEl = document.getElementById('empresaSlug');
+      if(!slugEl.dataset.touched) slugEl.value = slugify(ev.target.value);
+    });
+    document.getElementById('empresaSlug').addEventListener('input', function(ev){
+      ev.target.dataset.touched = '1';
+      ev.target.value = slugify(ev.target.value);
+    });
+    document.getElementById('empresaForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      if(!(currentUser && currentUser.super_admin)){
+        showEmpresasMsg('Somente o SuperAdmin pode criar empresas.', false); return;
+      }
+      var nome = document.getElementById('empresaNome').value.trim();
+      var slug = slugify(document.getElementById('empresaSlug').value);
+      if(!nome){ showEmpresasMsg('Informe o nome da empresa.', false); return; }
+      if(!slug){ showEmpresasMsg('Informe o apelido da empresa para o link do funcionário.', false); return; }
+      if(empresas.some(function(e){ return e.slug === slug; })){
+        showEmpresasMsg('Já existe uma empresa com esse apelido. Escolha outro.', false); return;
+      }
+      var btn = document.getElementById('btnCreateEmpresa');
+      btn.disabled = true; showEmpresasMsg('Criando empresa…', true);
+      sbReq('empresas', { method:'POST', body:{ nome:nome, slug:slug },
+        prefer:'return=representation' })
+      .then(function(rows){
+        btn.disabled = false;
+        document.getElementById('empresaNome').value = '';
+        var slugEl = document.getElementById('empresaSlug');
+        slugEl.value = ''; delete slugEl.dataset.touched;
+        return loadEmpresas().then(function(){
+          applyPermissions();
+          renderEmpresas();
+          var nova = rows && rows[0];
+          showEmpresasMsg('Empresa "' + nome + '" criada. Toque em "Usar esta" para montar a escala dela e crie os usuários dela em Menu > Usuários.', true);
+          if(nova) switchEmpresa(nova.id);
+          renderEmpresas();
+        });
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        showEmpresasMsg('Não foi possível criar a empresa. Confira a conexão e tente de novo.', false);
+      });
+    });
     document.getElementById('btnUsers').addEventListener('click', function(){
       var admin = can('gerenciar_usuarios');
       document.getElementById('usersAdminSection').style.display = admin ? '' : 'none';
@@ -2329,6 +2488,13 @@
       if(admin){
         document.getElementById('nuPerms').innerHTML =
           permCheckboxesHtml({ ver_escala:true }, false);
+        var nuEmp = document.getElementById('nuEmpresa');
+        var opts = (currentUser && currentUser.super_admin) ? empresas
+          : empresas.filter(function(e){ return e.id === activeEmpresaId; });
+        nuEmp.innerHTML = opts.map(function(e){
+          return '<option value="' + esc(e.id) + '"' + (e.id === activeEmpresaId ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
+        }).join('');
+        nuEmp.disabled = !(currentUser && currentUser.super_admin);
       }
       openOv('ovUsers');
       if(admin) loadUsers();
@@ -2429,7 +2595,8 @@
           return null;
         }
         var row = { id: uid, username: username, nome: nome,
-          super_admin: false, permissoes: perms, ativo: true };
+          super_admin: false, permissoes: perms, ativo: true,
+          empresa_id: document.getElementById('nuEmpresa').value || activeEmpresaId };
         return authReq('/rest/v1/usuarios', 'POST', row,
           authSession && authSession.access_token, { 'Prefer': 'return=representation' })
         .then(function(r2){
