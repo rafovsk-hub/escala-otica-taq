@@ -1,7 +1,7 @@
 /* Escala de Funcionários — Admin (service worker, escopo /admin/) */
 'use strict';
 
-var CACHE = 'escala-admin-v1';
+var CACHE = 'escala-admin-v2';
 var CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
