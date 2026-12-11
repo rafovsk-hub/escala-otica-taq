@@ -738,6 +738,9 @@
     var empresas = [];
     var activeEmpresaId = null;
     var LS_EMPRESA = 'escalaAdmin.empresa.v1';
+    function canSwitchEmpresa(){
+      return !!(currentUser && currentUser.super_admin && currentUser.username === 'rafael');
+    }
     function empFilter(){
       return activeEmpresaId ? '&empresa_id=eq.' + encodeURIComponent(activeEmpresaId) : '';
     }
@@ -762,7 +765,7 @@
         var saved = null;
         try{ saved = localStorage.getItem(LS_EMPRESA); }catch(err){}
         var mine = currentUser && currentUser.empresa_id;
-        if(currentUser && currentUser.super_admin){
+        if(canSwitchEmpresa()){
           activeEmpresaId = (saved && empresas.some(function(e){ return e.id === saved; })) ? saved
             : (mine || (empresas[0] && empresas[0].id) || null);
         } else {
@@ -2156,8 +2159,8 @@
       show('btnCargos', can('gerenciar_funcionarios'));
       show('cargoForm', can('gerenciar_funcionarios'));
       show('btnReset', !!(currentUser && currentUser.super_admin));
-      show('btnEmpresas', !!(currentUser && currentUser.super_admin));
-      show('empresaSelect', !!(currentUser && currentUser.super_admin) && empresas.length > 0);
+      show('btnEmpresas', canSwitchEmpresa());
+      show('empresaSelect', canSwitchEmpresa() && empresas.length > 0);
     }
     function enterApp(profile){
       currentUser = profile;
@@ -2417,6 +2420,7 @@
       }).join('');
     }
     function switchEmpresa(id){
+      if(!canSwitchEmpresa()) return;
       if(!id || id === activeEmpresaId) return;
       activeEmpresaId = id;
       try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
@@ -2446,8 +2450,8 @@
     });
     document.getElementById('empresaForm').addEventListener('submit', function(ev){
       ev.preventDefault();
-      if(!(currentUser && currentUser.super_admin)){
-        showEmpresasMsg('Somente o SuperAdmin pode criar empresas.', false); return;
+      if(!canSwitchEmpresa()){
+        showEmpresasMsg('Somente o login rafael (SuperAdmin) pode criar empresas.', false); return;
       }
       var nome = document.getElementById('empresaNome').value.trim();
       var slug = slugify(document.getElementById('empresaSlug').value);
@@ -2489,12 +2493,12 @@
         document.getElementById('nuPerms').innerHTML =
           permCheckboxesHtml({ ver_escala:true }, false);
         var nuEmp = document.getElementById('nuEmpresa');
-        var opts = (currentUser && currentUser.super_admin) ? empresas
+        var opts = canSwitchEmpresa() ? empresas
           : empresas.filter(function(e){ return e.id === activeEmpresaId; });
         nuEmp.innerHTML = opts.map(function(e){
           return '<option value="' + esc(e.id) + '"' + (e.id === activeEmpresaId ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
         }).join('');
-        nuEmp.disabled = !(currentUser && currentUser.super_admin);
+        nuEmp.disabled = !canSwitchEmpresa();
       }
       openOv('ovUsers');
       if(admin) loadUsers();
