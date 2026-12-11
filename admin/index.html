@@ -140,6 +140,16 @@
       .row-item .grow{flex:1;min-width:0}
       .row-item b{font-size:.86rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .row-item small{font-size:.7rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .emp-group{margin-top:.75rem}
+      .emp-group:first-child{margin-top:0}
+      .emp-group-title{display:flex;align-items:center;gap:.45rem;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green3);margin:0 0 .35rem}
+      .emp-group-title .cnt{background:var(--gold-soft);color:var(--gold);border-radius:999px;padding:.05rem .45rem;font-size:.65rem;letter-spacing:0}
+      .emp-grid{display:grid;grid-template-columns:1fr;gap:.35rem}
+      @media(min-width:720px){.emp-grid{grid-template-columns:1fr 1fr}}
+      .row-item.compact{padding:.42rem .55rem;border-radius:10px;gap:.5rem}
+      .row-item.compact .avatar{width:32px;height:32px;font-size:.72rem}
+      .row-item.compact b{font-size:.82rem}
+      .row-item.compact small{font-size:.66rem}
       .chips{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
       .chip{display:inline-flex;align-items:center;gap:.3rem;background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:.3rem .4rem .3rem .7rem;font-size:.76rem;font-weight:700}
       .chip button{border:none;background:transparent;color:var(--muted);font-size:.9rem;line-height:1;padding:.1rem .25rem;min-height:0}
@@ -541,7 +551,8 @@
       <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
         <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo funcionário</button>
       </div>
-      <div class="list" id="empList"></div>
+      <input id="empSearch" placeholder="Buscar por nome ou função…" autocomplete="off" style="margin:.15rem 0 .75rem" />
+      <div id="empList"></div>
       <div class="sheet-actions">
         <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
@@ -1052,14 +1063,44 @@
     }
 
     /* ---------- Funcionários ---------- */
+    function normTxt(t){
+      return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    }
     function renderEmployees(){
       document.getElementById('empCount').textContent = state.employees.length+' cadastrado(s)';
       var el = document.getElementById('empList');
-      el.innerHTML = state.employees.length ? state.employees.map(function(e){
-        return '<div class="row-item"><span class="avatar">'+esc(initials(e.nome))+'</span>'
-          + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(e.cargo||'—')+(e.cpf?' · CPF '+esc(e.cpf):'')+' · '+esc(scaleLabelOf(e))+'</small></span>'
-          + (can('gerenciar_funcionarios') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
-      }).join('') : '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo funcionário”.</div>';
+      if(!state.employees.length){
+        el.innerHTML = '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo funcionário”.</div>';
+        return;
+      }
+      var q = normTxt((document.getElementById('empSearch')||{}).value || '');
+      var list = state.employees.filter(function(e){
+        return !q || normTxt(e.nome).indexOf(q) >= 0 || normTxt(e.cargo).indexOf(q) >= 0;
+      });
+      if(!list.length){
+        el.innerHTML = '<div class="empty">Nenhum funcionário encontrado para essa busca.</div>';
+        return;
+      }
+      var groups = {};
+      list.forEach(function(e){
+        var cargo = (e.cargo || '').trim() || 'Sem função';
+        (groups[cargo] = groups[cargo] || []).push(e);
+      });
+      var cargos = Object.keys(groups).sort(function(a,b){ return a.localeCompare(b, 'pt-BR'); });
+      el.innerHTML = cargos.map(function(cargo){
+        var emps = groups[cargo].slice().sort(function(a,b){
+          return String(a.nome).localeCompare(String(b.nome), 'pt-BR');
+        });
+        return '<div class="emp-group">'
+          + '<div class="emp-group-title">'+esc(cargo)+'<span class="cnt">'+emps.length+'</span></div>'
+          + '<div class="emp-grid">'
+          + emps.map(function(e){
+              return '<div class="row-item compact"><span class="avatar">'+esc(initials(e.nome))+'</span>'
+                + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(scaleLabelOf(e))+(e.cpf?' · CPF '+esc(e.cpf):'')+'</small></span>'
+                + (can('gerenciar_funcionarios') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
+            }).join('')
+          + '</div></div>';
+      }).join('');
     }
 
     /* ---------- Cargos ---------- */
@@ -1389,6 +1430,7 @@
       }
     });
     document.getElementById('btnFuncionarios').addEventListener('click', function(){ openOv('ovFuncionarios'); });
+    document.getElementById('empSearch').addEventListener('input', renderEmployees);
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnCargos').addEventListener('click', function(){
       openOv('ovCargos');
