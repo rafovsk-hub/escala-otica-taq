@@ -2476,7 +2476,7 @@
       })
       .catch(function(err){
         btn.disabled = false;
-        showEmpresasMsg('Não foi possível criar a empresa. Confira a conexão e tente de novo.', false);
+        showEmpresasMsg('Não foi possível criar a empresa (' + (err && err.message ? err.message : 'erro desconhecido') + ').', false);
       });
     });
     document.getElementById('btnUsers').addEventListener('click', function(){

@@ -142,3 +142,7 @@ create or replace view public.funcionarios_publico as
   from public.funcionarios;
 grant select on public.funcionarios_publico to anon, authenticated;
 grant select on public.empresas to anon, authenticated;
+
+-- Correção 2026-12-11: liberar gravação na tabela empresas
+-- (o RLS continua restringindo: só SuperAdmin cria/edita)
+grant select, insert, update, delete on public.empresas to authenticated;
