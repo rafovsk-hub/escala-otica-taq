@@ -59,8 +59,8 @@ create policy logs_sistema_select on public.logs_sistema
   using (public.is_super_admin());
 
 -- ---------- 2) Quem é Administrador (perfil) ----------
--- Administrador = permissoes._perfil = 'administrador' OU
--- usuarios.cadastrar + usuarios.editar na matriz. SuperAdmin
+-- Administrador = usuarios.cadastrar + usuarios.editar na matriz
+-- (o rótulo _perfil sozinho não concede nada — auditoria 2026-12-14). SuperAdmin
 -- não entra aqui (ele já pode tudo pelas regras existentes).
 create or replace function public.is_administrador()
 returns boolean
@@ -74,13 +74,8 @@ as $$
     where u.id = auth.uid()
       and u.ativo is not false
       and coalesce(u.super_admin, false) = false
-      and (
-        u.permissoes ->> '_perfil' = 'administrador'
-        or (
-          coalesce((u.permissoes -> 'usuarios' ->> 'cadastrar')::boolean, false)
-          and coalesce((u.permissoes -> 'usuarios' ->> 'editar')::boolean, false)
-        )
-      )
+      and (u.permissoes -> 'usuarios' ->> 'cadastrar') = 'true'
+      and (u.permissoes -> 'usuarios' ->> 'editar') = 'true'
   );
 $$;
 
@@ -90,10 +85,10 @@ returns boolean
 language sql
 immutable
 as $$
-  select coalesce((p -> 'configuracoes' ->> 'visualizar')::boolean, false)
-      or coalesce((p -> 'configuracoes' ->> 'editar')::boolean, false)
-      or coalesce((p -> 'configuracoes' ->> 'cadastrar')::boolean, false)
-      or coalesce((p -> 'configuracoes' ->> 'excluir')::boolean, false);
+  select (p -> 'configuracoes' ->> 'visualizar') = 'true'
+      or (p -> 'configuracoes' ->> 'editar') = 'true'
+      or (p -> 'configuracoes' ->> 'cadastrar') = 'true'
+      or (p -> 'configuracoes' ->> 'excluir') = 'true';
 $$;
 
 -- ---------- 3) RLS de usuarios para o Administrador ----------

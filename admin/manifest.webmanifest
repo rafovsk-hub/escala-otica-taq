@@ -1,6 +1,6 @@
 {
-  "background_color": "#0d2f24",
-  "description": "Painel do supervisor: cadastre funcionários e escalas 5x2, controle folgas, ocorrências e relatórios.",
+  "background_color": "#e9eff9",
+  "description": "Painel do supervisor: funcionários, escalas 5x2/6x1/12x36/12x42/12x44, ocorrências, relatórios e logs.",
   "display": "standalone",
   "icons": [
     {
@@ -16,5 +16,5 @@
   "scope": "/admin/",
   "short_name": "Escala Admin",
   "start_url": "/admin/",
-  "theme_color": "#0d2f24"
+  "theme_color": "#0b3d91"
 }

@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Minha Escala" />
-<link rel="icon" href="./icon-192.png" />
-<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon.svg" />
+<link rel="apple-touch-icon" href="./icon.svg" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <title>Minha Escala — Funcionário</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -591,7 +591,7 @@ window.temaSalvo=function(chave){
       <div class="list" id="excList"></div>
     </section>
 
-    <section class="blk">
+    <section class="blk" id="occSection">
       <div class="blk-head"><h2>Minhas ocorrências e avisos</h2></div>
       <div class="counters" id="occCounters"></div>
       <div class="list" id="occList"></div>
@@ -639,6 +639,7 @@ window.temaSalvo=function(chave){
 "use strict";
 /* ================= DADOS DE EXEMPLO (versão de teste) ================= */
 var STORE_KEY = "minha-escala-funcionario:v1:quem";
+function storeKey(){ return STORE_KEY + ":" + (typeof EMPRESA_ID !== "undefined" && EMPRESA_ID ? EMPRESA_ID : ""); }
 
 /* ================= SUPABASE (banco compartilhado, só leitura) =================
    As escalas, os funcionários (pela view pública, sem CPF/RG/telefone)
@@ -654,13 +655,31 @@ var SUPABASE_URL = 'https://blvhfrssnvdtbizaekus.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_P3gLj0vFrxvEGeLcAXLnOg_DnR5RyGi';
 var SB_REST = SUPABASE_URL + '/rest/v1/';
 var sbOnline = false;
-function sbGet(table, query){
-  return fetch(SB_REST + table + (query || '?select=*&order=id'), {
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-  }).then(function(res){
+var occAcesso = false;
+function sbGet(table, query, range){
+  var headers = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
+  if(range){ headers['Range-Unit'] = 'items'; headers['Range'] = range; }
+  return fetch(SB_REST + table + (query || '?select=*&order=id'), { headers: headers })
+  .then(function(res){
     if(!res.ok) throw new Error(table + ' ' + res.status);
     return res.json();
   });
+}
+function sbGetAll(table, query){
+  var out = [], from = 0;
+  function next(){
+    return sbGet(table, query, from + '-' + (from + 999)).then(function(rows){
+      rows = rows || []; out = out.concat(rows);
+      if(rows.length >= 1000){ from += 1000; return next(); }
+      return out;
+    });
+  }
+  return next();
+}
+/* View pública nova (sql/auditoria-correcoes.sql); sem ela, cai
+   para a tabela antiga — o app funciona antes e depois do SQL. */
+function sbGetPublic(view, table, query){
+  return sbGetAll(view, query).catch(function(){ return sbGetAll(table, query); });
 }
 /* Multi-empresa: o link traz o apelido da empresa
    (funcionario/?empresa=otica). O apelido fica guardado no
@@ -672,6 +691,7 @@ function sbGet(table, query){
    Cada empresa só enxerga os próprios funcionários e escalas. */
 var EMPRESA_ID = null;
 var EMPRESA_NOME = '';
+var EMPRESA_ERRO = '';
 var EMPRESA_STORE_KEY = 'minha-escala-funcionario:v1:empresa';
 function empFilter(){
   return EMPRESA_ID ? '&empresa_id=eq.' + encodeURIComponent(EMPRESA_ID) : '';
@@ -682,18 +702,28 @@ function resolveEmpresa(){
   if(!slug){
     try{ slug = localStorage.getItem(EMPRESA_STORE_KEY) || ''; }catch(err){}
   }
-  return sbGet('empresas', '?select=id,nome,slug&order=criado_em').then(function(rows){
+  slug = String(slug || '').trim().toLowerCase();
+  return sbGetPublic('empresas_publico', 'empresas', '?select=id,nome,slug&order=criado_em').then(function(rows){
     rows = rows || [];
     var found = null;
-    for(var i=0;i<rows.length;i++) if(rows[i].slug === slug) found = rows[i];
+    for(var i=0;i<rows.length;i++)
+      if(String(rows[i].slug || '').toLowerCase() === slug) found = rows[i];
+    if(slug && !found){
+      /* Link de empresa inexistente: NÃO mistura nem sobrescreve
+         a empresa guardada; mostra erro claro. */
+      EMPRESA_ID = null; EMPRESA_ERRO = 'Empresa não encontrada neste link. Confira o endereço com o supervisor.';
+      return;
+    }
     if(!found) found = rows[0] || null;
     if(found){
       EMPRESA_ID = found.id;
       EMPRESA_NOME = found.nome;
       document.title = 'Minha Escala — ' + found.nome;
       try{ localStorage.setItem(EMPRESA_STORE_KEY, found.slug); }catch(err){}
+    } else {
+      EMPRESA_ERRO = 'Nenhuma empresa cadastrada ainda.';
     }
-  }).catch(function(){ EMPRESA_ID = null; });
+  }).catch(function(){ EMPRESA_ID = null; EMPRESA_ERRO = 'Não foi possível carregar as escalas. Verifique a conexão.'; });
 }
 var MARK_SLUG = { FOLGA_EXTRA:'folga-extra', TRABALHO_EXTRA:'trabalho-extra', FERIAS:'ferias', ATESTADO:'atestado', FALTA:'falta', FOLGA_COLETIVA:'folga-coletiva' };
 var DIAS_NOME = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
@@ -704,26 +734,33 @@ function intervaloLabel(min){
   return min + ' min de intervalo';
 }
 function scaleFromDb(r){
-  /* tipo do banco: '5x2'|'6x1'|'6x2'|'12x36'; modo: 'fixa'|'rodizio'.
-     No modelo deste aplicativo o "modo" decide a regra do ciclo:
-     12x36 usa "plantao", 6x1/6x2 usam o próprio tipo como modo. */
-  var modo = r.tipo === '12x36' ? 'plantao' : (r.tipo === '6x1' || r.tipo === '6x2') ? r.tipo : (r.modo || 'fixa');
+  var tipo = r.tipo === '5x2' ? (r.modo || 'fixa') : r.tipo;
   var diasTrabalho = (r.dias_trabalho && r.dias_trabalho.length) ? r.dias_trabalho.slice() : null;
-  if(!diasTrabalho && modo === 'fixa' && r.dias_folga && r.dias_folga.length){
-    diasTrabalho = [0,1,2,3,4,5,6].filter(function(d){ return r.dias_folga.indexOf(d) < 0; });
-  }
   var diasLabel;
   if(diasTrabalho && diasTrabalho.length){
     diasLabel = diasTrabalho.map(function(d){ return DIAS_NOME[d]; }).join(', ');
     diasLabel = diasLabel.charAt(0).toUpperCase() + diasLabel.slice(1);
-  } else if(modo === 'rodizio'){ diasLabel = '5 dias de trabalho × 2 de folga, em ciclo'; }
-  else if(modo === 'plantao'){ diasLabel = '12h de trabalho × 36h de descanso'; }
-  else if(modo === '6x1'){ diasLabel = '6 dias de trabalho × 1 de folga, em ciclo'; }
-  else if(modo === '6x2'){ diasLabel = '6 dias de trabalho × 2 de folga, em ciclo'; }
-  else { diasLabel = 'Conforme a escala'; }
-  return { nome: r.nome, tipo: r.tipo, modo: modo, diasTrabalho: diasTrabalho,
-    diasLabel: diasLabel, entrada: r.entrada || '', saida: r.saida || '',
-    intervalo: intervaloLabel(r.intervalo_min), anchor: r.ciclo_inicio || null };
+  } else if(tipo === 'fixa' && r.dias_folga && r.dias_folga.length){
+    diasLabel = 'Folga fixa: ' + r.dias_folga.map(function(d){ return DIAS_NOME[d]; }).join(', ');
+  } else if(tipo === 'rodizio'){ diasLabel = '5 dias de trabalho × 2 de folga, em ciclo'; }
+  else if(tipo === '12x36'){ diasLabel = '12h de trabalho × 36h de descanso'; }
+  else if(tipo === '12x42'){ diasLabel = '12h de trabalho × 42h de descanso'; }
+  else if(tipo === '12x44'){ diasLabel = '12h de trabalho × 44h de descanso'; }
+  else if(tipo === '6x1'){ diasLabel = '6 dias de trabalho × 1 de folga, em ciclo'; }
+  else if(tipo === '6x2'){ diasLabel = '6 dias de trabalho × 2 de folga, em ciclo'; }
+  else if(tipo === 'personalizado'){
+    diasLabel = (r.dias_ciclo_trabalho || 5) + ' dias de trabalho × ' + (r.dias_ciclo_folga == null ? 2 : r.dias_ciclo_folga) + ' de folga, em ciclo';
+  } else { diasLabel = 'Conforme a escala'; }
+  function hh(v){ return v ? String(v).slice(0,5) : ''; }
+  return { nome: r.nome, tipo: tipo, modo: tipo, diasTrabalho: diasTrabalho,
+    diasFolga: r.dias_folga || [], diasLabel: diasLabel,
+    entrada: hh(r.entrada), saida: hh(r.saida),
+    intervalo: intervaloLabel(r.intervalo_min), anchor: r.ciclo_inicio || null,
+    horasTrabalho: r.horas_trabalho == null ? null : +r.horas_trabalho,
+    horasDescanso: r.horas_descanso == null ? null : +r.horas_descanso,
+    diasCicloTrabalho: r.dias_ciclo_trabalho == null ? null : +r.dias_ciclo_trabalho,
+    diasCicloFolga: r.dias_ciclo_folga == null ? null : +r.dias_ciclo_folga,
+    turno: r.turno || '' };
 }
 function marksFromDb(rows, empId){
   /* Marcações do banco são um dia por linha. Férias e atestados de
@@ -754,27 +791,34 @@ function loadFuncionarios(){
      acesso sem login pode ler. Se a view ainda não existir (SQL de
      usuários não rodado), cai para a tabela funcionarios, como antes. */
   var f = '?select=*&order=id' + empFilter();
-  return sbGet('funcionarios_publico', f).catch(function(){
-    return sbGet('funcionarios', f);
+  return sbGetAll('funcionarios_publico', f).catch(function(){
+    return sbGetAll('funcionarios', f);
   });
 }
 function loadFromSupabase(){
   return resolveEmpresa().then(function(){
+    if(!EMPRESA_ID) throw new Error(EMPRESA_ERRO || 'Empresa não encontrada.');
     var f = '?select=*&order=id' + empFilter();
     return Promise.all([
-    sbGet('escalas', f), loadFuncionarios(), sbGet('marcacoes', f),
-    /* Ocorrências: sem login a leitura é negada pelas políticas novas.
-       Nesse caso segue com lista vazia, sem quebrar a tela. */
-    sbGet('ocorrencias').catch(function(){ return []; })
+    sbGetPublic('escalas_publico', 'escalas', f), loadFuncionarios(),
+    sbGetPublic('marcacoes_publico', 'marcacoes', f),
+    /* Ocorrências: sem login a leitura é negada. Nesse caso a
+       seção some da tela (nada de afirmar que não há nenhuma). */
+    sbGet('ocorrencias', '?select=*&order=id' + empFilter())
+      .then(function(rows){ occAcesso = true; return rows; })
+      .catch(function(){ occAcesso = false; return []; })
   ]).then(function(res){
     var dbScales = res[0] || [], dbEmps = res[1] || [], dbMarks = res[2] || [], dbOccs = res[3] || [];
     SCALES = {};
     dbScales.forEach(function(r){ SCALES[r.id] = scaleFromDb(r); });
     EMPLOYEES = dbEmps.map(function(r){
       var sc = SCALES[r.escala_id];
-      return { id: r.id, nome: r.nome, cargo: r.cargo || '', setor: r.setor || '',
-        escala: r.escala_id || '',
-        anchor: (sc && sc.anchor) || r.admissao || '2026-12-07',
+      return { id: r.id, nome: r.nome, cargo: r.cargo || '',
+        setor: r.categoria_nome || r.setor || '',
+        escala: r.escala_id || '', situacao: r.situacao || 'ativo',
+        turno: r.turno || '', horaInicio: r.hora_inicio ? String(r.hora_inicio).slice(0,5) : '',
+        horaFim: r.hora_fim ? String(r.hora_fim).slice(0,5) : '',
+        anchor: r.data_inicio_ciclo || (sc && sc.anchor) || r.admissao || '2026-01-05',
         marks: marksFromDb(dbMarks, r.id),
         ocorrencias: (dbOccs || []).filter(function(o){ return o.funcionario_id === r.id; })
           .map(function(o){
@@ -782,13 +826,15 @@ function loadFromSupabase(){
                aplicativo (ex.: "saida_antecipada") viram aviso-cedo;
                "chegada_antecipada" já existe na lista. */
             var tipo = o.tipo;
+            if(tipo === 'hora_extra') tipo = 'hora-extra';
+            if(tipo === 'chegada_antecipada') tipo = 'chegada-cedo';
             if(tipo === 'saida_antecipada') tipo = 'aviso-cedo';
             if(tipo === 'aviso_atraso') tipo = 'aviso-tarde';
             if(tipo === 'aviso_saida') tipo = 'aviso-cedo';
             return { tipo: tipo, data: o.data, hora: o.hora || '',
               motivo: o.motivo || '', obs: o.observacao || '' };
           }) };
-    }).filter(function(e){ return e.escala && SCALES[e.escala]; });
+    }).filter(function(e){ return !e.situacao || e.situacao === 'ativo'; });
     sbOnline = true;
   }).catch(function(err){
     /* Sem conexão com o Supabase não mostramos dados de exemplo
@@ -797,7 +843,7 @@ function loadFromSupabase(){
     SCALES = {}; EMPLOYEES = [];
     renderEmpList('');
     var list = document.getElementById('empList');
-    if(list) list.innerHTML = '<p class="empty-note">Não foi possível carregar as escalas do Supabase. Verifique a conexão com a internet e tente de novo.</p>';
+    if(list) list.innerHTML = '<p class="empty-note">' + esc(EMPRESA_ERRO || 'Não foi possível carregar as escalas do Supabase. Verifique a conexão com a internet e tente de novo.') + '</p>';
     toast('Sem conexão com o Supabase — as escalas não puderam ser carregadas.');
     throw err;
   });
@@ -832,7 +878,7 @@ var OCC_TYPES = {
 };
 
 /* ================= HELPERS DE DATA ================= */
-function parseISO(s){ var p=s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function parseISO(s){ var p=String(s||"").split("-"); var d=new Date(+p[0], +p[1]-1, +p[2]); if(isNaN(d)||d.getFullYear()!==+p[0]||d.getMonth()!==+p[1]-1||d.getDate()!==+p[2]) return new Date(2026,0,5); return d; }
 function toISO(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
 function diffDays(a,b){ return Math.round((parseISO(toISO(a))-parseISO(toISO(b)))/86400000); }
@@ -843,25 +889,44 @@ var DIAS=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira"
 var DIAS_C=["dom","seg","ter","qua","qui","sex","sáb"];
 function fmtLong(d){ return DIAS[d.getDay()]+", "+d.getDate()+" de "+MESES[d.getMonth()]+" de "+d.getFullYear(); }
 function fmtShort(iso){ var d=parseISO(iso); return d.getDate()+" "+MESES_C[d.getMonth()]; }
-function initials(nome){ var p=nome.trim().split(/\s+/); return (p[0][0]+(p.length>1?p[p.length-1][0]:p[0][1]||"")).toUpperCase(); }
+function initials(nome){ var p=String(nome||"").trim().split(/\s+/).filter(Boolean); if(!p.length) return "?"; return (p[0][0]+(p.length>1?p[p.length-1][0]:(p[0][1]||""))).toUpperCase(); }
+function normTxt(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 
 /* ================= LÓGICA DA ESCALA ================= */
 function baseStatus(emp, d){
   var sc = SCALES[emp.escala];
-  if(sc.modo==="fixa"){ return sc.diasTrabalho.indexOf(d.getDay())>=0 ? "trabalho" : "folga"; }
-  if(sc.modo==="rodizio"){
-    var cyc = diffDays(d, parseISO(emp.anchor)) % 7; if(cyc<0) cyc+=7;
-    return cyc < 5 ? "trabalho" : "folga";
+  if(!sc) return "folga";
+  if(sc.diasTrabalho && sc.diasTrabalho.length)
+    return sc.diasTrabalho.indexOf(d.getDay())>=0 ? "trabalho" : "folga";
+  if(sc.tipo==="fixa")
+    return (sc.diasFolga||[]).indexOf(d.getDay())>=0 ? "folga" : "trabalho";
+  var start = parseISO(emp.anchor || sc.anchor || "2026-01-05");
+  if(sc.tipo==="12x42" || sc.tipo==="12x44"){
+    var hi = emp.horaInicio || sc.entrada || ((emp.turno||sc.turno)==="noturno" ? "19:00" : "07:00");
+    var hp = String(hi).split(":");
+    var anchorMs = new Date(start.getFullYear(), start.getMonth(), start.getDate(), +hp[0]||0, +hp[1]||0).getTime();
+    var periodMs = ((+sc.horasTrabalho || 12) + (+sc.horasDescanso || (sc.tipo==="12x42" ? 42 : 44))) * 3600000;
+    var dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var dayEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1).getTime();
+    var k = Math.floor((dayStart - anchorMs) / periodMs);
+    for(var i=k-1;i<=k+2;i++){
+      var shiftStart = anchorMs + i*periodMs;
+      if(shiftStart >= dayStart && shiftStart < dayEnd) return "trabalho";
+    }
+    return "folga";
   }
-  if(sc.modo==="6x1" || sc.modo==="6x2"){
-    var cycN = sc.modo==="6x1" ? 7 : 8;
-    var cyc2 = diffDays(d, parseISO(emp.anchor)) % cycN; if(cyc2<0) cyc2+=cycN;
-    return cyc2 < 6 ? "trabalho" : "folga";
-  }
-  /* 12x36 */
-  var dd = diffDays(d, parseISO(emp.anchor)) % 2; if(dd<0) dd+=2;
-  return dd===0 ? "trabalho" : "folga";
+  var cycle, work;
+  if(sc.tipo==="rodizio"){ cycle=7; work=5; }
+  else if(sc.tipo==="6x1"){ cycle=7; work=6; }
+  else if(sc.tipo==="6x2"){ cycle=8; work=6; }
+  else if(sc.tipo==="12x36"){ cycle=2; work=1; }
+  else if(sc.tipo==="personalizado"){
+    work = Math.max(1, +sc.diasCicloTrabalho || 5);
+    cycle = work + Math.max(0, sc.diasCicloFolga == null ? 2 : +sc.diasCicloFolga);
+  } else { cycle=7; work=5; }
+  var pos = diffDays(d, start) % cycle; if(pos<0) pos+=cycle;
+  return pos < work ? "trabalho" : "folga";
 }
 function markOn(emp, d){
   var iso = toISO(d), found=null;
@@ -876,15 +941,17 @@ function dayInfo(emp, d){
   if(m) return { status:m.tipo, mark:m, base:baseStatus(emp,d) };
   var h = HOLIDAYS[toISO(d)];
   var base = baseStatus(emp, d);
-  if(h && base==="trabalho") return { status:"feriado", mark:{tipo:"feriado", motivo:"Feriado nacional — "+h}, base:base };
+  var scH = SCALES[emp.escala];
+  if(h && base==="trabalho" && !(scH && /^12x/.test(scH.tipo||""))) return { status:"feriado", mark:{tipo:"feriado", motivo:"Feriado nacional — "+h}, base:base };
   return { status:base, mark:null, base:base };
 }
 function dayDetailText(emp, d, info){
   var sc = SCALES[emp.escala];
-  var horas = sc.entrada+" às "+sc.saida+" · "+sc.intervalo;
+  if(!sc) return info.mark ? "Marcação lançada pelo supervisor. Você ainda não tem uma escala padrão vinculada — fale com o supervisor." : "Você ainda não tem uma escala padrão vinculada. Fale com o supervisor.";
+  var horas = esc(emp.horaInicio || sc.entrada)+" às "+esc(emp.horaFim || sc.saida)+" · "+esc(sc.intervalo);
   switch(info.status){
-    case "trabalho": return "Dia de trabalho na escala "+sc.nome+". Horário: "+horas+".";
-    case "folga": return sc.modo==="plantao" ? "Dia de descanso do plantão 12×36 (36h de folga)." : "Folga da escala "+sc.nome+" ("+sc.diasLabel.toLowerCase()+").";
+    case "trabalho": return "Dia de trabalho na escala "+esc(sc.nome)+". Horário: "+horas+".";
+    case "folga": return /^12x/.test(sc.tipo||"") ? "Dia de descanso do plantão "+esc(sc.tipo)+"." : "Folga da escala "+esc(sc.nome)+" ("+esc(sc.diasLabel.toLowerCase())+").";
     case "ferias": return "Você está de férias neste dia. Período: "+fmtShort(info.mark.de)+" a "+fmtShort(info.mark.ate)+".";
     case "atestado": return "Atestado médico registrado pelo supervisor. "+esc(info.mark.motivo||"");
     case "folga-extra": return "Folga extra concedida pelo supervisor. "+esc(info.mark.motivo||"");
@@ -908,11 +975,11 @@ function toast(msg){
 
 /* ================= IDENTIFICAÇÃO ================= */
 function renderEmpList(filter){
-  var q=(filter||"").trim().toLowerCase();
+  var q=normTxt((filter||"").trim());
   var list=$("empList"); list.innerHTML="";
   var shown=0;
   EMPLOYEES.forEach(function(emp){
-    if(q && emp.nome.toLowerCase().indexOf(q)<0 && (emp.cargo+" "+emp.setor).toLowerCase().indexOf(q)<0) return;
+    if(q && normTxt(emp.nome).indexOf(q)<0 && normTxt(emp.cargo+" "+emp.setor).indexOf(q)<0) return;
     shown++;
     var sc=SCALES[emp.escala];
     var b=document.createElement("button");
@@ -921,7 +988,7 @@ function renderEmpList(filter){
     b.innerHTML='<span class="avatar">'+esc(initials(emp.nome))+'</span>'+
       '<span class="emp-main"><span class="emp-name">'+esc(emp.nome)+'</span><br />'+
       '<span class="emp-meta">'+esc(emp.cargo)+' · '+esc(emp.setor)+'</span></span>'+
-      '<span class="chip">'+esc(sc.tipo)+'</span><span class="chev" aria-hidden="true">›</span>';
+      '<span class="chip">'+esc(sc ? sc.tipo : 'sem escala')+'</span><span class="chev" aria-hidden="true">›</span>';
     b.addEventListener("click", function(){ chooseEmployee(emp.id, true); });
     list.appendChild(b);
   });
@@ -934,7 +1001,7 @@ function chooseEmployee(id, announce){
   EMPLOYEES.forEach(function(e){ if(e.id===id) emp=e; });
   if(!emp) return;
   state.emp=emp;
-  try{ localStorage.setItem(STORE_KEY, id); }catch(e){}
+  try{ localStorage.setItem(storeKey(), id); }catch(e){}
   var t=today(); state.viewYear=t.getFullYear(); state.viewMonth=t.getMonth(); state.selISO=toISO(t);
   $("viewIdentify").classList.add("hidden");
   $("viewDash").classList.remove("hidden");
@@ -947,7 +1014,7 @@ function chooseEmployee(id, announce){
 function changeEmployee(){
   closeMate();
   state.emp=null;
-  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  try{ localStorage.removeItem(storeKey()); }catch(e){}
   $("viewDash").classList.add("hidden");
   $("viewIdentify").classList.remove("hidden");
   $("btnRefreshTop").classList.add("hidden");
@@ -957,13 +1024,13 @@ function changeEmployee(){
 
 function nextOff(emp, from){
   for(var i=0;i<45;i++){ var d=addDays(from,i); var s=dayInfo(emp,d).status;
-    if(s!=="trabalho" && s!=="trabalho-extra") return {d:d, status:s, em:i}; }
+    if(s==="folga"||s==="folga-extra"||s==="folga-coletiva"||s==="ferias"||s==="feriado") return {d:d, status:s, em:i}; }
   return null;
 }
 
 function renderDash(){
   var emp=state.emp; if(!emp) return;
-  var sc=SCALES[emp.escala];
+  var sc=SCALES[emp.escala] || {nome:'Sem escala vinculada', tipo:'—', modo:'', diasLabel:'—', entrada:emp.horaInicio||'—', saida:emp.horaFim||'—', intervalo:'—'};
   var t=today();
   $("whoAvatar").textContent=initials(emp.nome);
   $("whoName").textContent=emp.nome;
@@ -1109,6 +1176,8 @@ function renderExceptions(){
 }
 
 function renderOccurrences(){
+  var sec=$("occSection"); if(sec) sec.classList.toggle("hidden", !occAcesso);
+  if(!occAcesso) return;
   var emp=state.emp;
   var counts={};
   emp.ocorrencias.forEach(function(o){ counts[o.tipo]=(counts[o.tipo]||0)+1; });
@@ -1155,7 +1224,8 @@ function renderTeam(filter){
   var t=today(), c={trab:0, off:0, exc:0};
   EMPLOYEES.forEach(function(e){
     var info=dayInfo(e,t);
-    if(info.status==="trabalho"||info.status==="trabalho-extra") c.trab++; else c.off++;
+    if(info.status==="trabalho"||info.status==="trabalho-extra") c.trab++;
+    else if(info.status==="folga"||info.status==="ferias"||info.status==="folga-coletiva"||info.status==="folga-extra") c.off++;
     if(info.mark||info.status==="feriado") c.exc++;
   });
   $("teamSummary").innerHTML=
@@ -1163,23 +1233,23 @@ function renderTeam(filter){
     '<div class="stat"><div class="n">'+c.off+'</div><div class="l">de folga hoje</div></div>'+
     '<div class="stat"><div class="n">'+c.exc+'</div><div class="l">excepcionais hoje</div></div>';
 
-  var q=(filter||"").trim().toLowerCase();
+  var q=normTxt((filter||"").trim());
   var sorted=EMPLOYEES.slice().sort(function(a,b){
     if(state.emp){ if(a.id===state.emp.id) return -1; if(b.id===state.emp.id) return 1; }
     return a.nome.localeCompare(b.nome);
   });
   var shown=0, html="";
   sorted.forEach(function(e){
-    if(q && (e.nome+" "+e.cargo+" "+e.setor).toLowerCase().indexOf(q)<0) return;
+    if(q && normTxt(e.nome+" "+e.cargo+" "+e.setor).indexOf(q)<0) return;
     shown++;
-    var sc=SCALES[e.escala], info=dayInfo(e,t), st=STATUS[info.status];
+    var sc=SCALES[e.escala] || {entrada:'—',saida:'—'}, info=dayInfo(e,t), st=mateStatus(info);
     var strip="";
     for(var i=0;i<7;i++){
-      var d=addDays(t,i), s2=STATUS[dayInfo(e,d).status];
+      var d=addDays(t,i), s2=mateStatus(dayInfo(e,d));
       strip+='<span class="mate-d'+(i===0?" today":"")+'"><span class="dn">'+d.getDate()+'</span><span class="dd" style="background:'+s2.color+'"></span></span>';
     }
     var isMe = state.emp && e.id===state.emp.id;
-    html+='<button type="button" class="mate-card" data-mate="'+e.id+'" aria-label="Ver a escala de '+esc(e.nome)+'">'+
+    html+='<button type="button" class="mate-card" data-mate="'+esc(e.id)+'" aria-label="Ver a escala de '+esc(e.nome)+'">'+
       '<span class="mate-top"><span class="avatar">'+esc(initials(e.nome))+'</span>'+
       '<span class="emp-main"><span class="emp-name">'+esc(e.nome)+(isMe?' <span class="badge" style="color:var(--accent)">você</span>':"")+'</span><br />'+
       '<span class="emp-meta">'+esc(e.cargo)+' · '+esc(sc.entrada)+"–"+esc(sc.saida)+'</span></span>'+
@@ -1197,18 +1267,25 @@ function renderTeam(filter){
   });
 }
 
+function mateStatus(info){
+  if(info.status==="atestado" || info.status==="falta")
+    return { label:"Ausente", curto:"Ausente", color:"var(--muted)", icon:"○" };
+  return STATUS[info.status];
+}
 function mateDayText(emp, d, info){
   var sc=SCALES[emp.escala];
-  var horas=sc.entrada+" às "+sc.saida+" · "+sc.intervalo;
+  if(!sc) return "Sem escala padrão vinculada.";
+  var horas=esc(emp.horaInicio||sc.entrada)+" às "+esc(emp.horaFim||sc.saida)+" · "+esc(sc.intervalo);
   switch(info.status){
     case "trabalho": return "Trabalha neste dia. Horário: "+horas+".";
-    case "folga": return sc.modo==="plantao" ? "Dia de descanso do plantão 12×36." : "Folga neste dia, pela escala "+sc.nome+".";
+    case "folga": return /^12x/.test(sc.tipo||"") ? "Dia de descanso do plantão "+esc(sc.tipo)+"." : "Folga neste dia, pela escala "+esc(sc.nome)+".";
     case "ferias": return "De férias neste dia.";
     case "atestado": return "Ausente neste dia — os detalhes ficam só com o supervisor e com o próprio funcionário.";
     case "folga-extra": return "Folga extra neste dia.";
     case "folga-coletiva": return "Folga coletiva neste dia.";
     case "trabalho-extra": return "Trabalho extra neste dia. Horário: "+horas+".";
     case "feriado": return "Feriado — sem expediente nesta escala.";
+    case "falta": return "Ausente neste dia — os detalhes ficam só com o supervisor e com o próprio funcionário.";
   }
   return "";
 }
@@ -1234,8 +1311,8 @@ function closeMate(){
 
 function renderMate(){
   var emp=state.mate; if(!emp) return;
-  var sc=SCALES[emp.escala], t=today();
-  var info=dayInfo(emp,t), st=STATUS[info.status];
+  var sc=SCALES[emp.escala] || {nome:'Sem escala', tipo:'—', diasLabel:'—', entrada:'—', saida:'—', intervalo:'—'}, t=today();
+  var info=dayInfo(emp,t), st=mateStatus(info);
   var y=state.mateYear, m=state.mateMonth;
   var first=new Date(y,m,1), startDay=first.getDay(), n=monthDays(y,m), prevN=monthDays(y,m-1);
   var cells=[], i;
@@ -1244,12 +1321,12 @@ function renderMate(){
   while(cells.length%7!==0) cells.push({d:new Date(y,m+1,cells.length-(startDay+n)+1), out:true});
   var tISO=toISO(t);
   var grid=cells.map(function(c){
-    var inf=dayInfo(emp,c.d), s2=STATUS[inf.status], iso=toISO(c.d);
+    var inf=dayInfo(emp,c.d), s2=mateStatus(inf), iso=toISO(c.d);
     var tag = inf.status==="trabalho"||inf.status==="folga" ? "" : '<div class="tag" style="color:'+s2.color+'">'+esc(s2.curto)+'</div>';
     return '<button type="button" class="cal-cell st-'+inf.status+(c.out?" out":"")+(iso===tISO?" is-today":"")+(iso===state.mateSel?" sel":"")+'" data-miso="'+iso+'" aria-label="'+esc(fmtLong(c.d))+" — "+esc(s2.label)+'">'+
       '<span class="n">'+c.d.getDate()+'</span>'+tag+'<div class="cdot" style="background:'+s2.color+'"></div></button>';
   }).join("");
-  var selD=parseISO(state.mateSel), selInfo=dayInfo(emp,selD), selSt=STATUS[selInfo.status];
+  var selD=parseISO(state.mateSel), selInfo=dayInfo(emp,selD), selSt=mateStatus(selInfo);
   var rows=[["Escala",sc.nome],["Tipo",sc.tipo],["Dias",sc.diasLabel],["Entrada",sc.entrada],["Saída",sc.saida],["Intervalo",sc.intervalo]];
   $("mateContent").innerHTML=
     '<div class="mate-head"><span class="avatar" style="width:48px;height:48px;font-size:17px">'+esc(initials(emp.nome))+'</span>'+
@@ -1293,7 +1370,7 @@ function paintInstallCards(){
   if(isStandalone()){
     html='<h3>✓ Aplicativo instalado</h3><p>“Minha Escala” já está na sua tela inicial, separado do aplicativo do supervisor, com nome e ícone próprios.</p>';
   } else if(deferredPrompt){
-    html='<h3>Instale “Minha Escala” no seu celular</h3><p>Aplicativo próprio do funcionário, separado do painel do supervisor — abre direto na sua escala.</p><button class="btn primary" id="btnInstall" type="button">⬇ Instalar aplicativo</button>';
+    html='<h3>Instale “Minha Escala” no seu celular</h3><p>Aplicativo próprio do funcionário, separado do painel do supervisor — abre direto na sua escala.</p><button class="btn primary" data-install="1" type="button">⬇ Instalar aplicativo</button>';
   } else if(isIOS()){
     html='<h3>Instale “Minha Escala” no seu celular</h3><p>No iPhone: toque em <b>Compartilhar</b> (ícone de seta para cima) e depois em <b>“Adicionar à Tela de Início”</b>. O app ganha ícone e nome próprios, separado do aplicativo do supervisor.</p>';
   } else {
@@ -1302,11 +1379,12 @@ function paintInstallCards(){
   ["installCardIdentify","installCardDash"].forEach(function(id){
     var el=$(id); if(!el) return; el.innerHTML=html;
   });
-  var b=$("btnInstall");
-  if(b) b.addEventListener("click", function(){
-    if(!deferredPrompt) return;
-    deferredPrompt["prompt"]();
-    deferredPrompt.userChoice.then(function(){ deferredPrompt=null; paintInstallCards(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-install]"), function(b){
+    b.addEventListener("click", function(){
+      if(!deferredPrompt) return;
+      deferredPrompt["prompt"]();
+      deferredPrompt.userChoice.then(function(){ deferredPrompt=null; paintInstallCards(); });
+    });
   });
 }
 
@@ -1354,7 +1432,7 @@ paintInstallCards();
 loadFromSupabase().then(function(){
   renderEmpList("");
   var saved=null;
-  try{ saved=localStorage.getItem(STORE_KEY); }catch(e){}
+  try{ saved=localStorage.getItem(storeKey()); }catch(e){}
   if(saved) chooseEmployee(saved, false);
 }).catch(function(){ /* lista vazia + aviso já mostrados em loadFromSupabase */ });
 </script>

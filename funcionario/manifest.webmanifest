@@ -1,5 +1,5 @@
 {
-  "background_color": "#0a241a",
+  "background_color": "#e9eff9",
   "description": "Veja somente a sua escala: dias de trabalho, folgas, férias, atestados e avisos. Somente leitura.",
   "display": "standalone",
   "icons": [
@@ -16,5 +16,5 @@
   "scope": "/funcionario/",
   "short_name": "Minha Escala",
   "start_url": "/funcionario/",
-  "theme_color": "#0a241a"
+  "theme_color": "#0b3d91"
 }

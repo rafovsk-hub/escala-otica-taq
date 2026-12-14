@@ -1,5 +1,6 @@
 -- Escala Ótica Taq — Supabase (Postgres)
--- Rodar no Supabase: SQL Editor > New query > colar tudo > Run
+-- ⚠️ ARQUIVO HISTÓRICO (2026-12-10) — NÃO RODAR. O banco atual usa
+-- login + RLS por empresa (sql/*.sql). Rodar isto reabriria o banco.
 -- Projeto novo, conta nova do Rafael (2026-12-10). Tabelas da Escala.
 -- ids em texto para manter os mesmos ids do front (sc1, e1...) e do seed.
 
@@ -73,9 +74,8 @@ create table if not exists public.anotacoes (
 );
 create index if not exists idx_anotacoes_func on public.anotacoes(funcionario_id);
 
--- RLS ligado, com acesso liberado para teste (fase de teste, sem login ainda).
--- ANTES DE USAR COM DADOS REAIS, trocar por políticas restritas:
--- só o supervisor escreve, funcionário só lê a própria escala.
+-- RLS ligado. As políticas liberadas de teste foram REMOVIDAS na
+-- auditoria de 2026-12-14 (abriam o banco inteiro para anon).
 alter table public.escalas enable row level security;
 alter table public.funcionarios enable row level security;
 alter table public.marcacoes enable row level security;
@@ -88,16 +88,5 @@ drop policy if exists "teste_liberado" on public.marcacoes;
 drop policy if exists "teste_liberado" on public.ocorrencias;
 drop policy if exists "teste_liberado" on public.anotacoes;
 
-create policy "teste_liberado" on public.escalas for all using (true) with check (true);
-create policy "teste_liberado" on public.funcionarios for all using (true) with check (true);
-create policy "teste_liberado" on public.marcacoes for all using (true) with check (true);
-create policy "teste_liberado" on public.ocorrencias for all using (true) with check (true);
-create policy "teste_liberado" on public.anotacoes for all using (true) with check (true);
 
--- Sem o GRANT abaixo o PostgREST devolve 401 / permission denied,
--- mesmo com a política liberada: a role anon precisa do privilégio na tabela.
-grant select, insert, update, delete on public.escalas to anon, authenticated;
-grant select, insert, update, delete on public.funcionarios to anon, authenticated;
-grant select, insert, update, delete on public.marcacoes to anon, authenticated;
-grant select, insert, update, delete on public.ocorrencias to anon, authenticated;
-grant select, insert, update, delete on public.anotacoes to anon, authenticated;
+-- Grants a anon removidos na auditoria de 2026-12-14.

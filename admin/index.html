@@ -9,9 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Escala Teste" />
-    <link rel="icon" href="./icon-192.png" />
+    <link rel="icon" href="./icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
     <title>Escala de Funcionários — Admin Teste</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -356,7 +356,7 @@
       table.pscale th,table.pscale td{padding:1px 2px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
       table.pscale thead th{background:var(--surface2);font-size:.7rem;padding:.22rem .05rem}
       table.pscale thead th.psc-wd{font-size:.58rem;color:var(--muted);font-weight:700}
-      table.pscale tbody td:first-child,table.pscale tfoot td:first-child{text-align:left;padding:.22rem .4rem;min-width:140px}
+      table.pscale tbody td:first-child,table.pscale tfoot td:first-child{text-align:left;padding:.22rem .4rem;min-width:140px;white-space:normal;overflow-wrap:break-word}
       table.pscale tbody td:first-child b{font-size:.74rem;display:block}
       table.pscale tbody td:first-child small{font-size:.62rem;color:var(--muted)}
       .ps-cell{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:.68rem;font-weight:800;border-radius:3px}
@@ -396,7 +396,8 @@
         #printSheet .ps-note{margin-top:8px;font-size:9px;color:#888}
         /* Escala para imprimir: grade compacta em paisagem, com as
            cores das letras garantidas na impressão. */
-        #printSheet table.pscale{font-size:9px;margin-bottom:6px}
+        #printSheet table.pscale{font-size:9px;margin-bottom:6px;table-layout:fixed;width:100%}
+        #printSheet table.pscale td:first-child{white-space:normal;overflow:hidden;overflow-wrap:break-word;min-width:0}
         #printSheet table.pscale th,#printSheet table.pscale td{padding:1px 0;font-size:9px}
         #printSheet table.pscale th.ps-wd{font-size:6.5px;letter-spacing:0}
         #printSheet table.pscale td:first-child{font-size:9px;text-align:left;line-height:1.15}
@@ -619,7 +620,11 @@ window.aplicarTemaParts=function(parts,app){
 };
 window.temaSalvo=function(chave){
   try{var raw=localStorage.getItem(chave);if(!raw)return null;var t=JSON.parse(raw);
-    if(t&&t.parts)return t;
+    if(t&&t.parts&&typeof t.parts==='object'){
+      var base=Object.assign({},TEMAS_PRESETS[0].parts);
+      TEMAS_PARTES.forEach(function(x){var v=temaHex(t.parts[x[0]]);if(v)base[x[0]]=v;});
+      return {id:t.id||'personalizado',nome:t.nome||'Personalizado',parts:base};
+    }
     var pre=TEMAS_PRESETS.filter(function(x){return x.id===(t&&t.id);})[0];
     return pre?{id:pre.id,nome:pre.nome,parts:Object.assign({},pre.parts)}:null;
   }catch(e){return null;}
@@ -688,7 +693,7 @@ window.temaSalvo=function(chave){
       <div class="hero">
         <h2>Escala de funcionários, <em id="heroMonth">—</em></h2>
         <div class="sub" id="heroSub">—</div>
-        <div class="hero-stats">
+        <div class="hero-stats" id="heroStats">
           <div class="hstat"><b id="hsTotal">0</b><span>FUNCIONÁRIOS</span></div>
           <div class="hstat"><b id="hsWork">0</b><span>TRABALHAM HOJE</span></div>
           <div class="hstat"><b id="hsOff">0</b><span>DE FOLGA HOJE</span></div>
@@ -697,7 +702,7 @@ window.temaSalvo=function(chave){
       </div>
 
       <!-- PLANILHA -->
-      <section class="sec">
+      <section class="sec" id="gridSection">
         <div class="sec-head">
           <h3>Escala do mês</h3>
           <span class="hint">toque num dia: vazio → T → F → AT → FE → FC → vazio · a cor preenche sozinha</span>
@@ -862,7 +867,7 @@ window.temaSalvo=function(chave){
           <div class="fgrid fgrid-user">
             <div><label for="nuNome">Nome completo *</label><input id="nuNome" autocomplete="off" placeholder="Ex.: Maria Souza" required /></div>
             <div><label for="nuUsuario">Nome de usuário *</label><input id="nuUsuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
-            <div><label for="nuSenha">Senha inicial (mínimo 6 caracteres) *</label><input id="nuSenha" type="text" autocomplete="off" placeholder="Senha que a pessoa vai usar no primeiro acesso" required /></div>
+            <div><label for="nuSenha">Senha inicial (mínimo 6 caracteres) *</label><input id="nuSenha" type="password" autocomplete="off" placeholder="Senha que a pessoa vai usar no primeiro acesso" required /></div>
             <div><label for="nuEmpresa">Empresa do usuário *</label><select id="nuEmpresa"></select></div>
             <div class="span2"><label>Permissões</label><div class="perm-grid" id="nuPerms"></div></div>
           </div>
@@ -880,6 +885,7 @@ window.temaSalvo=function(chave){
         <div class="auth-msg" id="passMsg" role="alert"></div>
         <form id="passForm">
           <div class="fgrid fgrid-user">
+            <div><label for="npAtual">Senha atual</label><input id="npAtual" type="password" autocomplete="current-password" required /></div>
             <div><label for="npSenha">Nova senha (mínimo 6 caracteres)</label><input id="npSenha" type="password" autocomplete="new-password" required /></div>
             <div><label for="npSenha2">Repita a nova senha</label><input id="npSenha2" type="password" autocomplete="new-password" required /></div>
           </div>
@@ -1213,12 +1219,14 @@ window.temaSalvo=function(chave){
 
     function pad(n){ return (n<10?'0':'')+n; }
     function iso(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
-    function parseISO(s){ var p=s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+    function parseISO(s){ var p=String(s||'').split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); if(isNaN(d) || d.getFullYear()!==+p[0] || d.getMonth()!==+p[1]-1 || d.getDate()!==+p[2]) return new Date(2026,0,5); return d; }
     function todayISO(){ return iso(new Date()); }
     function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
     function fmtBR(s){ if(!s) return '—'; var d=parseISO(s); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear(); }
     function uid(){ return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-    function initials(name){ var p=name.trim().split(/\s+/); return (p[0][0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase(); }
+    function initials(name){ var p=String(name||'').trim().split(/\s+/).filter(Boolean); if(!p.length) return '?'; return (p[0][0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase(); }
+    function corSegura(c){ return /^#[0-9a-fA-F]{6}$/.test(String(c||'')) ? c : '#1256a0'; }
+    function imgSegura(u){ return /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(String(u||'')) ? u : ''; }
     function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
     /* ---------- Dados de exemplo (novo modelo: funcionário ≠ escala) ---------- */
@@ -1315,7 +1323,7 @@ window.temaSalvo=function(chave){
           activeEmpresaId = (saved && empresas.some(function(e){ return e.id === saved; })) ? saved
             : (mine || (empresas[0] && empresas[0].id) || null);
         } else {
-          activeEmpresaId = mine || (empresas[0] && empresas[0].id) || null;
+          activeEmpresaId = mine || null;
         }
         renderEmpresaSelect();
       }).catch(function(){ empresas = []; activeEmpresaId = null; });
@@ -1323,6 +1331,7 @@ window.temaSalvo=function(chave){
     var sbLoaded = false;   /* true quando o load inicial leu o Supabase */
     var sbOnline = false;   /* true quando a última operação deu certo */
     var sbSyncChain = Promise.resolve();
+    var sbKeepalive = false;
     function sbHeaders(){
       return { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (authSession && authSession.access_token ? authSession.access_token : SUPABASE_KEY), 'Content-Type': 'application/json' };
     }
@@ -1330,10 +1339,12 @@ window.temaSalvo=function(chave){
       opts = opts || {};
       var headers = sbHeaders();
       if(opts.prefer) headers['Prefer'] = opts.prefer;
+      if(opts.headers) Object.keys(opts.headers).forEach(function(k){ headers[k]=opts.headers[k]; });
       return fetch(SB_REST + table + (opts.query || ''), {
         method: opts.method || 'GET',
         headers: headers,
-        body: opts.body ? JSON.stringify(opts.body) : undefined
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        keepalive: !!(opts.keepalive || sbKeepalive)
       }).then(function(res){
         if(res.status === 401 && authSession && !opts._retried){
           /* Token expirado: tenta renovar a sessão e repetir uma vez.
@@ -1349,6 +1360,21 @@ window.temaSalvo=function(chave){
       });
     }
     function sbGet(table, query){ return sbReq(table, { query: query || '?select=*&order=id' }); }
+    /* Leitura paginada: PostgREST corta em 1000 linhas; busca
+       em lotes com Range ate esgotar (hospital passa disso). */
+    function sbGetAll(table, query){
+      query = query || '?select=*&order=id';
+      var out = [], from = 0;
+      function next(){
+        return sbReq(table, { query: query, headers: { 'Range-Unit':'items', 'Range': from + '-' + (from + 999) } })
+          .then(function(rows){
+            rows = rows || []; out = out.concat(rows);
+            if(rows.length >= 1000){ from += 1000; return next(); }
+            return out;
+          });
+      }
+      return next();
+    }
     function sbUpsert(table, rows){
       if(!rows || !rows.length) return Promise.resolve(null);
       return sbReq(table, { method: 'POST', query: '?on_conflict=id', body: rows,
@@ -1396,7 +1422,7 @@ window.temaSalvo=function(chave){
     }
     function logCsv(rows){
       function cell(v){
-        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        var t = String(v == null ? '' : v); if(/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"';
       }
       var lines = [['Dia e horário','Usuário','Login','Ação','Módulo','Descrição'].map(cell).join(';')];
       (rows || []).forEach(function(r){
@@ -1411,7 +1437,7 @@ window.temaSalvo=function(chave){
     function logRow(acao, modulo, texto, detalhes){
       var u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
       return {
-        empresa_id: activeEmpresaId || (u && u.empresa_id) || null,
+        empresa_id: empresaId || activeEmpresaId || (u && u.empresa_id) || null,
         usuario_id: u ? u.id : null,
         username: u ? (u.username || '') : '',
         nome: u ? (u.nome || u.username || '') : '',
@@ -1431,9 +1457,20 @@ window.temaSalvo=function(chave){
             'Prefer': 'return=minimal' },
           body: JSON.stringify(rows)
         }).then(function(res){
-          if(res.status === 404 || res.status === 400) logsOk = false;
-          else if(res.ok) logsOk = true;
-        }).catch(function(){});
+          if(res.status === 404){ logsOk = false; return; }
+          if(res.ok){ logsOk = true; return; }
+          /* Falha transitória: devolve p/ fila e tenta de novo
+             (401 renova sessão antes), sem desligar a auditoria. */
+          var retry = function(){ logQueue = rows.concat(logQueue).slice(0, 200);
+            if(logFlushTimer) clearTimeout(logFlushTimer);
+            logFlushTimer = setTimeout(flushLogs, 15000); };
+          if(res.status === 401 && typeof authRefresh === 'function') authRefresh().then(retry, retry);
+          else retry();
+        }).catch(function(){
+          logQueue = rows.concat(logQueue).slice(0, 200);
+          if(logFlushTimer) clearTimeout(logFlushTimer);
+          logFlushTimer = setTimeout(flushLogs, 15000);
+        });
       }catch(err){}
     }
     function logAcao(acao, modulo, texto, detalhes){
@@ -1471,14 +1508,14 @@ window.temaSalvo=function(chave){
         return v.toString(16);
       });
     }
-    function scaleToDb(s){
+    function scaleToDb(s, empresaId){
       var row = { id: s.id, nome: s.nome,
         tipo: (s.tipo === 'fixa' || s.tipo === 'rodizio') ? '5x2' : s.tipo,
         modo: s.tipo === 'rodizio' ? 'rodizio' : 'fixa',
         dias_trabalho: s.diasTrab || [], dias_folga: s.folgas || [],
         ciclo_inicio: s.ciclo || null, entrada: s.entrada || null, saida: s.saida || null,
         intervalo_min: +s.intervalo || 0, folgas_extras_mes: +s.extrasMes || 0,
-        observacao: s.obs || '', empresa_id: activeEmpresaId };
+        observacao: s.obs || '', empresa_id: empresaId || activeEmpresaId };
       if(categoriasOk){
         row.horas_trabalho = (s.horasTrabalho == null || s.horasTrabalho === '') ? null : +s.horasTrabalho;
         row.horas_descanso = (s.horasDescanso == null || s.horasDescanso === '') ? null : +s.horasDescanso;
@@ -1502,12 +1539,12 @@ window.temaSalvo=function(chave){
         diasCicloFolga: r.dias_ciclo_folga == null ? null : +r.dias_ciclo_folga,
         turno: r.turno || '' };
     }
-    function empToDb(e){
+    function empToDb(e, empresaId){
       var row = { id: e.id, nome: e.nome, cpf: e.cpf || '', rg: e.rg || '',
         cargo: e.cargo || '', setor: e.setor || '', telefone: e.tel || '',
         email: e.email || '', admissao: e.adm || null,
         situacao: e.situacao || 'ativo', observacao: e.obs || '',
-        escala_id: e.scaleId || null, empresa_id: activeEmpresaId };
+        escala_id: e.scaleId || null, empresa_id: empresaId || activeEmpresaId };
       if(categoriasOk){
         row.categoria_id = e.categoriaId || null;
         row.turno = e.turno || null;
@@ -1526,9 +1563,9 @@ window.temaSalvo=function(chave){
         horaInicio: fmtHora(r.hora_inicio), horaFim: fmtHora(r.hora_fim),
         cicloInicio: r.data_inicio_ciclo || '' };
     }
-    function categoriaToDb(c){
+    function categoriaToDb(c, empresaId){
       return { id: c.id, nome: c.nome, cor: c.cor || null,
-        ativo: c.ativo !== false, empresa_id: activeEmpresaId };
+        ativo: c.ativo !== false, empresa_id: empresaId || activeEmpresaId };
     }
     function categoriaFromDb(r){
       return { id: r.id, nome: r.nome, cor: r.cor || '#1256a0', ativo: r.ativo !== false };
@@ -1546,14 +1583,14 @@ window.temaSalvo=function(chave){
     }
     function loadCategorias(){
       if(!categoriasOk) return Promise.resolve([]);
-      return sbGet('categorias_escala', '?select=*&order=nome' + empFilter())
+      return sbGetAll('categorias_escala', '?select=*&order=nome' + empFilter())
         .then(function(rows){ return (rows || []).map(categoriaFromDb); })
         .catch(function(){ categoriasOk = false; return []; });
     }
-    function markToDb(key, code){
+    function markToDb(key, code, empresaId){
       var parts = key.split('|');
       return { id: key, funcionario_id: parts[0], data: parts[1],
-        tipo: MARK_DB[code] || 'FOLGA_EXTRA', motivo: '', observacao: '', empresa_id: activeEmpresaId };
+        tipo: MARK_DB[code] || 'FOLGA_EXTRA', motivo: '', observacao: '', empresa_id: empresaId || activeEmpresaId };
     }
     function marksFromDb(rows){
       var m = {};
@@ -1563,14 +1600,14 @@ window.temaSalvo=function(chave){
       });
       return m;
     }
-    function occToDb(o){
+    function occToDb(o, empresaId){
       /* O campo "min" (minutos) não tem coluna no Supabase: ele é
          descartado na ida e volta (hora/motivo/obs são preservados).
          A foto só é enviada quando a coluna "foto" existe no
          Supabase (ver probeFotoColumn): enviar o campo sem a coluna
          faria o Supabase rejeitar o lote inteiro de ocorrências. */
       var row = { id: o.id, funcionario_id: o.empId, tipo: o.tipo, data: o.data,
-        hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '', empresa_id: activeEmpresaId };
+        hora: o.hora || null, motivo: o.motivo || '', observacao: o.obs || '', empresa_id: empresaId || activeEmpresaId };
       if(fotoColOk && o.foto) row.foto = o.foto;
       return row;
     }
@@ -1589,15 +1626,15 @@ window.temaSalvo=function(chave){
     function probeFotoColumn(){
       return sbGet('ocorrencias', '?select=foto&limit=1').then(function(){ fotoColOk = true; }).catch(function(){ fotoColOk = false; });
     }
-    function noteToDb(n){
+    function noteToDb(n, empresaId){
       return { id: n.id, funcionario_id: n.empId, categoria: n.cat,
-        texto: n.texto, data: n.data, empresa_id: activeEmpresaId };
+        texto: n.texto, data: n.data, empresa_id: empresaId || activeEmpresaId };
     }
     function noteFromDb(r){
       return { id: r.id, empId: r.funcionario_id, data: r.data,
         cat: r.categoria || 'Geral', texto: r.texto || '' };
     }
-    function cargoToDb(c){ return { id: c.id, nome: c.nome, empresa_id: activeEmpresaId }; }
+    function cargoToDb(c, empresaId){ return { id: c.id, nome: c.nome, empresa_id: empresaId || activeEmpresaId }; }
     function cargoFromDb(r){ return { id: r.id, nome: r.nome }; }
 
     /* ---------- Cargos ----------
@@ -1607,15 +1644,16 @@ window.temaSalvo=function(chave){
        padrão + os cargos já usados pelos funcionários + os cargos
        criados antes, guardados em localStorage neste aparelho. */
     var cargosAvailable = false; /* true quando a tabela cargos existe */
+    function lsCargosKey(){ return LS_CARGOS_LOCAL + ':' + (activeEmpresaId || 'sem-empresa'); }
     function loadLocalCargos(){
-      try{ var raw = localStorage.getItem(LS_CARGOS_LOCAL); return raw ? JSON.parse(raw) : []; }
+      try{ var raw = localStorage.getItem(lsCargosKey()); var v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }
       catch(err){ return []; }
     }
     function saveLocalCargos(list){
-      try{ localStorage.setItem(LS_CARGOS_LOCAL, JSON.stringify(list)); }catch(err){}
+      try{ localStorage.setItem(lsCargosKey(), JSON.stringify(list)); }catch(err){}
     }
     function loadCargos(){
-      return sbGet('cargos', '?select=*&order=id' + empFilter()).then(function(rows){
+      return sbGetAll('cargos', '?select=*&order=id' + empFilter()).then(function(rows){
         cargosAvailable = true;
         return (rows || []).map(cargoFromDb);
       }).catch(function(){
@@ -1638,12 +1676,46 @@ window.temaSalvo=function(chave){
     }
 
     var state;
+    var loadGeneration = 0;      /* descarta respostas de load antigo */
+    var switchingEmpresa = false;
+    var sbBaseline = {};         /* tabela -> {id: JSON da linha como carregada/salva} */
+    function baselineSet(table, rows){
+      var m = {}; (rows || []).forEach(function(r){ m[r.id] = JSON.stringify(r); });
+      sbBaseline[table] = m;
+    }
+    function stateRows(st, empresaId){
+      return {
+        escalas: st.scales.map(function(x){ return scaleToDb(x, empresaId); }),
+        categorias_escala: (st.categorias || []).map(function(x){ return categoriaToDb(x, empresaId); }),
+        funcionarios: st.employees.map(function(x){ return empToDb(x, empresaId); }),
+        marcacoes: Object.keys(st.marks).map(function(k){ return markToDb(k, st.marks[k], empresaId); }),
+        ocorrencias: st.occurrences.map(function(x){ return occToDb(x, empresaId); }),
+        anotacoes: st.notes.map(function(x){ return noteToDb(x, empresaId); }),
+        cargos: (st.cargos || []).map(function(x){ return cargoToDb(x, empresaId); }),
+        tipos_ocorrencia: (st.tiposOcc || []).map(function(t){ return {id:t.id, nome:t.nome, empresa_id:empresaId}; })
+      };
+    }
+    function refreshBaseline(){
+      if(!state || !activeEmpresaId) return;
+      var rows = stateRows(state, activeEmpresaId);
+      Object.keys(rows).forEach(function(t){ baselineSet(t, rows[t]); });
+    }
     function load(){
-      var f = '?select=*&order=id' + empFilter();
+      var gen = ++loadGeneration;
+      var empresaId = activeEmpresaId;
+      if(!empresaId){
+        sbLoaded = false; sbOnline = false;
+        state = { employees:[], scales:[], marks:{}, occurrences:[], notes:[], cargos:[], tiposOcc:[], categorias:[] };
+        setSbStatus(false);
+        setTimeout(function(){ toast('Usuário sem empresa vinculada — peça ao administrador para vincular sua empresa.'); }, 0);
+        return Promise.resolve(null);
+      }
+      var f = '?select=*&order=id&empresa_id=eq.' + encodeURIComponent(empresaId);
       return Promise.all([
-        sbGet('escalas', f), sbGet('funcionarios', f), sbGet('marcacoes', f),
-        sbGet('ocorrencias', f), sbGet('anotacoes', f)
+        sbGetAll('escalas', f), sbGetAll('funcionarios', f), sbGetAll('marcacoes', f),
+        sbGetAll('ocorrencias', f), sbGetAll('anotacoes', f)
       ]).then(function(res){
+        if(gen !== loadGeneration) return null; /* load mais novo assumiu */
         state = {
           scales: (res[0] || []).map(scaleFromDb),
           employees: (res[1] || []).map(empFromDb),
@@ -1656,92 +1728,97 @@ window.temaSalvo=function(chave){
         };
         sbLoaded = true; sbOnline = true; setSbStatus(true);
         return loadCargos().then(function(cargos){
+          if(gen !== loadGeneration) return null;
           state.cargos = cargos;
-          return loadTiposOcc().then(function(tipos){ state.tiposOcc = tipos; });
+          return loadTiposOcc().then(function(tipos){ if(gen === loadGeneration) state.tiposOcc = tipos; });
         }).then(function(){ return probeFotoColumn(); })
           .then(function(){ return probeCategorias(); })
           .then(function(){ return loadCategorias(); })
-          .then(function(cats){ state.categorias = cats; });
+          .then(function(cats){
+            if(gen !== loadGeneration) return null;
+            state.categorias = cats;
+            refreshBaseline();
+          });
       }).catch(function(err){
-        /* Falha de conexão: mostra os dados de exemplo só na tela,
-           sem gravá-los no Supabase. O botão "Restaurar exemplo"
-           é que insere o exemplo no banco, quando o usuário pede. */
+        if(gen !== loadGeneration) return null;
+        /* Falha de conexão: exemplo só na tela. save() fica
+           BLOQUEADO sem sbLoaded — nunca grava o exemplo. */
         sbLoaded = false; sbOnline = false; fotoColOk = false; categoriasOk = false;
         state = seedData();
         state.cargos = loadLocalCargos();
         state.tiposOcc = loadLocalTiposOcc();
         setSbStatus(false);
-        setTimeout(function(){ toast('Não foi possível conectar ao Supabase — mostrando dados de exemplo locais.'); }, 0);
+        setTimeout(function(){ toast('Não foi possível conectar ao Supabase — mostrando dados de exemplo locais (somente leitura).'); }, 0);
         return null;
       });
     }
-    /* save() sincroniza o estado inteiro com o Supabase: insere/atualiza
-       tudo o que existe na tela e apaga no banco o que foi excluído
-       nela (só apaga quando o load inicial funcionou, para nunca
-       apagar dados reais por causa de uma falha de conexão).
-       Cargos só são sincronizados quando a tabela existe; antes
-       disso ficam em localStorage (ver loadCargos).
-       As chamadas são enfileiradas para não se sobreporem. */
-    function save(){
-      if(!currentUser) return Promise.resolve();
-      if(!canWriteAny()) return Promise.resolve();
-      sbSyncChain = sbSyncChain.then(syncState).catch(function(){});
-      return sbSyncChain;
-    }
-    function syncState(){
-      var markRows = Object.keys(state.marks).map(function(k){ return markToDb(k, state.marks[k]); });
-      var cur = {
-        escalas: state.scales.map(function(s){ return s.id; }),
-        funcionarios: state.employees.map(function(e){ return e.id; }),
-        marcacoes: markRows.map(function(m){ return m.id; }),
-        ocorrencias: state.occurrences.map(function(o){ return o.id; }),
-        anotacoes: state.notes.map(function(n){ return n.id; }),
-        cargos: state.cargos.map(function(c){ return c.id; }),
-        tipos_ocorrencia: state.tiposOcc.map(function(t){ return t.id; }),
-        categorias_escala: (state.categorias || []).map(function(c){ return c.id; })
+    /* save(): fotografa estado+empresa+permissões ao enfileirar e
+       sincroniza SÓ linhas novas/alteradas vs. baseline carregado;
+       exclusões só de ids que existiam no baseline (nunca apaga
+       cadastro criado por outro usuário) e só com permissão de
+       excluir do módulo. Retorna Promise<boolean> sucesso real. */
+    function tableGates(){
+      function w(mod){ return can2(mod,'cadastrar') || can2(mod,'editar'); }
+      return {
+        escalas:          { write: w('escalas'),      del: can2('escalas','excluir') },
+        categorias_escala:{ write: w('escalas'),      del: can2('escalas','excluir') },
+        funcionarios:     { write: w('funcionarios'), del: can2('funcionarios','excluir') },
+        marcacoes:        { write: w('escala'),       del: can2('escala','editar') || can2('escala','excluir') },
+        ocorrencias:      { write: w('ocorrencias'),  del: can2('ocorrencias','excluir') },
+        anotacoes:        { write: w('ocorrencias') || w('funcionarios'), del: can2('ocorrencias','excluir') },
+        cargos:           { write: w('funcionarios'), del: can2('funcionarios','excluir') },
+        tipos_ocorrencia: { write: w('ocorrencias'),  del: can2('ocorrencias','excluir') }
       };
-      return sbUpsert('escalas', state.scales.map(scaleToDb))
-        .then(function(){
-          if(!categoriasOk) return null;
-          return sbUpsert('categorias_escala', (state.categorias || []).map(categoriaToDb));
-        })
-        .then(function(){ return sbUpsert('funcionarios', state.employees.map(empToDb)); })
-        .then(function(){ return sbUpsert('marcacoes', markRows); })
-        .then(function(){ return sbUpsert('ocorrencias', state.occurrences.map(occToDb)); })
-        .then(function(){ return sbUpsert('anotacoes', state.notes.map(noteToDb)); })
-        .then(function(){
-          if(!cargosAvailable) return null;
-          return sbUpsert('cargos', state.cargos.map(cargoToDb));
-        })
-        .then(function(){
-          if(!tiposOccAvailable) return null;
-          return sbUpsert('tipos_ocorrencia', state.tiposOcc.map(function(t){ return {id:t.id, nome:t.nome, empresa_id:activeEmpresaId}; }));
-        })
-        .then(function(){
-          if(!sbLoaded) return null;
-          var f = '?select=id' + empFilter();
-          return Promise.all([
-            sbGet('escalas', f), sbGet('funcionarios', f),
-            sbGet('marcacoes', f), sbGet('ocorrencias', f),
-            sbGet('anotacoes', f),
-            cargosAvailable ? sbGet('cargos', f) : Promise.resolve([]),
-            tiposOccAvailable ? sbGet('tipos_ocorrencia', f) : Promise.resolve([]),
-            categoriasOk ? sbGet('categorias_escala', f) : Promise.resolve([])
-          ]).then(function(existing){
-            var tables = ['escalas', 'funcionarios', 'marcacoes', 'ocorrencias', 'anotacoes', 'cargos', 'tipos_ocorrencia', 'categorias_escala'];
-            var jobs = [];
-            existing.forEach(function(rows, i){
-              var gone = (rows || []).map(function(r){ return r.id; })
-                .filter(function(id){ return cur[tables[i]].indexOf(id) < 0; });
-              if(gone.length) jobs.push(sbDeleteIds(tables[i], gone));
-            });
-            return Promise.all(jobs);
+    }
+    function save(opts){
+      opts = opts || {};
+      if(!currentUser || !sbLoaded || !activeEmpresaId || switchingEmpresa) return Promise.resolve(false);
+      if(!canWriteAny()) return Promise.resolve(false);
+      var snap = {
+        state: JSON.parse(JSON.stringify(state)),
+        empresaId: activeEmpresaId,
+        gates: tableGates(),
+        categoriasOk: categoriasOk, cargosAvailable: cargosAvailable,
+        tiposOccAvailable: tiposOccAvailable, keepalive: !!opts.keepalive
+      };
+      var job = sbSyncChain.then(function(){ return syncState(snap); });
+      sbSyncChain = job.catch(function(){ return false; });
+      return job;
+    }
+    function syncState(snap){
+      var rows = stateRows(snap.state, snap.empresaId);
+      var order = ['escalas','categorias_escala','funcionarios','marcacoes','ocorrencias','anotacoes','cargos','tipos_ocorrencia'];
+      var enabled = { categorias_escala: snap.categoriasOk, cargos: snap.cargosAvailable, tipos_ocorrencia: snap.tiposOccAvailable };
+      var chain = Promise.resolve();
+      order.forEach(function(table){
+        chain = chain.then(function(){
+          if(enabled[table] === false) return null;
+          var gate = snap.gates[table] || { write:false, del:false };
+          if(!gate.write && !gate.del) return null;
+          var base = sbBaseline[table] || {};
+          var curIds = {};
+          rows[table].forEach(function(r){ curIds[r.id] = 1; });
+          var changed = gate.write ? rows[table].filter(function(r){ return base[r.id] !== JSON.stringify(r); }) : [];
+          var gone = gate.del ? Object.keys(base).filter(function(id){ return !curIds[id]; }) : [];
+          var up = changed.length ? sbUpsert(table, changed) : Promise.resolve(null);
+          return up.then(function(){
+            return gone.length ? sbDeleteIds(table, gone) : null;
+          }).then(function(){
+            /* Atualiza baseline só desta empresa/tabela */
+            if(snap.empresaId === activeEmpresaId){
+              var m = {};
+              if(!gate.del) Object.keys(base).forEach(function(id){ m[id] = base[id]; });
+              rows[table].forEach(function(r){ m[r.id] = JSON.stringify(r); });
+              sbBaseline[table] = m;
+            }
           });
-        })
-        .then(function(){ sbOnline = true; setSbStatus(true); })
+        });
+      });
+      return chain.then(function(){ sbOnline = true; setSbStatus(true); return true; })
         .catch(function(err){
           sbOnline = false; setSbStatus(false);
           toast('Não foi possível salvar no Supabase — verifique a conexão.');
+          return false;
         });
     }
     function empById(id){ for(var i=0;i<state.employees.length;i++) if(state.employees[i].id===id) return state.employees[i]; return null; }
@@ -1791,7 +1868,7 @@ window.temaSalvo=function(chave){
     function filteredEmployees(){
       if(!categoriasOk) return state.employees.slice();
       return state.employees.filter(function(e){
-        if(gridCatFilter === '__sem__' && e.categoriaId) return false;
+        if(gridCatFilter === '__sem__' && e.categoriaId && categoriaById(e.categoriaId)) return false;
         if(gridCatFilter && gridCatFilter !== '__sem__' && e.categoriaId !== gridCatFilter) return false;
         if(gridTurnoFilter && empTurnoResolved(e) !== gridTurnoFilter) return false;
         return true;
@@ -1814,7 +1891,7 @@ window.temaSalvo=function(chave){
       if(s.tipo==='fixa'){ return (s.folgas||[]).indexOf(dow)>=0 ? 'F' : 'T'; }
       /* Âncora do ciclo: início do ciclo DESTA pessoa; senão o
          da escala; senão a admissão (comportamento antigo). */
-      var start = parseISO(e.cicloInicio || s.ciclo || e.adm || todayISO());
+      var start = parseISO(e.cicloInicio || s.ciclo || e.adm || '2026-01-05'); /* âncora fixa, nunca 'hoje' (senão o ciclo não gira) */
       if(s.tipo==='12x42' || s.tipo==='12x44'){
         /* Modelo 12x42/12x44 (honesto, em horas): plantão de
            12h + descanso de 42h/44h = ciclo de 54h/56h, então
@@ -1834,11 +1911,12 @@ window.temaSalvo=function(chave){
         var k = Math.floor((dayStart - anchorMs) / periodMs);
         for(var i = k - 1; i <= k + 2; i++){
           var shiftStart = anchorMs + i * periodMs;
-          if(shiftStart >= dayStart && shiftStart < dayStart + 86400000) return 'T';
+          var dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate()+1).getTime();
+          if(shiftStart >= dayStart && shiftStart < dayEnd) return 'T';
         }
         return 'F';
       }
-      var diff = Math.floor((new Date(date.getFullYear(),date.getMonth(),date.getDate()) - new Date(start.getFullYear(),start.getMonth(),start.getDate()))/86400000);
+      var diff = Math.round((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) - Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000);
       var cycle, work;
       if(s.tipo==='rodizio'){ cycle=7; work=5; }
       else if(s.tipo==='6x1'){ cycle=7; work=6; }
@@ -1961,7 +2039,9 @@ window.temaSalvo=function(chave){
       document.getElementById('heroMonth').textContent = title.toLowerCase();
       var work=0, off=0;
       state.employees.forEach(function(e){
-        if(isWorkCell(e, now)) work++; else off++;
+        var lt = cellState(e, now).letter;
+        if(lt === 'T') work++;
+        else if(lt === 'F' || lt === 'FE' || lt === 'FC') off++;
       });
       document.getElementById('hsTotal').textContent = state.employees.length;
       document.getElementById('hsWork').textContent = work;
@@ -1996,8 +2076,8 @@ window.temaSalvo=function(chave){
           + (thLabel ? '<small>'+esc(thLabel)+'</small>' : '')
           + ((can2('funcionarios','editar') || can2('funcionarios','excluir'))
               ? '<span class="rowbtns">'
-                + (can2('funcionarios','editar') ? '<button type="button" data-edit-emp="'+e.id+'">Editar</button>' : '')
-                + (can2('funcionarios','excluir') ? '<button type="button" data-del-emp="'+e.id+'">Excluir</button>' : '')
+                + (can2('funcionarios','editar') ? '<button type="button" data-edit-emp="'+esc(e.id)+'">Editar</button>' : '')
+                + (can2('funcionarios','excluir') ? '<button type="button" data-del-emp="'+esc(e.id)+'">Excluir</button>' : '')
                 + '</span>'
               : '')
           + '</td>';
@@ -2005,7 +2085,7 @@ window.temaSalvo=function(chave){
           var dt = new Date(y,m,d3);
           var cs = cellState(e, dt);
           var tip = esc(e.nome)+' · '+fmtBR(iso(dt))+' · '+cellLabel(cs)+(cs.letter ? (cs.explicit?' (marcado à mão)':' (padrão da escala)') : '');
-          html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+e.id+'|'+iso(dt)+'" title="'+tip+'"'+(can2('escala','editar') ? '' : ' disabled')+'>'+cs.letter+'</button></td>';
+          html += '<td><button type="button" class="cell '+cs.cls+(iso(dt)===tIso?' today-col':'')+'" data-cell="'+esc(e.id)+'|'+iso(dt)+'" title="'+tip+'"'+(can2('escala','editar') ? '' : ' disabled')+'>'+cs.letter+'</button></td>';
         }
         html += '<td class="tot">'+st.T+'</td><td class="tot">'+st.F+'</td><td class="tot">'+fmtHoras(st.hours)+'</td></tr>';
       });
@@ -2028,7 +2108,7 @@ window.temaSalvo=function(chave){
     /* BULK-PURE-START — lógica pura da seleção em massa (testável) */
     function bulkVisibleEmployees(employees, q, catFilter, catOk, normFn, catNomeFn){
       return (employees || []).filter(function(e){
-        if(catOk && catFilter === '__sem__' && e.categoriaId) return false;
+        if(catOk && catFilter === '__sem__' && e.categoriaId && (typeof categoriaById !== 'function' || categoriaById(e.categoriaId))) return false;
         if(catOk && catFilter && catFilter !== '__sem__' && e.categoriaId !== catFilter) return false;
         return !q || normFn(e.nome).indexOf(q) >= 0 || normFn(e.cargo).indexOf(q) >= 0
           || normFn(catNomeFn(e)).indexOf(q) >= 0;
@@ -2169,7 +2249,7 @@ window.temaSalvo=function(chave){
           + (picking ? '<input type="checkbox" class="bulk-check" data-bulk-check="' + e.id + '"' + (sel ? ' checked' : '') + ' aria-label="Selecionar ' + esc(e.nome) + '" />' : '')
           + '<span class="avatar">'+esc(initials(e.nome))+'</span>'
           + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(scaleLabelOf(e))+(th ? ' · '+esc(th) : '')+(e.cpf?' · CPF '+esc(e.cpf):'')+'</small></span>'
-          + (can2('funcionarios','editar') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
+          + (can2('funcionarios','editar') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+esc(e.id)+'">Editar</button>' : '') + '</div>';
       }
       function cargoGroupsHtml(emps){
         var groups = {};
@@ -2204,7 +2284,7 @@ window.temaSalvo=function(chave){
           (state.categorias || []).forEach(function(c){ if(c.nome === cat) catObj = c; });
           return '<div class="emp-group">'
             + '<div class="emp-group-title" style="font-size:.8rem;color:var(--ink)">'
-            + (catObj ? '<span class="cat-dot" style="background:'+esc(catObj.cor||'#1256a0')+'"></span>' : '')
+            + (catObj ? '<span class="cat-dot" style="background:'+corSegura(catObj.cor)+'"></span>' : '')
             + esc(cat)+'<span class="cnt">'+emps.length+'</span></div>'
             + cargoGroupsHtml(emps) + '</div>';
         }).join('');
@@ -2221,7 +2301,9 @@ window.temaSalvo=function(chave){
       document.getElementById('cargoNotice').style.display = cargosAvailable ? 'none' : 'block';
       document.getElementById('cargoChips').innerHTML = names.length ? names.map(function(n){
         var inUse = state.employees.some(function(e){ return (e.cargo||'').toLowerCase() === n.toLowerCase(); });
-        return '<span class="chip">'+esc(n)+((inUse || !can2('funcionarios','excluir')) ? '' : ' <button type="button" data-del-cargo="'+esc(n)+'" title="Remover cargo">×</button>')+'</span>';
+        var isPadrao = DEFAULT_CARGOS.some(function(d){ return d.toLowerCase() === n.toLowerCase(); });
+        var isReal = (state.cargos || []).some(function(c){ return c.nome.toLowerCase() === n.toLowerCase(); });
+        return '<span class="chip">'+esc(n)+((inUse || isPadrao || !isReal || !can2('funcionarios','excluir')) ? '' : ' <button type="button" data-del-cargo="'+esc(n)+'" title="Remover cargo">×</button>')+'</span>';
       }).join('') : '<div class="empty">Nenhum cargo criado ainda.</div>';
       fillCargoSelect();
     }
@@ -2240,15 +2322,16 @@ window.temaSalvo=function(chave){
     var LS_TIPOS_OCC_LOCAL = 'escalaAdmin.tiposOcorrencia.local';
     var DEFAULT_TIPOS_OCC = ['Falta sem atestado','Chegar atrasado','Saída antecipada','Advertência','Elogio'];
     var tiposOccAvailable = false;
+    function lsTiposKey(){ return LS_TIPOS_OCC_LOCAL + ':' + (activeEmpresaId || 'sem-empresa'); }
     function loadLocalTiposOcc(){
-      try{ var raw = localStorage.getItem(LS_TIPOS_OCC_LOCAL); return raw ? JSON.parse(raw) : []; }
+      try{ var raw = localStorage.getItem(lsTiposKey()); var v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }
       catch(err){ return []; }
     }
     function saveLocalTiposOcc(list){
-      try{ localStorage.setItem(LS_TIPOS_OCC_LOCAL, JSON.stringify(list)); }catch(err){}
+      try{ localStorage.setItem(lsTiposKey(), JSON.stringify(list)); }catch(err){}
     }
     function loadTiposOcc(){
-      return sbGet('tipos_ocorrencia', '?select=*&order=id' + empFilter()).then(function(rows){
+      return sbGetAll('tipos_ocorrencia', '?select=*&order=id' + empFilter()).then(function(rows){
         tiposOccAvailable = true;
         return (rows || []).map(function(r){ return {id:r.id, nome:r.nome}; });
       }).catch(function(){
@@ -2296,15 +2379,19 @@ window.temaSalvo=function(chave){
     /* ---------- Modal de funcionário (Nome, CPF, Cargo) ---------- */
     /* Pilha de modais: quem abre por último fica na frente (z-index crescente),
        independente da ordem no HTML. Toast (300) e login (200) ficam acima. */
-    var ovStack = 0;
     function openOv(id){
       var el = document.getElementById(id);
-      if(!el.classList.contains('open')){ ovStack++; el.style.zIndex = 80 + ovStack; }
+      var max = 80;
+      document.querySelectorAll('.overlay.open').forEach(function(o){
+        if(o !== el) max = Math.max(max, parseInt(o.style.zIndex) || 80);
+      });
+      el.style.zIndex = Math.min(max + 1, 190); /* abaixo de login(200)/toast(300) */
       el.classList.add('open');
     }
     function closeOv(el){
       el.classList.remove('open'); el.style.zIndex = '';
-      if(!document.querySelector('.overlay.open')) ovStack = 0;
+      if(el.id === 'ovTemas' && typeof temaAtual !== 'undefined')
+        aplicarTemaParts(temaAtual.parts, 'admin'); /* reverte preview nao salvo */
     }
     document.addEventListener('keydown', function(ev){
       if(ev.key !== 'Escape') return;
@@ -2342,13 +2429,29 @@ window.temaSalvo=function(chave){
       document.getElementById('fNome').value = e ? e.nome : '';
       document.getElementById('fCpf').value = e ? (e.cpf||'') : '';
       fillCargoSelect();
-      document.getElementById('fCargo').value = e ? (e.cargo||'') : (cargoNames()[0] || '');
+      var cargoSel = document.getElementById('fCargo');
+      var cargoMatch = e ? cargoNames().filter(function(n){ return normTxt(n) === normTxt(e.cargo); })[0] : null;
+      cargoSel.value = e ? (cargoMatch || e.cargo || '') : (cargoNames()[0] || '');
+      if(e && e.cargo && !cargoSel.value){
+        var op = document.createElement('option'); op.value = e.cargo; op.textContent = e.cargo;
+        cargoSel.appendChild(op); cargoSel.value = e.cargo;
+      }
       document.getElementById('empExtraFields').style.display = categoriasOk ? '' : 'none';
       if(categoriasOk){
         fillCategoriaSelect();
         fillEscalaSelect();
         document.getElementById('fCategoria').value = e ? (e.categoriaId || '') : '';
+        if(e && e.categoriaId && !document.getElementById('fCategoria').value){
+          var oc = document.createElement('option'); oc.value = e.categoriaId; oc.textContent = '(categoria excluída — salvar mantém o vínculo)';
+          document.getElementById('fCategoria').appendChild(oc);
+          document.getElementById('fCategoria').value = e.categoriaId;
+        }
         document.getElementById('fEscala').value = e ? (e.scaleId || '') : '';
+        if(e && e.scaleId && !document.getElementById('fEscala').value){
+          var oe = document.createElement('option'); oe.value = e.scaleId; oe.textContent = '(escala excluída — salvar mantém o vínculo)';
+          document.getElementById('fEscala').appendChild(oe);
+          document.getElementById('fEscala').value = e.scaleId;
+        }
         document.getElementById('fTurno').value = e ? (e.turno || '') : '';
         document.getElementById('fHoraInicio').value = e ? (e.horaInicio || '') : '';
         document.getElementById('fHoraFim').value = e ? (e.horaFim || '') : '';
@@ -2365,6 +2468,13 @@ window.temaSalvo=function(chave){
       var cargo = document.getElementById('fCargo').value;
       if(!nome){ toast('Informe o nome completo.'); return; }
       if(!cargo){ toast('Escolha um cargo (crie um na área de Cargos).'); return; }
+      if(cpf && typeof impCpfValido === 'function' && impDigits(cpf).length === 11 && !impCpfValido(cpf)){
+        if(!window.confirm('O CPF ' + cpf + ' parece inválido (dígito verificador não confere). Salvar mesmo assim?')) return;
+      }
+      if(cpf && impDigits(cpf).length >= 11){
+        var dupCpf = state.employees.some(function(x){ return impDigits(x.cpf) === impDigits(cpf) && (!editingEmp || x.id !== editingEmp.id); });
+        if(dupCpf && !window.confirm('Já existe funcionário com este CPF. Cadastrar mesmo assim?')) return;
+      }
       var extra = null;
       if(categoriasOk){
         extra = {
@@ -2419,7 +2529,7 @@ window.temaSalvo=function(chave){
       var input = document.getElementById('cargoName');
       var name = input.value.trim();
       if(!name){ toast('Digite o nome do cargo.'); return; }
-      if(cargoNames().some(function(n){ return n.toLowerCase() === name.toLowerCase(); })){
+      if(cargoNames().some(function(n){ return normTxt(n) === normTxt(name); })){
         toast('Esse cargo já existe.'); input.value = ''; return;
       }
       state.cargos.push({ id: 'cg'+uid(), nome: name });
@@ -2456,7 +2566,7 @@ window.temaSalvo=function(chave){
       var cats = state.categorias || [];
       el.innerHTML = cats.length ? cats.map(function(c){
         var n = state.employees.filter(function(e){ return e.categoriaId === c.id; }).length;
-        return '<div class="row-item compact"><span class="cat-dot" style="background:'+esc(c.cor||'#1256a0')+'"></span>'
+        return '<div class="row-item compact"><span class="cat-dot" style="background:'+corSegura(c.cor)+'"></span>'
           + '<span class="grow"><b>'+esc(c.nome)+'</b><small>'+n+' funcionário(s)</small></span>'
           + (categoriasOk && (can2('escalas','editar') || can2('escalas','excluir'))
               ? (can2('escalas','editar') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-cat="'+esc(c.id)+'">Editar</button>' : '')
@@ -2691,6 +2801,9 @@ window.temaSalvo=function(chave){
         toast('No 5x2 folga fixa, escolha exatamente 2 dias de folga na semana.');
         return;
       }
+      if(diasTrab.length && tipo !== 'fixa'){
+        if(!window.confirm('Dias da semana marcados substituem o ciclo do padrão ' + tipo + ' (vira escala semanal). Continuar assim?')) return;
+      }
       var horasTrab = document.getElementById('scHorasTrab').value;
       var horasDesc = document.getElementById('scHorasDesc').value;
       var dados = {
@@ -2698,14 +2811,14 @@ window.temaSalvo=function(chave){
         turno: document.getElementById('scTurno').value || '',
         folgas: tipo === 'fixa' ? folgas : (editingScale ? (editingScale.folgas || []) : []),
         diasTrab: diasTrab,
-        ciclo: document.getElementById('scCiclo').value || '',
+        ciclo: document.getElementById('scCiclo').value || (tipo === 'fixa' ? '' : todayISO()),
         entrada: document.getElementById('scEntrada').value || '',
         saida: document.getElementById('scSaida').value || '',
         intervalo: +document.getElementById('scIntervalo').value || 0,
         extrasMes: +document.getElementById('scExtras').value || 0,
         obs: document.getElementById('scObs').value.trim(),
-        horasTrabalho: horasTrab === '' ? null : +horasTrab,
-        horasDescanso: horasDesc === '' ? null : +horasDesc,
+        horasTrabalho: horasTrab === '' ? null : Math.max(0, +horasTrab || 0),
+        horasDescanso: horasDesc === '' ? null : Math.max(0, +horasDesc || 0),
         diasCicloTrabalho: tipo === 'personalizado'
           ? Math.max(1, +document.getElementById('scDiasTrabCiclo').value || 5) : null,
         diasCicloFolga: tipo === 'personalizado'
@@ -2768,9 +2881,15 @@ window.temaSalvo=function(chave){
     document.getElementById('fTurno').addEventListener('change', function(){
       var ini = document.getElementById('fHoraInicio');
       var fim = document.getElementById('fHoraFim');
-      if(ini.value || fim.value) return;
+      var padrao = (!ini.value && !fim.value)
+        || (ini.value === '07:00' && fim.value === '19:00')
+        || (ini.value === '19:00' && fim.value === '07:00');
+      if(!padrao) return;
+      var scSel = scaleById(document.getElementById('fEscala').value);
+      var eh12 = scSel && /^12x/.test(scSel.tipo || '');
       if(this.value === 'noturno'){ ini.value = '19:00'; fim.value = '07:00'; }
-      else if(this.value === 'diurno'){ ini.value = '07:00'; fim.value = '19:00'; }
+      else if(this.value === 'diurno' && eh12){ ini.value = '07:00'; fim.value = '19:00'; }
+      else { ini.value = ''; fim.value = ''; }
     });
 
     /* ---------- Ocorrências ---------- */
@@ -2830,7 +2949,9 @@ window.temaSalvo=function(chave){
       document.getElementById('occTypeNotice').style.display = tiposOccAvailable ? 'none' : 'block';
       document.getElementById('occTypeChips').innerHTML = tipoOccNames().map(function(n){
         var inUse = (state.occurrences || []).some(function(o){ return (o.tipo||'').toLowerCase() === n.toLowerCase(); });
-        return '<span class="chip">'+esc(n)+((inUse || !can2('ocorrencias','excluir')) ? '' : ' <button type="button" data-del-occtype="'+esc(n)+'" title="Remover tipo">×</button>')+'</span>';
+        var isPadraoT = DEFAULT_TIPOS_OCC.some(function(d){ return d.toLowerCase() === n.toLowerCase(); });
+        var isRealT = (state.tiposOcc || []).some(function(t){ return t.nome.toLowerCase() === n.toLowerCase(); });
+        return '<span class="chip">'+esc(n)+((inUse || isPadraoT || !isRealT || !can2('ocorrencias','excluir')) ? '' : ' <button type="button" data-del-occtype="'+esc(n)+'" title="Remover tipo">×</button>')+'</span>';
       }).join('');
       document.getElementById('occFotoNotice').style.display = (occFotoDropped && !fotoColOk) ? 'block' : 'none';
       var list = (state.occurrences || []).slice().sort(function(a,b){
@@ -2839,11 +2960,11 @@ window.temaSalvo=function(chave){
       var el = document.getElementById('occList');
       el.innerHTML = list.length ? list.map(function(o){
         var emp = empById(o.empId);
-        var thumb = o.foto ? '<a href="'+esc(o.foto)+'" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="'+esc(o.foto)+'" alt="Foto da ocorrência" style="width:44px;height:44px;object-fit:cover;border-radius:5px;flex:none" /></a>' : '';
+        var fotoOk = imgSegura(o.foto); var thumb = fotoOk ? '<a href="'+esc(fotoOk)+'" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="'+esc(o.foto)+'" alt="Foto da ocorrência" style="width:44px;height:44px;object-fit:cover;border-radius:5px;flex:none" /></a>' : '';
         return '<div class="row-item"><span class="avatar">'+esc(emp ? initials(emp.nome) : '?')+'</span>' + thumb
           + '<span class="grow"><b>'+esc(emp ? emp.nome : 'Funcionário removido')+' · '+esc(o.tipo)+'</b>'
-          + '<small>'+fmtBR(o.data)+(o.hora ? ' · '+esc(o.hora) : '')+((o.obs || o.motivo) ? ' · '+esc(o.obs || o.motivo) : '')+'</small></span>'
-          + (can2('ocorrencias','excluir') ? '<button type="button" class="btn btn-soft btn-sm" data-del-occ="'+o.id+'">Excluir</button>' : '') + '</div>';
+          + '<small>'+fmtBR(o.data)+(o.hora ? ' · '+esc(fmtHora(o.hora)) : '')+((o.obs || o.motivo) ? ' · '+esc(o.obs || o.motivo) : '')+'</small></span>'
+          + (can2('ocorrencias','excluir') ? '<button type="button" class="btn btn-soft btn-sm" data-del-occ="'+esc(o.id)+'">Excluir</button>' : '') + '</div>';
       }).join('') : '<div class="empty">Nenhuma ocorrência registrada ainda.</div>';
       var selBox = document.getElementById('occEmpSel');
       if(occSelEmp){
@@ -2854,12 +2975,12 @@ window.temaSalvo=function(chave){
       } else selBox.innerHTML = '';
     }
     document.getElementById('occEmpSearch').addEventListener('input', function(){
-      var q = this.value.trim().toLowerCase();
+      var q = normTxt(this.value.trim());
       var box = document.getElementById('occEmpPick');
       if(!q){ box.innerHTML = ''; return; }
-      var matches = state.employees.filter(function(e){ return e.nome.toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
+      var matches = state.employees.filter(function(e){ return normTxt(e.nome).indexOf(q) >= 0; }).slice(0, 6);
       box.innerHTML = matches.length ? matches.map(function(e){
-        return '<button type="button" data-pick-emp="'+e.id+'">'+esc(e.nome)+' · '+esc(e.cargo||'—')+'</button>';
+        return '<button type="button" data-pick-emp="'+esc(e.id)+'">'+esc(e.nome)+' · '+esc(e.cargo||'—')+'</button>';
       }).join('') : '<div class="empty">Nenhum funcionário com esse nome.</div>';
     });
     document.getElementById('occEmpPick').addEventListener('click', function(ev){
@@ -2947,6 +3068,7 @@ window.temaSalvo=function(chave){
       if(dc && !can2('funcionarios','excluir')) return;
       if(dc){
         var name = dc.getAttribute('data-del-cargo');
+        if(!window.confirm('Excluir o cargo "' + name + '"?')) return;
         state.cargos = state.cargos.filter(function(c){ return c.nome.toLowerCase() !== name.toLowerCase(); });
         if(!cargosAvailable) saveLocalCargos(state.cargos);
         logAcao('excluiu', 'funcionarios', 'deletou o cargo ' + name, { cargo: name });
@@ -3021,6 +3143,7 @@ window.temaSalvo=function(chave){
       if(dtoc && !can2('ocorrencias','excluir')) return;
       if(dtoc){
         var tname = dtoc.getAttribute('data-del-occtype');
+        if(!window.confirm('Excluir o tipo de ocorrência "' + tname + '"?')) return;
         state.tiposOcc = state.tiposOcc.filter(function(t){ return t.nome.toLowerCase() !== tname.toLowerCase(); });
         if(!tiposOccAvailable) saveLocalTiposOcc(state.tiposOcc);
         logAcao('excluiu', 'ocorrencias', 'deletou o tipo de ocorrência ' + tname, { tipo: tname });
@@ -3028,7 +3151,7 @@ window.temaSalvo=function(chave){
         return;
       }
     });
-    document.getElementById('btnFuncionarios').addEventListener('click', function(){ openOv('ovFuncionarios'); });
+    document.getElementById('btnFuncionarios').addEventListener('click', function(){ if(!can2('funcionarios','visualizar')){ toast('Você não tem permissão para ver funcionários.'); return; } openOv('ovFuncionarios'); });
     document.getElementById('empSearch').addEventListener('input', renderEmployees);
 
     /* ---------- Função em massa: selecionar e editar vários ---------- */
@@ -3072,17 +3195,18 @@ window.temaSalvo=function(chave){
       chunks.reduce(function(chain, chunk){
         return chain.then(function(){
           if(activeEmpresaId !== empresaNaHora) throw new Error('empresa trocou durante a aplicação');
-          return sbUpsert('funcionarios', chunk.map(function(j){ return empToDb(j.emp); }))
+          return sbUpsert('funcionarios', chunk.map(function(j){ return empToDb(j.emp, empresaNaHora); }))
             .then(function(){ chunk.forEach(function(j){ okList.push(j); }); })
             .catch(function(){
               return chunk.reduce(function(c2, j){
                 return c2.then(function(){
                   if(activeEmpresaId !== empresaNaHora) throw new Error('empresa trocou durante a aplicação');
-                  return sbUpsert('funcionarios', [empToDb(j.emp)])
+                  return sbUpsert('funcionarios', [empToDb(j.emp, empresaNaHora)])
                     .then(function(){ okList.push(j); })
                     .catch(function(err){
+                      Object.keys(j.emp).forEach(function(k){ if(!(k in j.antes)) delete j.emp[k]; });
                       Object.keys(j.antes).forEach(function(k){ j.emp[k] = j.antes[k]; });
-                      failList.push({ nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
+                      failList.push({ job: j, nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
                     });
                 });
               }, Promise.resolve());
@@ -3091,9 +3215,10 @@ window.temaSalvo=function(chave){
       }, Promise.resolve()).catch(function(err){
         /* Troca de empresa no meio: quem não confirmou volta atrás. */
         jobs.forEach(function(j){
-          if(okList.indexOf(j) < 0 && !failList.some(function(f){ return f.nome === j.emp.nome; })){
+          if(okList.indexOf(j) < 0 && !failList.some(function(f){ return f.job === j; })){
+            Object.keys(j.emp).forEach(function(k){ if(!(k in j.antes)) delete j.emp[k]; });
             Object.keys(j.antes).forEach(function(k){ j.emp[k] = j.antes[k]; });
-            failList.push({ nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
+            failList.push({ job: j, nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
           }
         });
       }).then(function(){
@@ -3116,6 +3241,7 @@ window.temaSalvo=function(chave){
             var sel = document.getElementById(id); if(sel) sel.value = '__keep__';
           });
         }
+        refreshBaseline();
         render();
       });
     }
@@ -3150,6 +3276,7 @@ window.temaSalvo=function(chave){
     });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnCargos').addEventListener('click', function(){
+      if(!can2('funcionarios','visualizar')){ toast('Você não tem permissão para ver cargos.'); return; }
       openOv('ovCargos');
       setTimeout(function(){ document.getElementById('cargoName').focus(); }, 60);
     });
@@ -3157,10 +3284,27 @@ window.temaSalvo=function(chave){
     document.getElementById('gridNext').addEventListener('click', function(){ gridYM.m++; if(gridYM.m>11){ gridYM.m=0; gridYM.y++; } render(); });
     document.getElementById('gridToday').addEventListener('click', function(){ var n=new Date(); gridYM={y:n.getFullYear(), m:n.getMonth()}; render(); });
     document.getElementById('btnReset').addEventListener('click', function(){
-      if(!window.confirm('Restaurar os dados de exemplo? Tudo o que foi alterado nesta versão de teste será substituído.')) return;
+      if(!isOwnerUser(currentUser)){ toast('Somente o Superadmin pode restaurar o exemplo.'); return; }
+      if(!sbLoaded){ toast('Sem conexão com o banco — restaurar o exemplo está bloqueado.'); return; }
+      var nomeEmp = empresaNome(activeEmpresaId);
+      var typed = window.prompt('PERIGO: isto APAGA funcionários, escalas, marcações e ocorrências reais da empresa "' + nomeEmp + '" e coloca os dados de exemplo. Para confirmar, digite o nome da empresa:');
+      if(typed == null || typed.trim() !== nomeEmp){ toast('Restauração cancelada.'); return; }
       var catsAntes = state.categorias || [];
-      state = seedData(); state.cargos = loadLocalCargos(); state.categorias = catsAntes;
-      save(); try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; render(); toast('Dados de exemplo restaurados.');
+      var seed = seedData();
+      /* IDs únicos por restauração: nunca colide/move linhas de outra empresa */
+      var suf = '-' + Date.now().toString(36);
+      var idMap = {};
+      seed.scales.forEach(function(x){ idMap[x.id] = x.id + suf; x.id = idMap[x.id]; });
+      seed.employees.forEach(function(x){ var old = x.id; x.id = old + suf; idMap[old] = x.id; x.scaleId = idMap[x.scaleId] || x.scaleId; });
+      var newMarks = {};
+      Object.keys(seed.marks).forEach(function(k){ var pp = k.split('|'); newMarks[(idMap[pp[0]] || pp[0]) + '|' + pp[1]] = seed.marks[k]; });
+      seed.marks = newMarks;
+      seed.occurrences.forEach(function(o){ o.empId = idMap[o.empId] || o.empId; });
+      seed.notes.forEach(function(n){ n.empId = idMap[n.empId] || n.empId; });
+      state = seed; state.cargos = loadLocalCargos(); state.categorias = catsAntes;
+      logAcao('excluiu', 'configuracoes', 'restaurou os dados de exemplo na empresa ' + nomeEmp + ' (dados reais substituídos)', {});
+      save().then(function(ok){ toast(ok ? 'Dados de exemplo restaurados.' : 'Falha ao restaurar — verifique a conexão.'); });
+      try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; render();
     });
 
     /* ---------- Importação de funcionários por arquivo ----------
@@ -3234,6 +3378,7 @@ window.temaSalvo=function(chave){
         if(!cell || cell.length > 40) continue;
         for(var f = 0; f < IMP_HEADER_KEYS.length; f++){
           var field = IMP_HEADER_KEYS[f][0], keys = IMP_HEADER_KEYS[f][1];
+          if(field === 'nome' && /(mae|pai|responsavel|conjuge|emergencia)/.test(cell)) continue;
           if(map[field] != null) continue;
           for(var k = 0; k < keys.length; k++){
             if(cell === keys[k] || cell.indexOf(keys[k]) === 0 || cell.indexOf(' ' + keys[k]) >= 0){
@@ -3255,7 +3400,10 @@ window.temaSalvo=function(chave){
       if(!raw) return { doc:'', docTipo:'' };
       var d = impDigits(raw);
       /* CPF gravado como número no Excel perde o zero da esquerda */
-      if(d.length >= 9 && d.length < 11 && /^[\d.\-\s]+$/.test(raw)) d = ('00000000000' + d).slice(-11);
+      if(d.length >= 9 && d.length < 11 && /^[\d.\-\s]+$/.test(raw)){
+        var padded = ('00000000000' + d).slice(-11);
+        if(impCpfValido(padded)) d = padded; /* só completa zero se o CPF fechar */
+      }
       if(d.length === 11) return { doc: impFmtCpf(d), docTipo:'cpf' };
       return { doc: raw, docTipo:'rg' };
     }
@@ -3273,6 +3421,7 @@ window.temaSalvo=function(chave){
         checked: true, dup: ''
       };
       row.cpfOk = row.docTipo === 'cpf' ? impCpfValido(row.doc) : null;
+      if(row.cpfOk === false) row.checked = false;
       return row;
     }
     function impNomeValido(nome){
@@ -3359,11 +3508,16 @@ window.temaSalvo=function(chave){
       return out;
     }
     function impParseCsv(text){
-      var first = (String(text || '').split(/\r?\n/)[0] || '');
+      var headLines = String(text || '').split(/\r?\n/).slice(0, 12);
       var delims = [';', ',', '\t', '|'], delim = ';', best = -1;
       delims.forEach(function(d){
-        var n = first.split(d).length - 1;
-        if(n > best){ best = n; delim = d; }
+        var score = 0;
+        headLines.forEach(function(ln){
+          var cells = ln.split(d);
+          score += cells.length - 1;
+          if(cells.length > 1 && impHeaderMap(cells)) score += 100;
+        });
+        if(score > best){ best = score; delim = d; }
       });
       var rows = [], row = [], cur = '', inQ = false, s = String(text || '');
       for(var i = 0; i < s.length; i++){
@@ -3383,10 +3537,12 @@ window.temaSalvo=function(chave){
     function impMarkDuplicates(rows, existingCpfs, existingNomes){
       var seenDoc = {}, seenNome = {};
       rows.forEach(function(r){
-        var d = impDigits(r.doc), n = impNorm(r.nome);
+        r.dup = '';
+        var d = impDigits(r.doc), n = impNorm(r.nome).replace(/\s+/g, ' ');
         if(d && existingCpfs[d]) r.dup = 'existente';
-        else if(n && existingNomes[n]) r.dup = 'existente';
-        else if((d && seenDoc[d]) || (n && seenNome[n])) r.dup = 'arquivo';
+        else if(!d && n && existingNomes[n]) r.dup = 'existente';
+        else if(d && seenDoc[d]) r.dup = 'arquivo';
+        else if(!d && n && seenNome[n]) r.dup = 'arquivo';
         if(r.dup) r.checked = false;
         if(d) seenDoc[d] = 1;
         if(n) seenNome[n] = 1;
@@ -3402,8 +3558,9 @@ window.temaSalvo=function(chave){
       impScripts[src] = new Promise(function(resolve, reject){
         var sc = document.createElement('script');
         sc.src = src; sc.async = true;
-        sc.onload = function(){ resolve(); };
-        sc.onerror = function(){ delete impScripts[src]; reject(new Error('cdn')); };
+        var to = setTimeout(function(){ delete impScripts[src]; reject(new Error('cdn')); }, 20000);
+        sc.onload = function(){ clearTimeout(to); resolve(); };
+        sc.onerror = function(){ clearTimeout(to); delete impScripts[src]; reject(new Error('cdn')); };
         document.head.appendChild(sc);
       });
       return impScripts[src];
@@ -3418,9 +3575,8 @@ window.temaSalvo=function(chave){
     function impExistingSets(){
       var cpfs = {}, nomes = {};
       (state.employees || []).forEach(function(e){
-        var d = impDigits(e.cpf || e.rg);
-        if(d) cpfs[d] = 1;
-        var n = impNorm(e.nome);
+        [e.cpf, e.rg].forEach(function(doc){ var d = impDigits(doc); if(d) cpfs[d] = 1; });
+        var n = impNorm(e.nome).replace(/\s+/g, ' ');
         if(n) nomes[n] = 1;
       });
       return { cpfs: cpfs, nomes: nomes };
@@ -3491,6 +3647,10 @@ window.temaSalvo=function(chave){
       btn.textContent = sel ? 'Cadastrar ' + sel + ' funcionário(s)' : 'Cadastrar funcionários';
     }
     function impShowRows(rows, origem){
+      if(rows && rows.length > 5000){
+        impSetStatus('Arquivo com ' + rows.length + ' linhas — limite de 5.000 por importação. Divida o arquivo e importe em partes.', true);
+        return;
+      }
       var sets = impExistingSets();
       impRows = impMarkDuplicates(rows, sets.cpfs, sets.nomes);
       document.getElementById('impResult').style.display = 'none';
@@ -3580,20 +3740,23 @@ window.temaSalvo=function(chave){
         });
       });
     }
+    var impReadToken = 0;
     function impHandleFile(file){
       if(!file) return;
       if(!can2('funcionarios','cadastrar')){ toast('Você não tem permissão para cadastrar funcionários.'); return; }
+      if(file.size > 15 * 1024 * 1024){ impSetStatus('Arquivo maior que 15 MB. Divida a lista em arquivos menores.', true); return; }
+      var token = ++impReadToken;
       var name = (file.name || '').toLowerCase();
       impSetStatus('Lendo "' + file.name + '"…');
       document.getElementById('impPreview').style.display = 'none';
       file.arrayBuffer().then(function(buf){
-        if(/\.(xlsx|xls)$/.test(name)) return impReadExcel(buf).then(function(r){ impShowRows(r, 'Excel'); });
-        if(/\.docx$/.test(name)) return impReadDocx(buf).then(function(r){ impShowRows(r, 'Word'); });
-        if(/\.pdf$/.test(name)) return impReadPdf(buf).then(function(r){ impShowRows(r, 'PDF'); });
+        if(/\.(xlsx|xls)$/.test(name)) return impReadExcel(buf).then(function(r){ if(token === impReadToken) impShowRows(r, 'Excel'); });
+        if(/\.docx$/.test(name)) return impReadDocx(buf).then(function(r){ if(token === impReadToken) impShowRows(r, 'Word'); });
+        if(/\.pdf$/.test(name)) return impReadPdf(buf).then(function(r){ if(token === impReadToken) impShowRows(r, 'PDF'); });
         if(/\.(csv|txt)$/.test(name)){
           var text = impDecodeText(buf);
           var table = impRowsFromTable(impParseCsv(text));
-          impShowRows(table && table.length ? table : impRowsFromText(text), name.slice(-3).toUpperCase());
+          if(token === impReadToken) impShowRows(table && table.length ? table : impRowsFromText(text), name.slice(-3).toUpperCase());
           return null;
         }
         if(/\.doc$/.test(name)){
@@ -3603,6 +3766,7 @@ window.temaSalvo=function(chave){
         impSetStatus('Formato não suportado. Envie PDF, Word (.docx), Excel (.xlsx/.xls), CSV ou TXT.', true);
         return null;
       }).catch(function(err){
+        if(token !== impReadToken) return;
         if(err && err.message === 'pdf-imagem'){
           impSetStatus('Esse PDF parece ser foto/imagem escaneada — não há texto para ler. Peça a lista em Excel, Word ou PDF gerado pelo sistema (com texto selecionável).', true);
         } else if(err && err.message === 'cdn'){
@@ -3620,14 +3784,18 @@ window.temaSalvo=function(chave){
       }
       return '';
     }
+    var impRegistering = false;
     function impRegister(){
+      if(impRegistering) return;
       if(!can2('funcionarios','cadastrar')){ toast('Você não tem permissão para cadastrar funcionários.'); return; }
+      var empresaNaHora = activeEmpresaId;
       var defCargo = document.getElementById('impDefCargo').value;
       var defCategoria = categoriasOk ? document.getElementById('impDefCategoria').value : '';
       var defEscala = categoriasOk ? document.getElementById('impDefEscala').value : '';
       var defTurno = document.getElementById('impDefTurno').value;
       var chosen = impRows.filter(function(r){ return r.checked && r.nome.trim(); });
       if(!chosen.length){ toast('Selecione ao menos um funcionário.'); return; }
+      impRegistering = true;
       var btn = document.getElementById('impRegister');
       btn.disabled = true; btn.textContent = 'Cadastrando…';
       var knownCargos = {};
@@ -3650,10 +3818,12 @@ window.temaSalvo=function(chave){
           else if(eh12){ horaInicio = '07:00'; horaFim = '19:00'; }
         }
         var docDigits = impDigits(r.doc);
+        var ehCpf = r.docTipo === 'cpf' && docDigits.length === 11;
         return {
+          _impRow: r,
           id: uid(), nome: r.nome.trim(),
-          cpf: docDigits.length === 11 ? impFmtCpf(docDigits) : '',
-          rg: docDigits.length === 11 ? '' : (r.doc || ''),
+          cpf: ehCpf ? impFmtCpf(docDigits) : '',
+          rg: ehCpf ? '' : (r.doc || ''),
           cargo: cargo, setor: r.categoriaNome || '', tel: r.tel || '', email: r.email || '',
           adm: '', situacao: 'ativo', obs: '', scaleId: defEscala || '',
           categoriaId: impCategoriaIdByNome(r.categoriaNome) || defCategoria || '',
@@ -3668,22 +3838,24 @@ window.temaSalvo=function(chave){
       for(var i = 0; i < novos.length; i += 50) chunks.push(novos.slice(i, i + 50));
       chunks.reduce(function(chain, chunk){
         return chain.then(function(){
-          return sbUpsert('funcionarios', chunk.map(empToDb)).then(function(){
+          if(activeEmpresaId !== empresaNaHora) throw new Error('empresa-trocou');
+          return sbUpsert('funcionarios', chunk.map(function(e){ return empToDb(e, empresaNaHora); })).then(function(){
             chunk.forEach(function(e){ okList.push(e); });
           }).catch(function(){
             return chunk.reduce(function(c2, e){
               return c2.then(function(){
-                return sbUpsert('funcionarios', [empToDb(e)]).then(function(){
+                return sbUpsert('funcionarios', [empToDb(e, empresaNaHora)]).then(function(){
                   okList.push(e);
                 }).catch(function(err){
-                  failList.push({ nome: e.nome, erro: String(err && err.message || err).slice(0, 140) });
+                  failList.push({ nome: e.nome, row: e._impRow, erro: String(err && err.message || err).slice(0, 140) });
                 });
               });
             }, Promise.resolve());
           });
         });
       }, Promise.resolve()).then(function(){
-        okList.forEach(function(e){ state.employees.push(e); });
+        impRegistering = false;
+        okList.forEach(function(e){ delete e._impRow; if(activeEmpresaId === empresaNaHora) state.employees.push(e); });
         if(okList.length) save();
         render();
         var res = document.getElementById('impResult');
@@ -3703,13 +3875,18 @@ window.temaSalvo=function(chave){
           document.getElementById('impFile').value = '';
           impSetStatus('');
         } else {
-          var okNames = {};
-          okList.forEach(function(e){ okNames[impNorm(e.nome)] = 1; });
-          impRows = impRows.filter(function(r){ return !(r.checked && okNames[impNorm(r.nome)]); });
+          impRows = impRows.filter(function(r){ return chosen.indexOf(r) < 0 || failList.some(function(f){ return f.row === r; }); });
           impRenderPreview();
         }
         btn.disabled = false;
         impUpdateSummary();
+      }).catch(function(err){
+        impRegistering = false;
+        btn.disabled = false;
+        impUpdateSummary();
+        impSetStatus(err && err.message === 'empresa-trocou'
+          ? 'A empresa ativa mudou durante a importação — cadastro interrompido para não misturar empresas. Confira quem entrou e importe o restante na empresa certa.'
+          : 'Falha inesperada na importação. Confira a conexão e tente de novo.', true);
       });
     }
     document.getElementById('btnImportEmp').addEventListener('click', impOpen);
@@ -3743,6 +3920,14 @@ window.temaSalvo=function(chave){
       impUpdateSummary();
     });
     document.getElementById('impList').addEventListener('change', function(ev){
+      if(ev.target.closest('[data-imp-nome]') || ev.target.closest('[data-imp-doc]')){
+        var sets2 = impExistingSets();
+        var antes = impRows.map(function(r){ return r.checked; });
+        impMarkDuplicates(impRows, sets2.cpfs, sets2.nomes);
+        impRows.forEach(function(r, i){ if(!r.dup && r.cpfOk !== false) r.checked = antes[i]; });
+        impRenderPreview();
+        return;
+      }
       var chk = ev.target.closest('[data-imp-check]');
       if(chk){
         impRows[+chk.getAttribute('data-imp-check')].checked = chk.checked;
@@ -3750,7 +3935,7 @@ window.temaSalvo=function(chave){
       }
     });
     document.getElementById('impCheckAll').addEventListener('click', function(){
-      impRows.forEach(function(r){ r.checked = true; }); impRenderPreview();
+      impRows.forEach(function(r){ r.checked = !r.dup && r.cpfOk !== false; }); impRenderPreview();
     });
     document.getElementById('impCheckNone').addEventListener('click', function(){
       impRows.forEach(function(r){ r.checked = false; }); impRenderPreview();
@@ -3792,8 +3977,8 @@ window.temaSalvo=function(chave){
           else c.blank++;
         }
         c.hours = c.T * scaleHorasTrabalho(scaleOf(e));
-        c.off = c.F + c.FER + c.AT + c.FA + c.FC;
-        c.counted = c.T + c.off;
+        c.off = c.F + c.FER + c.FC; /* Dias F = folga + férias + folga coletiva (igual grade/impressão) */
+        c.counted = c.T + c.off + c.AT + c.FA;
         c.pctFolga = c.counted ? Math.round(c.off / c.counted * 100) : 0;
         return {e:e, c:c};
       });
@@ -3859,7 +4044,7 @@ window.temaSalvo=function(chave){
     function repTypeLabel(){ for(var i=0;i<REP_TYPES.length;i++) if(REP_TYPES[i].id===repType) return REP_TYPES[i].label; return 'Relatório'; }
     function repTableHead(cols){
       return '<thead><tr>' + cols.map(function(c){
-        return '<th'+(c.num?' class="num"':'')+'>'+c.label+'</th>';
+        return '<th'+(c.num?' class="num"':'')+'>'+esc(c.label)+'</th>';
       }).join('') + '</tr></thead>';
     }
     function repBodyHtml(d){
@@ -3872,12 +4057,12 @@ window.temaSalvo=function(chave){
         var mediaT = d.rows.length ? (t.T / d.rows.length).toFixed(1).replace('.', ',') : '0';
         html += '<div class="kpis">'
           + '<div class="kpi kpi-red"><b>'+t.T+'</b><span>Total dias T</span></div>'
-          + '<div class="kpi kpi-grn"><b>'+t.off+'</b><span>Total dias F / ausências</span></div>'
+          + '<div class="kpi kpi-grn"><b>'+t.off+'</b><span>Total dias F (folga+férias+coletiva)</span></div>'
           + '<div class="kpi"><b>'+fmtHoras(t.hours)+'</b><span>Total de horas</span></div>'
           + '<div class="kpi"><b>'+mediaT+'</b><span>Média dias T / funcionário</span></div>'
           + '<div class="kpi"><b>'+pctTrab+'%</b><span>% trabalhado da equipe</span></div>'
           + '</div>'
-          + '<p class="rep-note">No mês: '+t.T+' dias trabalhados, '+t.F+' folgas, '+t.FER+' de férias, '+t.AT+' atestados e '+t.FA+' faltas, entre '+d.rows.length+' funcionário(s). Horas = dias T × horas do plantão da escala (12h nas 12x*, 8h nas demais).</p>';
+          + '<p class="rep-note">No mês: '+t.T+' dias trabalhados, '+t.F+' folgas, '+t.FER+' de férias, '+t.FC+' de folga coletiva, '+t.AT+' atestados e '+t.FA+' faltas, entre '+d.rows.length+' funcionário(s). Horas = dias T × horas do plantão da escala (12h nas 12x*, 8h nas demais).</p>';
         return html;
       }
       if(repType === 'resumo'){
@@ -3988,7 +4173,7 @@ window.temaSalvo=function(chave){
         for(var pd2=1; pd2<=days; pd2++) h2 += '<th class="num psc-wd">'+DOWS[new Date(d.y, d.m, pd2).getDay()]+'</th>';
         h2 += '</tr>';
         var rowsHtml = d.rows.map(function(r){
-          var folgas = r.c.F + r.c.FER;
+          var folgas = r.c.F + r.c.FER + r.c.FC;
           var h = '<tr><td><b>'+esc(r.e.nome)+'</b><br><small>'+esc(r.e.cargo||'—')
             + (categoriaNomeOf(r.e) ? ' · '+esc(categoriaNomeOf(r.e)) : '')
             + (turnoHorarioLabel(r.e) ? ' · '+esc(turnoHorarioLabel(r.e)) : '')
@@ -4002,9 +4187,9 @@ window.temaSalvo=function(chave){
         }).join('');
         var covHtml = '<tr><td><b>Trabalhando no dia</b></td>';
         d.cov.forEach(function(c){ covHtml += '<td class="num">'+c.work+'</td>'; });
-        covHtml += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER)+'</td><td class="num">'+fmtHoras(t.hours)+'</td></tr>';
+        covHtml += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER + t.FC)+'</td><td class="num">'+fmtHoras(t.hours)+'</td></tr>';
         html += '<div class="pscale-wrap"><table class="pscale"><thead>'+h1+h2+'</thead><tbody>'+rowsHtml+'</tbody><tfoot>'+covHtml+'</tfoot></table></div>'
-          + '<div class="legend"><span class="pill p-T">T · Trabalha</span><span class="pill p-F">F · Folga</span><span class="pill p-AT">AT · Atestado</span><span class="pill p-FER">FE · Férias</span><span class="pill p-FA">FA · Falta</span><span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span></div>'
+          + '<div class="legend"><span class="pill p-T">T · Trabalha</span><span class="pill p-F">F · Folga</span><span class="pill p-AT">AT · Atestado</span><span class="pill p-FER">FE · Férias</span><span class="pill p-FA">FA · Falta</span><span class="pill p-FC">FC · Folga coletiva</span><span class="pill p-def">Cor forte = marcado à mão · cor clara = padrão da escala</span></div>'
           + (filterLabel() ? '<p class="rep-note">Filtro aplicado: '+esc(filterLabel())+' ('+d.rows.length+' funcionário(s)).</p>' : '')
           + '<p class="rep-note">No 12x42/12x44 o dia é T quando um plantão de 12h começa naquele dia (descanso de 42h/44h gira o horário de início). Pronta para imprimir e afixar: toque em “Exportar PDF”, escolha “Salvar como PDF” em paisagem (A4) ou imprima direto. As cores das letras saem na impressão.</p>';
         return html;
@@ -4086,7 +4271,7 @@ window.temaSalvo=function(chave){
       }
       var kpis = '<div class="ps-kpis">'
         + '<div class="ps-kpi"><b>'+t.T+'</b><span>Total dias T</span></div>'
-        + '<div class="ps-kpi"><b>'+t.off+'</b><span>Dias F / ausências</span></div>'
+        + '<div class="ps-kpi"><b>'+t.off+'</b><span>Dias F (folga+férias+coletiva)</span></div>'
         + '<div class="ps-kpi"><b>'+fmtHoras(t.hours)+'</b><span>Total de horas</span></div>'
         + '<div class="ps-kpi"><b>'+d.rows.length+'</b><span>Funcionários</span></div>'
         + '</div>';
@@ -4143,11 +4328,15 @@ window.temaSalvo=function(chave){
     function saveNow(){
       if(!can2('escala','editar')){ toast('Você não tem permissão para editar a escala.'); return; }
       flushLogs();
-      logAcao('editou', 'escala', 'salvou a escala' + (gridYM ? ' de ' + MONTHS[gridYM.m] + ' de ' + gridYM.y : ''), {});
-      save();
-      sbSyncChain.then(function(){
-        var n = new Date();
+      save().then(function(ok){
         var el = document.getElementById('saveState');
+        if(!ok){
+          if(el) el.textContent = 'Não salvou — verifique a conexão e tente de novo';
+          toast('Não foi possível salvar agora. Verifique a conexão e toque em Salvar de novo.');
+          return;
+        }
+        logAcao('editou', 'escala', 'salvou a escala' + (gridYM ? ' de ' + MONTHS[gridYM.m] + ' de ' + gridYM.y : ''), {});
+        var n = new Date();
         if(el) el.textContent = 'Salvo às '+pad(n.getHours())+':'+pad(n.getMinutes());
         toast('Escala salva! Pode fechar o aplicativo — ao voltar, tudo estará como você deixou.');
       });
@@ -4182,8 +4371,8 @@ window.temaSalvo=function(chave){
     document.getElementById('btnSaveGrid').addEventListener('click', saveNow);
     document.getElementById('btnFillMonth').addEventListener('click', fillMonth);
     document.getElementById('btnClearMonth').addEventListener('click', clearMonth);
-    document.addEventListener('visibilitychange', function(){ if(document.hidden){ flushLogs(); save(); } });
-    window.addEventListener('pagehide', function(){ flushLogs(); save(); });
+    document.addEventListener('visibilitychange', function(){ if(document.hidden){ flushLogs(); sbKeepalive = true; save({keepalive:true}); } });
+    window.addEventListener('pagehide', function(){ flushLogs(); sbKeepalive = true; save({keepalive:true}); });
     document.getElementById('repChips').addEventListener('click', function(ev){
       var b = ev.target.closest('[data-rep-type]');
       if(!b) return;
@@ -4262,7 +4451,7 @@ window.temaSalvo=function(chave){
         ocorrencias: all(p.ocorrencias),
         relatorios: onlyView(p.relatorios),
         usuarios: onlyView(p.gerenciar_usuarios),
-        configuracoes: onlyView(true)
+        configuracoes: onlyView(false)
       };
       if(p._perfil === 'administrador' && p.usuarios && typeof p.usuarios === 'object'
          && p.usuarios.visualizar){
@@ -4367,7 +4556,6 @@ window.temaSalvo=function(chave){
     function isAdministradorUser(u){
       if(!u || isAdminUser(u)) return false;
       var p = u.permissoes || {};
-      if(p._perfil === 'administrador') return true;
       if(detectProfile(p) === 'administrador') return true;
       var n = normalizePerms(p);
       return !!(n.usuarios.cadastrar && n.usuarios.editar);
@@ -4383,6 +4571,8 @@ window.temaSalvo=function(chave){
       want = want || {};
       if(want.ativo === false && actor.id === target.id)
         return 'Você não pode desativar o próprio usuário.';
+      if(isOwnerUser(target) && actor.id !== target.id)
+        return 'O usuário rafael é o dono do sistema: só ele mesmo pode alterar o próprio usuário.';
       if(isOwnerUser(target) && (want.ativo === false || want.super_admin === false))
         return 'O usuário rafael é o dono do sistema: não pode ser desativado nem perder o ADMIN.';
       if(!isAdminUser(actor)){
@@ -4396,7 +4586,8 @@ window.temaSalvo=function(chave){
         var wp = want.permissoes && want.permissoes.configuracoes;
         if(wp && (wp.visualizar || wp.editar || wp.cadastrar || wp.excluir))
           return 'Administrador não pode liberar o menu Configurações — é só do Superadmin Rafael.';
-        if(want.empresa_id && actor.empresa_id && want.empresa_id !== actor.empresa_id)
+        if(!actor.empresa_id || target.empresa_id !== actor.empresa_id
+           || (want.empresa_id && want.empresa_id !== actor.empresa_id))
           return 'Administrador só gerencia usuários da própria empresa.';
       }
       if(isAdminUser(target) && target.ativo !== false && activeSupersCount <= 1){
@@ -4414,6 +4605,7 @@ window.temaSalvo=function(chave){
     var appLoaded = false;   /* load() inicial já rodou após o login */
     var refreshTimer = null;
     var refreshInFlight = null;
+    var authRefreshNetwork = false;
 
     function can2(mod, act){
       if(!currentUser) return false;
@@ -4473,6 +4665,12 @@ window.temaSalvo=function(chave){
         method: method || 'GET', headers: headers,
         body: body ? JSON.stringify(body) : undefined
       }).then(function(res){
+        if(res.status === 401 && path.indexOf('/rest/') === 0 && authSession && token === authSession.access_token && !extraHeaders){
+          return authRefresh().then(function(ok){
+            if(ok) return authReq(path, method, body, authSession.access_token, { 'Prefer': 'return=representation' });
+            return res.text().then(function(txt){ var d=null; try{ d=txt?JSON.parse(txt):null; }catch(e){} return {status:401, data:d}; });
+          });
+        }
         return res.text().then(function(txt){
           var data = null;
           try{ data = txt ? JSON.parse(txt) : null; }catch(err){}
@@ -4501,6 +4699,7 @@ window.temaSalvo=function(chave){
     function authRefresh(){
       if(refreshInFlight) return refreshInFlight;
       if(!authSession || !authSession.refresh_token) return Promise.resolve(false);
+      authRefreshNetwork = false;
       refreshInFlight = authReq('/auth/v1/token?grant_type=refresh_token', 'POST',
         { refresh_token: authSession.refresh_token })
         .then(function(r){
@@ -4511,7 +4710,7 @@ window.temaSalvo=function(chave){
           }
           return false;
         })
-        .catch(function(){ refreshInFlight = null; return false; });
+        .catch(function(){ refreshInFlight = null; authRefreshNetwork = true; return false; });
       return refreshInFlight;
     }
     function isUsuariosTableMissing(r){
@@ -4562,6 +4761,12 @@ window.temaSalvo=function(chave){
     }
     function forceLogout(msg){
       authSession = null; currentUser = null; appLoaded = false; usersCache = [];
+      empresas = []; activeEmpresaId = null; sbLoaded = false; sbBaseline = {};
+      logQueue = []; if(logFlushTimer){ clearTimeout(logFlushTimer); logFlushTimer = null; }
+      pendingLoginLog = false; loadGeneration++;
+      state = { employees:[], scales:[], marks:{}, occurrences:[], notes:[], cargos:[], tiposOcc:[], categorias:[] };
+      document.querySelectorAll('.overlay.open').forEach(function(el){ el.classList.remove('open'); el.style.zIndex=''; });
+      if(window.aplicarTemaPadrao) aplicarTemaPadrao();
       saveSession();
       if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
       document.getElementById('userChip').innerHTML = '';
@@ -4579,6 +4784,8 @@ window.temaSalvo=function(chave){
         var el = document.getElementById(id);
         if(el) el.style.display = ok ? '' : 'none';
       }
+      show('gridSection', can2('escala','visualizar'));
+      show('heroStats', can2('escala','visualizar') || can2('funcionarios','visualizar'));
       show('btnReports', can2('relatorios','visualizar'));
       show('btnOcc', can2('ocorrencias','visualizar'));
       show('gridTools', can2('escala','editar') || can2('escala','cadastrar') || can2('escala','excluir'));
@@ -4592,7 +4799,7 @@ window.temaSalvo=function(chave){
       show('btnCategorias', can2('escalas','visualizar'));
       show('btnEscalas', can2('escalas','visualizar'));
       show('cargoForm', can2('funcionarios','cadastrar'));
-      show('btnReset', isAdminUser(currentUser));
+      show('btnReset', isOwnerUser(currentUser));
       /* Configurações é a porta p/ Funcionários (quem tem acesso) e
          p/ Minha senha (todos); Dados da Empresa só aparece p/ Rafael. */
       show('btnConfig', !!currentUser);
@@ -4605,20 +4812,24 @@ window.temaSalvo=function(chave){
     function enterApp(profile){
       currentUser = profile;
       if(window.aplicarTemaDoUsuario) aplicarTemaDoUsuario(profile);
-      if(pendingLoginLog){
-        pendingLoginLog = false;
-        logAcao('login', 'sistema', 'entrou no painel', {});
-      }
       document.getElementById('loginScreen').classList.add('hidden');
       showAuthMsg('', false);
       updateUserChip();
       applyPermissions();
       if(refreshTimer) clearInterval(refreshTimer);
-      refreshTimer = setInterval(function(){ authRefresh(); }, 45 * 60 * 1000);
+      refreshTimer = setInterval(function(){
+        /* Renova perto de expirar (expires_at), nao so a cada 45min */
+        if(authSession && authSession.expires_at && Date.now() > authSession.expires_at - 5*60*1000) authRefresh();
+      }, 60 * 1000);
       if(!appLoaded){
         appLoaded = true;
-        loadEmpresas().then(function(){ applyPermissions(); return load(); })
-          .then(function(){ render(); });
+        state = { employees:[], scales:[], marks:{}, occurrences:[], notes:[], cargos:[], tiposOcc:[], categorias:[] };
+        loadEmpresas().then(function(){
+          applyPermissions();
+          if(pendingLoginLog){ pendingLoginLog = false; logAcao('login', 'sistema', 'entrou no painel', {}); }
+          return load();
+        }).then(function(){ render(); })
+          .catch(function(){ toast('Erro ao carregar os dados. Recarregue a página.'); });
       } else {
         render();
       }
@@ -4730,6 +4941,10 @@ window.temaSalvo=function(chave){
     document.getElementById('btnLogout').addEventListener('click', function(){
       flushLogs();
       logAcao('logout', 'sistema', 'saiu do painel', {});
+      if(authSession && authSession.access_token){
+        try{ fetch(SUPABASE_URL + '/auth/v1/logout', { method:'POST', keepalive:true,
+          headers:{ 'apikey': SUPABASE_KEY, 'Authorization':'Bearer ' + authSession.access_token } }).catch(function(){}); }catch(e){}
+      }
       forceLogout('');
       showAuthMsg('Você saiu do painel.', true);
     });
@@ -4956,8 +5171,8 @@ window.temaSalvo=function(chave){
       btn.disabled = true; showUpMsg('Salvando…', true);
       patchUser(u.id, want).then(function(r){
         btn.disabled = false;
-        if(r.status >= 400){
-          showUpMsg('Não foi possível salvar (erro ' + r.status + ').'
+        if(r.status >= 400 || !(r.data && r.data.length)){
+          showUpMsg('Não foi possível salvar' + (r.status >= 400 ? ' (erro ' + r.status + ')' : ' — o banco não alterou nenhuma linha (permissão negada)') + '.'
             + (r.status === 401 || r.status === 403
               ? ' Se você é Administrador, o Rafael precisa rodar o SQL sql/logs-e-admin-usuarios.sql no Supabase.' : ''), false);
           return;
@@ -4979,7 +5194,10 @@ window.temaSalvo=function(chave){
     }
     function loadUsers(){
       showUsersMsg('Carregando usuários…', true);
-      return authReq('/rest/v1/usuarios?select=*&order=username', 'GET', null,
+      var uq = '/rest/v1/usuarios?select=*&order=username'
+        + (!isOwnerUser(currentUser) && currentUser && currentUser.empresa_id
+            ? '&empresa_id=eq.' + encodeURIComponent(currentUser.empresa_id) : '');
+      return authReq(uq, 'GET', null,
         authSession && authSession.access_token)
       .then(function(r){
         if(isUsuariosTableMissing(r)){ showUsersMsg(NO_TABLE_MSG, false); return; }
@@ -5120,10 +5338,11 @@ window.temaSalvo=function(chave){
       if(roN) roN.style.display = (empresaCfgOk && !isOwnerUser(currentUser)) ? 'block' : 'none';
       var nomeEl = document.getElementById('cfgNome');
       if(!nomeEl) return;
-      nomeEl.value = e ? (e.nome || '') : '';
-      document.getElementById('cfgCnpj').value = e && e.cnpj ? maskCnpj(e.cnpj) : '';
-      document.getElementById('cfgTelefone').value = e && e.telefone ? maskTelefone(e.telefone) : '';
-      cfgLogoData = e && e.logo ? e.logo : null;
+      var dono = isOwnerUser(currentUser);
+      nomeEl.value = dono && e ? (e.nome || '') : '';
+      document.getElementById('cfgCnpj').value = dono && e && e.cnpj ? maskCnpj(e.cnpj) : '';
+      document.getElementById('cfgTelefone').value = dono && e && e.telefone ? maskTelefone(e.telefone) : '';
+      cfgLogoData = dono && e && e.logo ? imgSegura(e.logo) || null : null;
       cfgLogoTouched = false;
       var fileEl = document.getElementById('cfgLogoFile');
       if(fileEl) fileEl.value = '';
@@ -5177,8 +5396,11 @@ window.temaSalvo=function(chave){
     document.getElementById('cfgLogoFile').addEventListener('change', function(){
       var f = this.files && this.files[0];
       if(!f) return;
+      if(!/^image\//.test(f.type || '') || f.size > 8*1024*1024){ toast('Envie uma imagem de até 8 MB.'); this.value=''; return; }
+      var empNaHora = activeEmpresaId;
       downscaleLogo(f, function(dataUrl){
-        if(!dataUrl){ toast('Não foi possível ler essa imagem.'); return; }
+        if(empNaHora !== activeEmpresaId) return;
+        if(!dataUrl || dataUrl.length > 700000){ toast('Logo muito grande mesmo reduzida — tente uma imagem mais simples.'); return; }
         cfgLogoData = dataUrl; cfgLogoTouched = true;
         renderCfgLogoPrev();
       });
@@ -5210,6 +5432,7 @@ window.temaSalvo=function(chave){
       .then(function(rows){
         btn.disabled = false;
         var row = rows && rows[0];
+        if(!row){ showCfgMsg('Não foi possível salvar — o banco não alterou nenhuma linha (permissão negada).', false); return; }
         if(row){
           for(var i = 0; i < empresas.length; i++)
             if(empresas[i].id === empresaId) empresas[i] = row;
@@ -5271,20 +5494,28 @@ window.temaSalvo=function(chave){
     }
     function switchEmpresa(id){
       if(!canSwitchEmpresa()) return;
-      if(!id || id === activeEmpresaId) return;
+      if(!id || id === activeEmpresaId || switchingEmpresa) return;
       if(typeof bulkReset === 'function') bulkReset();
-      activeEmpresaId = id;
-      try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
-      renderEmpresaSelect();
-      if(typeof renderConfigEmpresa === 'function') renderConfigEmpresa();
-      logAcao('editou', 'empresas', 'trocou para a empresa ' + empresaNome(id), { empresa: empresaNome(id) });
-      toast('Empresa ativa: ' + empresaNome(id));
-      load().then(function(){ render(); });
+      switchingEmpresa = true;
+      /* Espera o sync pendente terminar ANTES de trocar: nenhum
+         dado da empresa antiga é gravado na nova. */
+      sbSyncChain.then(function(){
+        activeEmpresaId = id;
+        sbLoaded = false; sbBaseline = {};
+        try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
+        renderEmpresaSelect();
+        if(typeof renderConfigEmpresa === 'function') renderConfigEmpresa();
+        logAcao('editou', 'empresas', 'trocou para a empresa ' + empresaNome(id), { empresa: empresaNome(id) });
+        toast('Empresa ativa: ' + empresaNome(id));
+        return load();
+      }).then(function(){ switchingEmpresa = false; render(); })
+        .catch(function(){ switchingEmpresa = false; render(); });
     }
     document.getElementById('empresaSelect').addEventListener('change', function(ev){
       switchEmpresa(ev.target.value);
     });
     document.getElementById('btnEmpresas').addEventListener('click', function(){
+      if(!canSwitchEmpresa()){ toast('Somente o Superadmin gerencia empresas.'); return; }
       showEmpresasMsg('', false);
       renderEmpresas();
       openOv('ovEmpresas');
@@ -5345,7 +5576,8 @@ window.temaSalvo=function(chave){
       document.getElementById('usersCreateSection').style.display = 'none';
       document.getElementById('usersSearch').value = '';
       showPassMsg('', false);
-      document.getElementById('npSenha').value = '';
+      document.getElementById('npAtual').value = '';
+          document.getElementById('npSenha').value = '';
       document.getElementById('npSenha2').value = '';
       if(admin){
         document.getElementById('nuPerms').innerHTML =
@@ -5409,7 +5641,7 @@ window.temaSalvo=function(chave){
         }
         var row = { id: uid, username: username, nome: nome,
           super_admin: false, permissoes: perms, ativo: true,
-          empresa_id: document.getElementById('nuEmpresa').value || activeEmpresaId };
+          empresa_id: canSwitchEmpresa() ? (document.getElementById('nuEmpresa').value || activeEmpresaId) : (currentUser.empresa_id || activeEmpresaId) };
         return authReq('/rest/v1/usuarios', 'POST', row,
           authSession && authSession.access_token, { 'Prefer': 'return=representation' })
         .then(function(r2){
@@ -5450,15 +5682,24 @@ window.temaSalvo=function(chave){
     }
     document.getElementById('passForm').addEventListener('submit', function(ev){
       ev.preventDefault();
+      var atual = document.getElementById('npAtual').value;
       var senha = document.getElementById('npSenha').value;
       var senha2 = document.getElementById('npSenha2').value;
+      if(!atual){ showPassMsg('Digite sua senha atual para confirmar a troca.', false); return; }
       if(senha.length < 6){ showPassMsg('A nova senha precisa ter pelo menos 6 caracteres.', false); return; }
       if(senha !== senha2){ showPassMsg('As senhas não conferem.', false); return; }
       var btn = document.getElementById('btnChangePass');
       btn.disabled = true; showPassMsg('Trocando a senha…', true);
       function attempt(){
-        return authReq('/auth/v1/user', 'PUT', { password: senha },
-          authSession && authSession.access_token);
+        /* Reautentica com a senha atual antes de trocar */
+        return authReq('/auth/v1/token?grant_type=password', 'POST',
+          { email: usernameToEmail(currentUser.username), password: atual })
+        .then(function(r0){
+          if(!(r0.status >= 200 && r0.status < 300 && r0.data && r0.data.access_token))
+            return { status: 403, data: { code:'senha-atual' } };
+          return authReq('/auth/v1/user', 'PUT', { password: senha },
+            authSession && authSession.access_token);
+        });
       }
       attempt().then(function(r){
         if(r.status === 401){
@@ -5474,11 +5715,14 @@ window.temaSalvo=function(chave){
         if(!r) return;
         btn.disabled = false;
         if(r.status >= 200 && r.status < 300){
+          document.getElementById('npAtual').value = '';
           document.getElementById('npSenha').value = '';
           document.getElementById('npSenha2').value = '';
           logAcao('editou', 'usuarios', 'trocou a própria senha', {});
           showPassMsg('Senha alterada com sucesso. Use a nova senha no próximo acesso.', true);
           toast('Senha alterada com sucesso.');
+        } else if(authErrorText(r.data) === 'senha-atual'){
+          showPassMsg('Senha atual incorreta. A troca não foi feita.', false);
         } else if(authErrorText(r.data) === 'weak_password'){
           showPassMsg('Senha muito fraca: use pelo menos 6 caracteres.', false);
         } else {
@@ -5614,9 +5858,36 @@ window.temaSalvo=function(chave){
       document.getElementById(id).addEventListener('input', renderLogs);
       document.getElementById(id).addEventListener('change', renderLogs);
     });
+    function logsFetchAllFiltered(){
+      /* Exporta o período inteiro, não só as páginas já carregadas */
+      var periodo = document.getElementById('logsPeriodo').value;
+      var base = '?select=*&order=criado_em.desc';
+      if(periodo !== 'tudo'){
+        var desde = new Date();
+        if(periodo === 'hoje') desde.setHours(0, 0, 0, 0);
+        else desde = new Date(Date.now() - (+periodo) * 86400000);
+        base += '&criado_em=gte.' + encodeURIComponent(desde.toISOString());
+      }
+      var all = [], off = 0;
+      function next(){
+        return authReq('/rest/v1/logs_sistema' + base + '&limit=1000&offset=' + off, 'GET', null,
+          authSession && authSession.access_token).then(function(r){
+          if(r.status >= 400) throw new Error('logs ' + r.status);
+          var page = r.data || [];
+          all = all.concat(page); off += page.length;
+          if(page.length >= 1000 && all.length < 20000) return next();
+          return logFilterRows(all, logsFilters()).map(function(x){
+            var c = {}; Object.keys(x).forEach(function(k){ c[k] = x[k]; });
+            c.quando = logQuando(x.criado_em); return c;
+          });
+        });
+      }
+      return next();
+    }
     document.getElementById('btnLogsCsv').addEventListener('click', function(){
       if(!isOwnerUser(currentUser)) return;
-      var rows = logsFiltered();
+      showLogsMsg('Buscando todos os logs do período para exportar…', true);
+      logsFetchAllFiltered().then(function(rows){
       if(!rows.length){ showLogsMsg('Nada para exportar neste filtro.', false); return; }
       var blob = new Blob(['\ufeff' + logCsv(rows)], { type:'text/csv;charset=utf-8' });
       var a = document.createElement('a');
@@ -5626,10 +5897,12 @@ window.temaSalvo=function(chave){
       setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
       logAcao('exportou', 'logs', 'exportou ' + rows.length + ' log(s) em CSV/Excel', { quantidade: rows.length });
       showLogsMsg(rows.length + ' log(s) exportado(s) em CSV (abre no Excel).', true);
+      }).catch(function(){ showLogsMsg('Não foi possível buscar os logs para exportar.', false); });
     });
     document.getElementById('btnLogsPdf').addEventListener('click', function(){
       if(!isOwnerUser(currentUser)) return;
-      var rows = logsFiltered();
+      showLogsMsg('Buscando todos os logs do período para o PDF…', true);
+      logsFetchAllFiltered().then(function(rows){
       if(!rows.length){ showLogsMsg('Nada para gerar PDF neste filtro.', false); return; }
       var pgStyle = document.getElementById('printPageStyle');
       if(!pgStyle){
@@ -5651,7 +5924,9 @@ window.temaSalvo=function(chave){
         + ' · Logs do sistema · somente Superadmin</p></div>';
       printMode = 'logs';
       logAcao('exportou', 'logs', 'gerou o PDF de ' + rows.length + ' log(s)', { quantidade: rows.length });
+      showLogsMsg('', false);
       window.print();
+      }).catch(function(){ showLogsMsg('Não foi possível buscar os logs para o PDF.', false); });
     });
 
 
@@ -5660,10 +5935,15 @@ window.temaSalvo=function(chave){
     var temaEditando = Object.assign({}, temaAtual.parts);
     function temaChaveUsuario(u){ return 'escala-tema:' + String((u && u.username) || 'atual').toLowerCase(); }
     function aplicarTemaDoUsuario(profile){
-      var t = temaSalvo(temaChaveUsuario(profile));
-      if(t){ temaAtual = t; temaEditando = Object.assign({}, t.parts); aplicarTemaParts(t.parts, 'admin');
-        try{ localStorage.setItem('escala-tema:atual', JSON.stringify(t)); }catch(e){} }
+      var t = temaSalvo(temaChaveUsuario(profile))
+        || {id:TEMAS_PRESETS[0].id, nome:TEMAS_PRESETS[0].nome, parts:Object.assign({}, TEMAS_PRESETS[0].parts)};
+      temaAtual = t; temaEditando = Object.assign({}, t.parts); aplicarTemaParts(t.parts, 'admin');
+      try{ localStorage.setItem('escala-tema:atual', JSON.stringify(t)); }catch(e){}
     }
+    window.aplicarTemaPadrao = function(){
+      var t = {id:TEMAS_PRESETS[0].id, nome:TEMAS_PRESETS[0].nome, parts:Object.assign({}, TEMAS_PRESETS[0].parts)};
+      temaAtual = t; temaEditando = Object.assign({}, t.parts); aplicarTemaParts(t.parts, 'admin');
+    };
     function salvarTema(t){
       temaAtual = t; temaEditando = Object.assign({}, t.parts);
       aplicarTemaParts(t.parts, 'admin');
@@ -5750,6 +6030,7 @@ window.temaSalvo=function(chave){
       authSession = saved;
       showAuthMsg('Reconectando…', true);
       authRefresh().then(function(ok){
+        if(!ok && authRefreshNetwork){ showLogin('Sem conexão com o Supabase. Sua sessão continua salva — verifique a internet e recarregue a página.'); return; }
         if(!ok){ forceLogout('Sua sessão expirou. Entre novamente.'); return; }
         return afterAuth(null);
       }).catch(function(){
