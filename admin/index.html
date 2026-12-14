@@ -304,13 +304,13 @@
       .sheet-users{max-width:840px}
       .sheet-perms{max-width:880px}
       @media (min-width:720px){
-        .fgrid-user{grid-template-columns:1fr 1fr}
+        .fgrid-user{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
         .fgrid-user .span2{grid-column:1/-1}
         .sheet-users,.sheet-perms{padding:1.25rem 1.4rem}
-        .sheet-perms .perm-matrix{font-size:.84rem}
-        .sheet-perms .perm-matrix th,.sheet-perms .perm-matrix td{padding:.55rem .7rem}
-        .sheet-users .perm-matrix{font-size:.84rem}
-        .sheet-users .perm-matrix th,.sheet-users .perm-matrix td{padding:.55rem .7rem}
+        .sheet-perms .perm-matrix{font-size:.8rem}
+        .sheet-perms .perm-matrix th,.sheet-perms .perm-matrix td{padding:.45rem .4rem}
+        .sheet-users .perm-matrix{font-size:.8rem}
+        .sheet-users .perm-matrix th,.sheet-users .perm-matrix td{padding:.45rem .4rem}
       }
       @media (max-width:859px){.sheet-users,.sheet-perms{max-width:100%}}
       .rep-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
@@ -439,15 +439,27 @@
       .usr-compact .sp{flex:1}
       .usr-scroll{max-height:46vh;overflow-y:auto;padding-right:.15rem}
       .perm-view{display:grid;gap:.4rem;margin:.6rem 0}
-      .perm-matrix-wrap{overflow-x:auto;margin:.6rem 0}
-      .perm-matrix{width:100%;border-collapse:collapse;font-size:.76rem;min-width:430px}
-      .perm-matrix th,.perm-matrix td{border:1px solid var(--line);padding:.42rem .5rem;text-align:center}
-      .perm-matrix th{background:var(--surface2);color:var(--ink)}
-      .perm-matrix td.mod{text-align:left;font-weight:700;color:var(--ink)}
-      .perm-matrix td.mod small{display:block;font-weight:500;color:var(--muted);font-size:.68rem}
+      .perm-matrix-wrap{overflow:visible;margin:.6rem 0;width:100%;max-width:100%}
+      .perm-matrix{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:.74rem}
+      .perm-matrix th,.perm-matrix td{border:1px solid var(--line);padding:.38rem .3rem;text-align:center;vertical-align:middle;overflow-wrap:break-word;word-break:break-word}
+      .perm-matrix th:first-child,.perm-matrix td.mod{width:36%}
+      .perm-matrix th:not(:first-child),.perm-matrix td:not(.mod){width:16%}
+      .perm-matrix th{background:var(--surface2);color:var(--ink);font-size:.72rem;line-height:1.15}
+      .perm-matrix td.mod{text-align:left;font-weight:700;color:var(--ink);line-height:1.2}
+      .perm-matrix td.mod small{display:block;font-weight:500;color:var(--muted);font-size:.64rem;line-height:1.25;margin-top:.12rem}
       .perm-matrix .on{color:var(--green2);font-weight:900}
       .perm-matrix .off{color:var(--muted)}
-      .perm-matrix input{width:auto}
+      .perm-matrix input{width:18px;height:18px;margin:0;vertical-align:middle;accent-color:var(--green3);cursor:pointer}
+      .sheet-users,.sheet-perms{overflow-x:hidden}
+      .sheet-users .fgrid>div,.sheet-perms .fgrid>div{min-width:0}
+      .sheet-users input,.sheet-users select,.sheet-perms input,.sheet-perms select{min-width:0;max-width:100%}
+      @media (max-width:620px){
+        .perm-matrix{font-size:.7rem}
+        .perm-matrix th{font-size:.64rem;padding:.32rem .15rem}
+        .perm-matrix td{padding:.34rem .15rem}
+        .perm-matrix td.mod{padding-left:.4rem;padding-right:.3rem}
+        .perm-matrix td.mod small{display:none}
+      }
       .perm-item{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem;background:var(--surface)}
       .perm-item .mark{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:900;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
       .perm-item.on .mark{background:var(--green2);color:#fff;border-color:var(--green2)}
