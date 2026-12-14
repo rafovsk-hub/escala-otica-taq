@@ -29,6 +29,8 @@
         --hero-grad:linear-gradient(135deg,#0b3d91 0%,#1256a0 58%,#0a1628 130%);
         --bg-grad:linear-gradient(180deg,#d9e6f8 0,#e9eff9 260px);
         --shadow:0 2px 8px rgba(17,24,39,.10); --radius:6px;
+        --menu-bg:#ffffff; --menu-ink:#111827; --btn-ink:#ffffff; --hero-ink:#ffffff;
+        --table-head:#eef3fb; --table-head-ink:#111827; --table-row:#ffffff;
       }
       @media (prefers-color-scheme: dark){
         :root{
@@ -540,8 +542,91 @@
       .log-badge{border-color:var(--border)}
       .toast{border:2px solid #111827;border-radius:5px}
       .imp-drop{border:2px dashed var(--border);border-radius:6px}
+
+      /* Temas: menus, tabelas e botões seguem as variáveis do tema */
+      .topbar{background:var(--menu-bg);color:var(--menu-ink)}
+      .menu-drop{background:var(--menu-bg);color:var(--menu-ink)}
+      .menu-item{color:var(--menu-ink)}
+      .tbtn{background:var(--menu-bg);color:var(--menu-ink)}
+      .btn-gold,.btn-green,.rep-chip.active{color:var(--btn-ink)}
+      .hero{color:var(--hero-ink)}
+      table.grid thead th,table.grid thead tr.wd th,table.grid thead th.emp,table.grid thead th.tot{background:var(--table-head);color:var(--table-head-ink)}
+      table.grid tbody td{background:var(--table-row)}
+      table.grid tbody td.emp{background:var(--surface)}
+      .logs-table thead th{background:var(--table-head);color:var(--table-head-ink)}
+      .logs-table tbody tr{background:var(--table-row)}
+      .logs-table tbody tr:nth-child(even){background:var(--surface2)}
+      .tema-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;margin:.6rem 0 1rem}
+      .tema-card{border:2px solid var(--border);border-radius:6px;padding:.6rem;background:var(--surface);color:var(--ink);text-align:left;font-weight:800;font-size:.82rem;cursor:pointer}
+      .tema-card.ativo{outline:3px solid var(--green3);outline-offset:1px}
+      .tema-sw{display:flex;gap:4px;margin-bottom:.45rem}
+      .tema-sw i{flex:1;height:22px;border:1.5px solid var(--border);border-radius:4px;display:block}
+      .tema-custom{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem;margin:.6rem 0}
+      .tema-row{display:flex;align-items:center;gap:.55rem;border:1.5px solid var(--border);border-radius:6px;padding:.5rem .6rem;background:var(--surface)}
+      .tema-row label{flex:1;margin:0;font-size:.78rem;color:var(--ink)}
+      .tema-row input[type=color]{width:44px;height:36px;padding:2px;flex:none;cursor:pointer}
+      .tema-row input[type=text]{width:82px;flex:none;text-transform:uppercase;font-size:.78rem}
+      .tema-warn{display:none;border:2px solid var(--red);border-radius:6px;padding:.55rem .7rem;font-size:.8rem;font-weight:700;margin:.5rem 0;background:var(--surface);color:var(--ink)}
     </style>
-  </head>
+    <script>window.TEMA_APP="admin";
+/* ===== Temas (presets + personalizado) ===== */
+window.TEMAS_PARTES=[['fundo','Fundo do sistema'],['textos','Textos'],['menus','Menus (barra superior e menu)'],['modais','Modais e cartões'],['botoes','Botões principais'],['bordas','Destaques e bordas'],['hero','Cabeçalho / hero'],['tabelaCab','Tabelas — cabeçalho'],['tabelaLinha','Tabelas — linhas']];
+window.TEMAS_PRESETS=[
+{id:'santa-casa',nome:'Santa Casa Azul',parts:{fundo:'#e9eff9',textos:'#111827',menus:'#ffffff',modais:'#ffffff',botoes:'#1256a0',bordas:'#111827',hero:'#0b3d91',tabelaCab:'#eef3fb',tabelaLinha:'#ffffff'}},
+{id:'verde-original',nome:'Verde Original',parts:{fundo:'#0a1f14',textos:'#f2f7f0',menus:'#0f2d1d',modais:'#123524',botoes:'#1e7a46',bordas:'#c9a227',hero:'#14532d',tabelaCab:'#0f2d1d',tabelaLinha:'#16402a'}},
+{id:'noturno',nome:'Azul Escuro Noturno',parts:{fundo:'#081c38',textos:'#eef3fb',menus:'#0e2a52',modais:'#0e2a52',botoes:'#1f6fc4',bordas:'#000000',hero:'#0b3d91',tabelaCab:'#14335f',tabelaLinha:'#102f5c'}},
+{id:'branco-hospitalar',nome:'Branco Hospitalar',parts:{fundo:'#f4f6f8',textos:'#111827',menus:'#ffffff',modais:'#ffffff',botoes:'#111827',bordas:'#111827',hero:'#1f2937',tabelaCab:'#e5e7eb',tabelaLinha:'#ffffff'}},
+{id:'grafite',nome:'Grafite Profissional',parts:{fundo:'#20242b',textos:'#f3f4f6',menus:'#2b3038',modais:'#2b3038',botoes:'#4b5563',bordas:'#000000',hero:'#111827',tabelaCab:'#374151',tabelaLinha:'#31363f'}},
+{id:'verde-agua',nome:'Verde Água',parts:{fundo:'#e6f4f1',textos:'#0f2e2a',menus:'#ffffff',modais:'#ffffff',botoes:'#0f766e',bordas:'#0f2e2a',hero:'#115e59',tabelaCab:'#ccfbf1',tabelaLinha:'#f0fdfa'}},
+{id:'vinho-formal',nome:'Vinho Formal',parts:{fundo:'#f7ecec',textos:'#2b1114',menus:'#ffffff',modais:'#ffffff',botoes:'#7f1d2d',bordas:'#2b1114',hero:'#5f1220',tabelaCab:'#f3d9dc',tabelaLinha:'#fff7f7'}},
+{id:'petroleo',nome:'Azul Petróleo',parts:{fundo:'#e8f1f5',textos:'#102a33',menus:'#ffffff',modais:'#ffffff',botoes:'#155e75',bordas:'#102a33',hero:'#164e63',tabelaCab:'#d7e8ef',tabelaLinha:'#f4fafc'}}
+];
+function temaHex(h){h=String(h||'').trim();if(/^#[0-9a-fA-F]{6}$/.test(h))return h.toLowerCase();if(/^#[0-9a-fA-F]{3}$/.test(h))return('#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]).toLowerCase();return null;}
+function temaRgb(h){h=temaHex(h)||'#000000';return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function temaMix(a,b,t){var x=temaRgb(a),y=temaRgb(b);return'#'+x.map(function(v,i){return Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0');}).join('');}
+function temaLum(h){var c=temaRgb(h).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function temaContraste(a,b){var x=temaLum(a),y=temaLum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+function temaBestInk(bg){return temaContraste('#ffffff',bg)>=temaContraste('#111827',bg)?'#ffffff':'#111827';}
+window.temaVars=function(parts,app){
+  var p={},d=TEMAS_PRESETS[0].parts;
+  TEMAS_PARTES.forEach(function(x){p[x[0]]=temaHex(parts&&parts[x[0]])||d[x[0]];});
+  var heroGrad='linear-gradient(135deg,'+p.hero+' 0%,'+temaMix(p.hero,p.botoes,.45)+' 58%,'+temaMix(p.hero,'#000000',.55)+' 130%)';
+  if(app==='funcionario')return{
+    '--bg':p.fundo,'--bg-2':temaMix(p.fundo,p.botoes,.16),'--panel':p.modais,'--panel-2':temaMix(p.modais,p.fundo,.55),
+    '--panel-3':p.modais,'--ink':p.textos,'--muted':temaMix(p.textos,p.modais,.32),'--muted-2':temaMix(p.textos,p.modais,.45),
+    '--line':p.bordas,'--border':p.bordas,'--line-soft':temaMix(p.bordas,p.modais,.45),
+    '--accent':p.botoes,'--accent-2':temaMix(p.botoes,'#000000',.18),'--accent-deep':temaMix(p.hero,'#000000',.4),
+    '--accent-soft':temaMix(p.bordas,p.modais,.86),'--on-accent':temaBestInk(p.botoes),
+    '--hero-grad':heroGrad,'--accent-grad':heroGrad,'--brand-grad':heroGrad,
+    '--hero-ink':temaBestInk(p.hero),'--hero-muted':temaMix(temaBestInk(p.hero),p.hero,.25),
+    '--toast-bg':p.hero,'--toast-ink':temaBestInk(p.hero),'--menu-bg':p.menus,'--menu-ink':temaBestInk(p.menus),
+    '--table-head':p.tabelaCab,'--table-head-ink':temaBestInk(p.tabelaCab),'--table-row':p.tabelaLinha};
+  return{
+    '--bg':p.fundo,'--bg-grad':'linear-gradient(180deg,'+temaMix(p.fundo,p.botoes,.16)+' 0,'+p.fundo+' 260px)',
+    '--surface':p.modais,'--surface2':temaMix(p.modais,p.fundo,.55),'--ink':p.textos,
+    '--muted':temaMix(p.textos,p.modais,.32),'--line':p.bordas,'--border':p.bordas,
+    '--green':temaMix(p.botoes,'#000000',.18),'--green2':p.botoes,'--green3':temaMix(p.botoes,p.modais,.22),
+    '--gold':p.bordas,'--gold2':temaMix(p.bordas,p.textos,.4),'--gold-soft':temaMix(p.bordas,p.modais,.86),
+    '--menu-bg':p.menus,'--menu-ink':temaBestInk(p.menus),'--btn-ink':temaBestInk(p.botoes),
+    '--table-head':p.tabelaCab,'--table-head-ink':temaBestInk(p.tabelaCab),'--table-row':p.tabelaLinha,
+    '--hero-grad':heroGrad,'--hero-ink':temaBestInk(p.hero)};
+};
+window.aplicarTemaParts=function(parts,app){
+  var vars=temaVars(parts,app),root=document.documentElement;
+  Object.keys(vars).forEach(function(k){root.style.setProperty(k,vars[k]);});
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta&&parts&&temaHex(parts.hero))meta.setAttribute('content',temaHex(parts.hero));
+};
+window.temaSalvo=function(chave){
+  try{var raw=localStorage.getItem(chave);if(!raw)return null;var t=JSON.parse(raw);
+    if(t&&t.parts)return t;
+    var pre=TEMAS_PRESETS.filter(function(x){return x.id===(t&&t.id);})[0];
+    return pre?{id:pre.id,nome:pre.nome,parts:Object.assign({},pre.parts)}:null;
+  }catch(e){return null;}
+};
+(function(){var t=temaSalvo('escala-tema:atual');if(t)aplicarTemaParts(t.parts,window.TEMA_APP);})();
+</script>
+    </head>
   <body>
     <!-- Tela de login: cobre o app até o usuário entrar.
          O login é por nome de usuário (sem email); por baixo, o
@@ -587,6 +672,7 @@
           <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
           <div class="menu-drop hidden" id="menuDrop">
             <button class="menu-item" id="btnConfig" type="button">⚙ Configurações</button>
+            <button class="menu-item" id="btnTemas" type="button">🎨 Temas</button>
             <button class="menu-item" id="btnEscalas" type="button">Escalas / Padrões</button>
             <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
             <button class="menu-item" id="btnReports" type="button">Relatórios</button>
@@ -812,6 +898,25 @@
       <div class="auth-msg" id="upMsg" role="alert"></div>
       <div id="upBody"></div>
       <div class="sheet-actions" id="upActions"></div>
+    </div></div>
+
+
+    <!-- Modal: temas (presets + cores personalizadas) -->
+    <div class="overlay" id="ovTemas"><div class="sheet sheet-wide">
+      <h3>🎨 Temas</h3>
+      <div class="sub">Escolha um tema pronto ou monte o seu cor a cor. Vale só para o seu usuário, neste aparelho, e o app do funcionário acompanha o último tema usado aqui. Relatórios e PDFs impressos continuam no padrão formal azul/preto.</div>
+      <div class="auth-msg" id="temasMsg" role="alert"></div>
+      <h4 style="margin:.4rem 0 0">Temas prontos</h4>
+      <div class="tema-grid" id="temasPresets"></div>
+      <h4 style="margin:.4rem 0 0">Cores personalizadas</h4>
+      <div class="sub">Mexa em qualquer cor e veja o resultado na hora. Depois toque em “Salvar tema personalizado”.</div>
+      <div class="tema-custom" id="temasCustom"></div>
+      <div class="tema-warn" id="temasWarn"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" id="btnTemaPadrao" type="button">Voltar ao padrão Santa Casa</button>
+        <button class="btn btn-green" id="btnTemaSalvar" type="button">Salvar tema personalizado</button>
+        <button class="btn btn-ghost" type="button" data-close="ovTemas">Fechar</button>
+      </div>
     </div></div>
 
     <!-- Modal: configurações (dados da empresa + Funcionários + Usuários) -->
@@ -4491,6 +4596,7 @@
       /* Configurações é a porta p/ Funcionários (quem tem acesso) e
          p/ Minha senha (todos); Dados da Empresa só aparece p/ Rafael. */
       show('btnConfig', !!currentUser);
+      show('btnTemas', !!currentUser);
       show('btnUsers', !!currentUser);
       show('btnLogs', isOwnerUser(currentUser));
       show('btnEmpresas', canSwitchEmpresa());
@@ -4498,6 +4604,7 @@
     }
     function enterApp(profile){
       currentUser = profile;
+      if(window.aplicarTemaDoUsuario) aplicarTemaDoUsuario(profile);
       if(pendingLoginLog){
         pendingLoginLog = false;
         logAcao('login', 'sistema', 'entrou no painel', {});
@@ -5545,6 +5652,95 @@
       printMode = 'logs';
       logAcao('exportou', 'logs', 'gerou o PDF de ' + rows.length + ' log(s)', { quantidade: rows.length });
       window.print();
+    });
+
+
+    /* ----- Temas: presets + personalizado ----- */
+    var temaAtual = temaSalvo('escala-tema:atual') || {id:'santa-casa', nome:'Santa Casa Azul', parts:Object.assign({}, TEMAS_PRESETS[0].parts)};
+    var temaEditando = Object.assign({}, temaAtual.parts);
+    function temaChaveUsuario(u){ return 'escala-tema:' + String((u && u.username) || 'atual').toLowerCase(); }
+    function aplicarTemaDoUsuario(profile){
+      var t = temaSalvo(temaChaveUsuario(profile));
+      if(t){ temaAtual = t; temaEditando = Object.assign({}, t.parts); aplicarTemaParts(t.parts, 'admin');
+        try{ localStorage.setItem('escala-tema:atual', JSON.stringify(t)); }catch(e){} }
+    }
+    function salvarTema(t){
+      temaAtual = t; temaEditando = Object.assign({}, t.parts);
+      aplicarTemaParts(t.parts, 'admin');
+      try{
+        localStorage.setItem('escala-tema:atual', JSON.stringify(t));
+        if(currentUser) localStorage.setItem(temaChaveUsuario(currentUser), JSON.stringify(t));
+      }catch(e){}
+      renderTemas();
+    }
+    function temaAviso(parts){
+      var avisos = [];
+      if(temaContraste(parts.textos, parts.modais) < 4.5) avisos.push('texto × modais/cartões');
+      if(temaContraste(parts.textos, parts.fundo) < 4.5) avisos.push('texto × fundo');
+      if(temaContraste(temaBestInk(parts.botoes), parts.botoes) < 3) avisos.push('botões principais');
+      if(temaContraste(temaBestInk(parts.menus), parts.menus) < 4.5) avisos.push('menus');
+      var el = document.getElementById('temasWarn');
+      if(avisos.length){
+        el.style.display = 'block';
+        el.textContent = '⚠ Contraste baixo em: ' + avisos.join(', ') + '. Pode ficar difícil de ler — você ainda pode salvar, se quiser assim.';
+      } else el.style.display = 'none';
+      return avisos;
+    }
+    function renderTemas(){
+      var grid = document.getElementById('temasPresets');
+      grid.innerHTML = TEMAS_PRESETS.map(function(t){
+        var sw = [t.parts.fundo, t.parts.menus, t.parts.botoes, t.parts.hero, t.parts.bordas]
+          .map(function(c){ return '<i style="background:' + c + '"></i>'; }).join('');
+        return '<button type="button" class="tema-card' + (temaAtual.id === t.id ? ' ativo' : '') + '" data-tema="' + t.id + '">'
+          + '<span class="tema-sw">' + sw + '</span>' + esc(t.nome)
+          + (temaAtual.id === t.id ? ' ✓' : '') + '</button>';
+      }).join('');
+      grid.querySelectorAll('[data-tema]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var t = TEMAS_PRESETS.filter(function(x){ return x.id === btn.getAttribute('data-tema'); })[0];
+          if(!t) return;
+          salvarTema({id:t.id, nome:t.nome, parts:Object.assign({}, t.parts)});
+          toast('Tema "' + t.nome + '" aplicado.');
+        });
+      });
+      var box = document.getElementById('temasCustom');
+      box.innerHTML = TEMAS_PARTES.map(function(parte){
+        var k = parte[0];
+        return '<div class="tema-row"><label for="temaCor-' + k + '">' + esc(parte[1]) + '</label>'
+          + '<input type="color" id="temaCor-' + k + '" data-parte="' + k + '" value="' + temaEditando[k] + '" />'
+          + '<input type="text" id="temaHex-' + k + '" data-parte-hex="' + k + '" value="' + temaEditando[k].toUpperCase() + '" maxlength="7" spellcheck="false" /></div>';
+      }).join('');
+      box.querySelectorAll('input[type=color]').forEach(function(inp){
+        inp.addEventListener('input', function(){
+          temaEditando[inp.getAttribute('data-parte')] = inp.value;
+          document.getElementById('temaHex-' + inp.getAttribute('data-parte')).value = inp.value.toUpperCase();
+          aplicarTemaParts(temaEditando, 'admin');
+          temaAviso(temaEditando);
+        });
+      });
+      box.querySelectorAll('input[type=text]').forEach(function(inp){
+        inp.addEventListener('change', function(){
+          var v = temaHex(inp.value.charAt(0) === '#' ? inp.value : '#' + inp.value);
+          if(!v){ inp.value = temaEditando[inp.getAttribute('data-parte-hex')].toUpperCase(); return; }
+          temaEditando[inp.getAttribute('data-parte-hex')] = v;
+          renderTemas(); aplicarTemaParts(temaEditando, 'admin'); temaAviso(temaEditando);
+        });
+      });
+      temaAviso(temaEditando);
+    }
+    document.getElementById('btnTemas').addEventListener('click', function(){
+      temaEditando = Object.assign({}, temaAtual.parts);
+      renderTemas();
+      openOv('ovTemas');
+    });
+    document.getElementById('btnTemaSalvar').addEventListener('click', function(){
+      salvarTema({id:'personalizado', nome:'Personalizado', parts:Object.assign({}, temaEditando)});
+      toast('Tema personalizado salvo para o seu usuário.');
+    });
+    document.getElementById('btnTemaPadrao').addEventListener('click', function(){
+      var t = TEMAS_PRESETS[0];
+      salvarTema({id:t.id, nome:t.nome, parts:Object.assign({}, t.parts)});
+      toast('Tema padrão Santa Casa restaurado.');
     });
 
     /* ----- Início com login ----- */
