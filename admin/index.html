@@ -189,6 +189,19 @@
       .imp-badge-warn{background:var(--red-soft,#5a231f);color:var(--red-ink,#f2b8b0);border-color:var(--red)}
       .imp-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.55rem 0}
 
+      /* Seleção em massa de funcionários */
+      .bulk-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:-.3rem 0 .65rem}
+      .bulk-tools .hint{font-size:.74rem;color:var(--muted);font-weight:700}
+      .bulk-bar{position:sticky;bottom:0;z-index:5;background:var(--surface2);border:1px solid var(--green3);border-radius:13px;padding:.65rem;margin-top:.7rem;box-shadow:0 -6px 22px rgba(0,0,0,.35)}
+      .bulk-bar h4{margin:0 0 .45rem;font-size:.86rem}
+      .bulk-grid{display:grid;grid-template-columns:1fr;gap:.45rem}
+      @media(min-width:640px){.bulk-grid{grid-template-columns:1fr 1fr}}
+      .bulk-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem}
+      .bulk-actions .btn{flex:1}
+      .bulk-check{width:24px;height:24px;flex:none;accent-color:var(--green3);cursor:pointer;margin:0}
+      .row-item.bulk-sel{border-color:var(--green3);background:var(--gold-soft)}
+      .row-item.bulk-pick{cursor:pointer}
+
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
       #ovEmp{z-index:90}
       .overlay.open{display:flex}
@@ -664,7 +677,33 @@
       </div>
       <input id="empSearch" placeholder="Buscar por nome ou função…" autocomplete="off" style="margin:.15rem 0 .75rem" />
       <select id="empCatFilter" style="display:none;margin:-.35rem 0 .75rem" aria-label="Filtrar por categoria"></select>
+      <div class="bulk-tools" id="bulkTools" style="display:none">
+        <button class="btn btn-soft btn-sm" id="btnBulkToggle" type="button">☑ Selecionar vários</button>
+        <button class="btn btn-soft btn-sm" id="btnBulkAll" type="button" style="display:none">Selecionar todos visíveis</button>
+        <button class="btn btn-soft btn-sm" id="btnBulkClear" type="button" style="display:none">Limpar seleção</button>
+        <span class="hint" id="bulkCount"></span>
+      </div>
       <div id="empList"></div>
+      <div class="bulk-bar" id="bulkBar" style="display:none">
+        <h4 id="bulkTitle">Editar em massa</h4>
+        <div class="notice" id="bulkCatNotice" style="display:none;margin:0 0 .55rem">Categoria e turno ainda não estão ativados no banco — rode o SQL <b>sql/categorias-escala.sql</b> no Supabase. Escala e cargo em massa já funcionam.</div>
+        <div class="bulk-grid">
+          <div id="bulkCategoriaWrap"><label for="bulkCategoria">Mudar categoria (setor)</label><select id="bulkCategoria"></select></div>
+          <div><label for="bulkEscala">Mudar escala / padrão</label><select id="bulkEscala"></select></div>
+          <div id="bulkTurnoWrap"><label for="bulkTurno">Mudar turno</label><select id="bulkTurno">
+            <option value="__keep__">Não alterar</option>
+            <option value="diurno">☀ Diurno</option>
+            <option value="noturno">🌙 Noturno</option>
+            <option value="__sem__">Sem turno (padrão da escala)</option>
+          </select></div>
+          <div><label for="bulkCargo">Mudar cargo</label><select id="bulkCargo"></select></div>
+        </div>
+        <p class="mini" style="margin:.5rem 0 0">Só muda o que você escolher — o resto fica como está. Vale apenas para os selecionados da empresa ativa.</p>
+        <div class="bulk-actions">
+          <button class="btn btn-soft" type="button" id="btnBulkCancel">Cancelar seleção</button>
+          <button class="btn btn-gold" type="button" id="btnBulkApply">Aplicar aos selecionados</button>
+        </div>
+      </div>
       <div class="sheet-actions">
         <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
@@ -1574,27 +1613,149 @@
     function normTxt(t){
       return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     }
+    /* BULK-PURE-START — lógica pura da seleção em massa (testável) */
+    function bulkVisibleEmployees(employees, q, catFilter, catOk, normFn, catNomeFn){
+      return (employees || []).filter(function(e){
+        if(catOk && catFilter === '__sem__' && e.categoriaId) return false;
+        if(catOk && catFilter && catFilter !== '__sem__' && e.categoriaId !== catFilter) return false;
+        return !q || normFn(e.nome).indexOf(q) >= 0 || normFn(e.cargo).indexOf(q) >= 0
+          || normFn(catNomeFn(e)).indexOf(q) >= 0;
+      });
+    }
+    /* vals: valores dos selects da barra ('__keep__' = não alterar,
+       '__sem__' = limpar o campo). Devolve só os campos escolhidos,
+       ou null se nada foi escolhido. */
+    function bulkChangesFromValues(vals){
+      var ch = {};
+      if(vals.categoria && vals.categoria !== '__keep__') ch.categoriaId = vals.categoria === '__sem__' ? '' : vals.categoria;
+      if(vals.escala && vals.escala !== '__keep__') ch.scaleId = vals.escala === '__sem__' ? '' : vals.escala;
+      if(vals.turno && vals.turno !== '__keep__') ch.turno = vals.turno === '__sem__' ? '' : vals.turno;
+      if(vals.cargo && vals.cargo !== '__keep__') ch.cargo = vals.cargo;
+      return Object.keys(ch).length ? ch : null;
+    }
+    /* Aplica só os campos de `ch` numa cópia do funcionário.
+       Trocar o turno ajusta o horário quando ele está vazio ou é
+       o padrão do turno anterior (07–19 / 19–07), igual ao
+       formulário individual. */
+    function bulkApplyToEmployee(emp, ch, escalaTipo){
+      var out = {};
+      Object.keys(emp).forEach(function(k){ out[k] = emp[k]; });
+      Object.keys(ch).forEach(function(k){ out[k] = ch[k]; });
+      if(Object.prototype.hasOwnProperty.call(ch, 'turno') && ch.turno){
+        var padrao = (!out.horaInicio && !out.horaFim)
+          || (out.horaInicio === '07:00' && out.horaFim === '19:00')
+          || (out.horaInicio === '19:00' && out.horaFim === '07:00');
+        if(padrao){
+          if(ch.turno === 'noturno'){ out.horaInicio = '19:00'; out.horaFim = '07:00'; }
+          else if(/^12x/.test(escalaTipo || '')){ out.horaInicio = '07:00'; out.horaFim = '19:00'; }
+          else { out.horaInicio = ''; out.horaFim = ''; }
+        }
+      }
+      return out;
+    }
+    function bulkSummaryParts(ch, labels){
+      var parts = [];
+      if(Object.prototype.hasOwnProperty.call(ch, 'categoriaId')) parts.push('Categoria: ' + (labels.categoria || 'Sem categoria'));
+      if(Object.prototype.hasOwnProperty.call(ch, 'scaleId')) parts.push('Escala: ' + (labels.escala || 'Sem escala'));
+      if(Object.prototype.hasOwnProperty.call(ch, 'turno')) parts.push('Turno: ' + (ch.turno === 'noturno' ? '🌙 Noturno' : ch.turno === 'diurno' ? '☀ Diurno' : 'Sem turno (padrão da escala)'));
+      if(Object.prototype.hasOwnProperty.call(ch, 'cargo')) parts.push('Cargo: ' + ch.cargo);
+      return parts;
+    }
+    /* BULK-PURE-END */
+
+    /* ---------- Seleção em massa de funcionários ----------
+       Marcar vários (um a um ou todos os visíveis no filtro) e
+       mudar categoria/escala/turno/cargo de uma vez. A seleção
+       vive só nesta sessão do modal: some ao fechar ou trocar
+       de empresa, e só alcança funcionários da empresa ativa
+       (state.employees já é só dela). */
+    var bulkMode = false;
+    var bulkSel = {};
+    var bulkVisibleIds = [];
+    var bulkApplying = false;
+    function bulkSelectedIds(){
+      return Object.keys(bulkSel).filter(function(id){ return bulkSel[id] && empById(id); });
+    }
+    function bulkReset(){
+      bulkMode = false; bulkSel = {};
+      var bar = document.getElementById('bulkBar');
+      if(bar) bar.style.display = 'none';
+    }
+    function bulkFillSelect(id, keepLabel, options){
+      var sel = document.getElementById(id);
+      if(!sel) return;
+      var cur = sel.value || '__keep__';
+      sel.innerHTML = '<option value="__keep__">' + keepLabel + '</option>' + options;
+      var vals = Array.prototype.map.call(sel.options, function(o){ return o.value; });
+      sel.value = vals.indexOf(cur) >= 0 ? cur : '__keep__';
+    }
+    function renderBulkBar(){
+      var tools = document.getElementById('bulkTools');
+      var bar = document.getElementById('bulkBar');
+      if(!tools || !bar) return;
+      var pode = can('gerenciar_funcionarios');
+      tools.style.display = pode ? '' : 'none';
+      if(!pode){ bar.style.display = 'none'; return; }
+      var n = bulkSelectedIds().length;
+      document.getElementById('btnBulkToggle').textContent = bulkMode ? '✕ Sair da seleção' : '☑ Selecionar vários';
+      document.getElementById('btnBulkAll').style.display = bulkMode ? '' : 'none';
+      document.getElementById('btnBulkClear').style.display = bulkMode && n ? '' : 'none';
+      document.getElementById('bulkCount').textContent = bulkMode
+        ? (n ? n + ' selecionado(s)' : 'Toque nos funcionários para selecionar')
+        : '';
+      var allVisibleSel = bulkVisibleIds.length > 0 && bulkVisibleIds.every(function(id){ return bulkSel[id]; });
+      document.getElementById('btnBulkAll').textContent = allVisibleSel
+        ? 'Desmarcar visíveis (' + bulkVisibleIds.length + ')'
+        : 'Selecionar todos visíveis (' + bulkVisibleIds.length + ')';
+      bar.style.display = bulkMode && n ? '' : 'none';
+      if(!(bulkMode && n)) return;
+      document.getElementById('bulkTitle').textContent = 'Editar ' + n + ' funcionário(s) em massa';
+      document.getElementById('btnBulkApply').textContent = 'Aplicar a ' + n + ' funcionário(s)';
+      document.getElementById('bulkCategoriaWrap').style.display = categoriasOk ? '' : 'none';
+      document.getElementById('bulkTurnoWrap').style.display = categoriasOk ? '' : 'none';
+      document.getElementById('bulkCatNotice').style.display = categoriasOk ? 'none' : 'block';
+      bulkFillSelect('bulkCategoria', 'Não alterar',
+        '<option value="__sem__">Sem categoria</option>'
+        + (state.categorias || []).map(function(c){
+            return '<option value="' + esc(c.id) + '">' + esc(c.nome) + '</option>';
+          }).join(''));
+      bulkFillSelect('bulkEscala', 'Não alterar',
+        '<option value="__sem__">Sem escala</option>'
+        + state.scales.map(function(sc){
+            return '<option value="' + esc(sc.id) + '">' + esc(sc.nome) + '</option>';
+          }).join(''));
+      bulkFillSelect('bulkCargo', 'Não alterar',
+        cargoNames().map(function(nome){
+          return '<option value="' + esc(nome) + '">' + esc(nome) + '</option>';
+        }).join(''));
+    }
     function renderEmployees(){
       document.getElementById('empCount').textContent = state.employees.length+' cadastrado(s)';
       var el = document.getElementById('empList');
+      /* Seleção só vale para quem existe na empresa ativa. */
+      Object.keys(bulkSel).forEach(function(id){ if(!empById(id)) delete bulkSel[id]; });
       if(!state.employees.length){
+        bulkVisibleIds = [];
         el.innerHTML = '<div class="empty">Nenhum funcionário cadastrado ainda. Toque em “+ Novo funcionário”.</div>';
+        renderBulkBar();
         return;
       }
       var q = normTxt((document.getElementById('empSearch')||{}).value || '');
-      var list = state.employees.filter(function(e){
-        if(categoriasOk && empCatFilter === '__sem__' && e.categoriaId) return false;
-        if(categoriasOk && empCatFilter && empCatFilter !== '__sem__' && e.categoriaId !== empCatFilter) return false;
-        return !q || normTxt(e.nome).indexOf(q) >= 0 || normTxt(e.cargo).indexOf(q) >= 0
-          || normTxt(categoriaNomeOf(e)).indexOf(q) >= 0;
-      });
+      var list = bulkVisibleEmployees(state.employees, q, empCatFilter, categoriasOk, normTxt, categoriaNomeOf);
+      bulkVisibleIds = list.map(function(e){ return e.id; });
       if(!list.length){
         el.innerHTML = '<div class="empty">Nenhum funcionário encontrado para essa busca.</div>';
+        renderBulkBar();
         return;
       }
       function empCard(e){
         var th = categoriasOk ? turnoHorarioLabel(e) : '';
-        return '<div class="row-item compact"><span class="avatar">'+esc(initials(e.nome))+'</span>'
+        var picking = bulkMode && can('gerenciar_funcionarios');
+        var sel = !!bulkSel[e.id];
+        return '<div class="row-item compact' + (picking ? ' bulk-pick' : '') + (sel ? ' bulk-sel' : '') + '"'
+          + (picking ? ' data-bulk-row="' + e.id + '"' : '') + '>'
+          + (picking ? '<input type="checkbox" class="bulk-check" data-bulk-check="' + e.id + '"' + (sel ? ' checked' : '') + ' aria-label="Selecionar ' + esc(e.nome) + '" />' : '')
+          + '<span class="avatar">'+esc(initials(e.nome))+'</span>'
           + '<span class="grow"><b>'+esc(e.nome)+'</b><small>'+esc(scaleLabelOf(e))+(th ? ' · '+esc(th) : '')+(e.cpf?' · CPF '+esc(e.cpf):'')+'</small></span>'
           + (can('gerenciar_funcionarios') ? '<button type="button" class="btn btn-soft btn-sm" data-edit-emp="'+e.id+'">Editar</button>' : '') + '</div>';
       }
@@ -1635,9 +1796,11 @@
             + esc(cat)+'<span class="cnt">'+emps.length+'</span></div>'
             + cargoGroupsHtml(emps) + '</div>';
         }).join('');
+        renderBulkBar();
         return;
       }
       el.innerHTML = cargoGroupsHtml(list);
+      renderBulkBar();
     }
 
     /* ---------- Cargos ---------- */
@@ -1715,10 +1878,18 @@
     function openOv(id){ document.getElementById(id).classList.add('open'); }
     function closeOv(el){ el.classList.remove('open'); }
     document.querySelectorAll('.overlay').forEach(function(ov){
-      ov.addEventListener('click', function(ev){ if(ev.target===ov) closeOv(ov); });
+      ov.addEventListener('click', function(ev){
+        if(ev.target!==ov) return;
+        if(ov.id === 'ovFuncionarios' && typeof bulkReset === 'function'){ bulkReset(); renderEmployees(); }
+        closeOv(ov);
+      });
     });
     document.querySelectorAll('[data-close]').forEach(function(b){
-      b.addEventListener('click', function(){ closeOv(b.closest('.overlay')); });
+      b.addEventListener('click', function(){
+        var ov = b.closest('.overlay');
+        if(ov && ov.id === 'ovFuncionarios' && typeof bulkReset === 'function'){ bulkReset(); renderEmployees(); }
+        closeOv(ov);
+      });
     });
     var editingEmp = null;
     function openEmpForm(e){
@@ -2386,6 +2557,121 @@
     });
     document.getElementById('btnFuncionarios').addEventListener('click', function(){ openOv('ovFuncionarios'); });
     document.getElementById('empSearch').addEventListener('input', renderEmployees);
+
+    /* ---------- Função em massa: selecionar e editar vários ---------- */
+    function bulkApply(){
+      if(bulkApplying) return;
+      if(!can('gerenciar_funcionarios')){ toast('Você não tem permissão para gerenciar funcionários.'); return; }
+      var ids = bulkSelectedIds();
+      if(!ids.length){ toast('Selecione ao menos um funcionário.'); return; }
+      var vals = {
+        categoria: categoriasOk ? document.getElementById('bulkCategoria').value : '__keep__',
+        escala: document.getElementById('bulkEscala').value,
+        turno: categoriasOk ? document.getElementById('bulkTurno').value : '__keep__',
+        cargo: document.getElementById('bulkCargo').value
+      };
+      var ch = bulkChangesFromValues(vals);
+      if(!ch){ toast('Escolha o que mudar: categoria, escala, turno ou cargo.'); return; }
+      var labels = {
+        categoria: ch.categoriaId ? (categoriaById(ch.categoriaId) || {}).nome : '',
+        escala: ch.scaleId ? (scaleById(ch.scaleId) || {}).nome : ''
+      };
+      var parts = bulkSummaryParts(ch, labels);
+      if(!window.confirm('Aplicar a ' + ids.length + ' funcionário(s)?\n' + parts.join('\n'))) return;
+      var empresaNaHora = activeEmpresaId;
+      /* Fotografa os originais: se um funcionário falhar no
+         banco, ele volta exatamente como estava. */
+      var jobs = ids.map(function(id){
+        var emp = empById(id);
+        var escalaFinal = Object.prototype.hasOwnProperty.call(ch, 'scaleId') ? scaleById(ch.scaleId) : scaleOf(emp);
+        return { emp: emp, antes: JSON.parse(JSON.stringify(emp)),
+                 depois: bulkApplyToEmployee(emp, ch, escalaFinal ? escalaFinal.tipo : '') };
+      });
+      jobs.forEach(function(j){
+        Object.keys(j.depois).forEach(function(k){ j.emp[k] = j.depois[k]; });
+      });
+      bulkApplying = true;
+      var btn = document.getElementById('btnBulkApply');
+      btn.disabled = true; btn.textContent = 'Aplicando…';
+      var okList = [], failList = [];
+      var chunks = [];
+      for(var i = 0; i < jobs.length; i += 50) chunks.push(jobs.slice(i, i + 50));
+      chunks.reduce(function(chain, chunk){
+        return chain.then(function(){
+          if(activeEmpresaId !== empresaNaHora) throw new Error('empresa trocou durante a aplicação');
+          return sbUpsert('funcionarios', chunk.map(function(j){ return empToDb(j.emp); }))
+            .then(function(){ chunk.forEach(function(j){ okList.push(j); }); })
+            .catch(function(){
+              return chunk.reduce(function(c2, j){
+                return c2.then(function(){
+                  if(activeEmpresaId !== empresaNaHora) throw new Error('empresa trocou durante a aplicação');
+                  return sbUpsert('funcionarios', [empToDb(j.emp)])
+                    .then(function(){ okList.push(j); })
+                    .catch(function(err){
+                      Object.keys(j.antes).forEach(function(k){ j.emp[k] = j.antes[k]; });
+                      failList.push({ nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
+                    });
+                });
+              }, Promise.resolve());
+            });
+        });
+      }, Promise.resolve()).catch(function(err){
+        /* Troca de empresa no meio: quem não confirmou volta atrás. */
+        jobs.forEach(function(j){
+          if(okList.indexOf(j) < 0 && !failList.some(function(f){ return f.nome === j.emp.nome; })){
+            Object.keys(j.antes).forEach(function(k){ j.emp[k] = j.antes[k]; });
+            failList.push({ nome: j.emp.nome, erro: String(err && err.message || err).slice(0, 140) });
+          }
+        });
+      }).then(function(){
+        bulkApplying = false;
+        btn.disabled = false;
+        if(okList.length){
+          okList.forEach(function(j){ delete bulkSel[j.emp.id]; });
+          toast(okList.length + ' funcionário(s) atualizado(s): ' + parts.join(' · '));
+        }
+        if(failList.length){
+          toast(failList.length + ' não atualizaram (continuam selecionados): '
+            + failList.slice(0, 3).map(function(f){ return f.nome; }).join(', ')
+            + (failList.length > 3 ? '…' : ''));
+        }
+        if(!bulkSelectedIds().length){
+          ['bulkCategoria','bulkEscala','bulkTurno','bulkCargo'].forEach(function(id){
+            var sel = document.getElementById(id); if(sel) sel.value = '__keep__';
+          });
+        }
+        render();
+      });
+    }
+    document.getElementById('btnBulkToggle').addEventListener('click', function(){
+      if(!can('gerenciar_funcionarios')) return;
+      bulkMode = !bulkMode;
+      if(!bulkMode) bulkSel = {};
+      renderEmployees();
+    });
+    document.getElementById('btnBulkAll').addEventListener('click', function(){
+      var allSel = bulkVisibleIds.length > 0 && bulkVisibleIds.every(function(id){ return bulkSel[id]; });
+      bulkVisibleIds.forEach(function(id){
+        if(allSel) delete bulkSel[id]; else bulkSel[id] = true;
+      });
+      renderEmployees();
+    });
+    document.getElementById('btnBulkClear').addEventListener('click', function(){
+      bulkSel = {}; renderEmployees();
+    });
+    document.getElementById('btnBulkCancel').addEventListener('click', function(){
+      bulkReset(); renderEmployees();
+    });
+    document.getElementById('btnBulkApply').addEventListener('click', bulkApply);
+    document.getElementById('empList').addEventListener('click', function(ev){
+      if(!bulkMode) return;
+      if(ev.target.closest('[data-edit-emp]')) return;
+      var row = ev.target.closest('[data-bulk-row]');
+      if(!row) return;
+      var id = row.getAttribute('data-bulk-row');
+      if(bulkSel[id]) delete bulkSel[id]; else bulkSel[id] = true;
+      renderEmployees();
+    });
     document.getElementById('btnNewEmp2').addEventListener('click', function(){ openEmpForm(null); });
     document.getElementById('btnCargos').addEventListener('click', function(){
       openOv('ovCargos');
@@ -3887,6 +4173,7 @@
     function switchEmpresa(id){
       if(!canSwitchEmpresa()) return;
       if(!id || id === activeEmpresaId) return;
+      if(typeof bulkReset === 'function') bulkReset();
       activeEmpresaId = id;
       try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
       renderEmpresaSelect();
