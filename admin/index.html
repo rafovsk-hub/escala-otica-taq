@@ -222,7 +222,7 @@
       .fgrid{display:grid;grid-template-columns:1fr;gap:.55rem}
       .sheet-actions{display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap}
       .sheet-actions .btn{flex:1}
-      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:11px;padding:.55rem .9rem;font-size:.8rem;font-weight:700;z-index:300;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
       @media (min-width:860px){
@@ -1928,8 +1928,27 @@
     }
 
     /* ---------- Modal de funcionário (Nome, CPF, Cargo) ---------- */
-    function openOv(id){ document.getElementById(id).classList.add('open'); }
-    function closeOv(el){ el.classList.remove('open'); }
+    /* Pilha de modais: quem abre por último fica na frente (z-index crescente),
+       independente da ordem no HTML. Toast (300) e login (200) ficam acima. */
+    var ovStack = 0;
+    function openOv(id){
+      var el = document.getElementById(id);
+      if(!el.classList.contains('open')){ ovStack++; el.style.zIndex = 80 + ovStack; }
+      el.classList.add('open');
+    }
+    function closeOv(el){
+      el.classList.remove('open'); el.style.zIndex = '';
+      if(!document.querySelector('.overlay.open')) ovStack = 0;
+    }
+    document.addEventListener('keydown', function(ev){
+      if(ev.key !== 'Escape') return;
+      var open = Array.prototype.slice.call(document.querySelectorAll('.overlay.open'));
+      if(!open.length) return;
+      open.sort(function(a,b){ return (parseInt(b.style.zIndex)||80) - (parseInt(a.style.zIndex)||80); });
+      var top = open[0];
+      if(top.id === 'ovFuncionarios' && typeof bulkReset === 'function'){ bulkReset(); renderEmployees(); }
+      closeOv(top);
+    });
     document.querySelectorAll('.overlay').forEach(function(ov){
       ov.addEventListener('click', function(ev){
         if(ev.target!==ov) return;
