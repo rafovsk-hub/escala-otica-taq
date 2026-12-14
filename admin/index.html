@@ -771,10 +771,6 @@ window.temaSalvo=function(chave){
               <div><label for="suSenha2">Repita a senha</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg><input id="suSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" required /></div></div>
               <button class="btn btn-gold" type="submit" id="btnSignup">Criar conta de SuperAdmin</button>
             </form>
-            <div class="login-switch">
-              <button type="button" id="btnShowSignup">Primeiro acesso — criar conta (SuperAdmin)</button>
-              <button type="button" id="btnShowLogin" style="display:none">Já tenho conta — entrar</button>
-            </div>
             <div class="login-card-foot">Acesso somente para usuários autorizados.<br />Esqueceu a senha? Fale com o administrador do sistema.</div>
           </div>
         </section>
@@ -5002,24 +4998,6 @@ window.temaSalvo=function(chave){
         btn.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
         input.focus();
       });
-    });
-    document.getElementById('btnShowSignup').addEventListener('click', function(){
-      document.getElementById('loginForm').style.display = 'none';
-      document.getElementById('signupForm').style.display = '';
-      document.getElementById('btnShowSignup').style.display = 'none';
-      document.getElementById('btnShowLogin').style.display = '';
-      document.getElementById('loginTitle').textContent = 'Primeiro acesso';
-      document.getElementById('loginSub').textContent = 'Crie a conta do SuperAdmin para começar a usar o painel.';
-      showAuthMsg('Primeiro acesso: crie a conta do SuperAdmin. Só funciona enquanto nenhum usuário existir — depois, novos usuários são criados dentro do painel, em Configurações > Usuários.', true);
-    });
-    document.getElementById('btnShowLogin').addEventListener('click', function(){
-      document.getElementById('signupForm').style.display = 'none';
-      document.getElementById('loginForm').style.display = '';
-      document.getElementById('btnShowLogin').style.display = 'none';
-      document.getElementById('btnShowSignup').style.display = '';
-      document.getElementById('loginTitle').textContent = 'Bem-vindo';
-      document.getElementById('loginSub').textContent = 'Entre com seu usuário e senha para acessar o painel de escalas.';
-      showAuthMsg('', false);
     });
     document.getElementById('loginForm').addEventListener('submit', function(ev){
       ev.preventDefault();
