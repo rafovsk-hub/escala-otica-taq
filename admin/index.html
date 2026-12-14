@@ -568,6 +568,84 @@
       .tema-row input[type=color]{width:44px;height:36px;padding:2px;flex:none;cursor:pointer}
       .tema-row input[type=text]{width:82px;flex:none;text-transform:uppercase;font-size:.78rem}
       .tema-warn{display:none;border:2px solid var(--red);border-radius:6px;padding:.55rem .7rem;font-size:.8rem;font-weight:700;margin:.5rem 0;background:var(--surface);color:var(--ink)}
+
+      /* ===== Login luxuoso: marca + cartão, efeitos leves ===== */
+      .login-screen{padding:0;background:var(--bg);display:block;overflow-y:auto}
+      .login-shell{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(400px,.88fr)}
+      .login-brand{position:relative;overflow:hidden;background:var(--hero-grad);background-size:170% 170%;color:var(--hero-ink);display:flex;align-items:center;padding:clamp(2rem,5vw,4.5rem);animation:loginGrad 16s ease-in-out infinite alternate}
+      @keyframes loginGrad{from{background-position:0% 40%}to{background-position:100% 60%}}
+      .login-brand::before{content:"";position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--hero-ink) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--hero-ink) 7%,transparent) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 90% 80% at 30% 40%,#000 30%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse 90% 80% at 30% 40%,#000 30%,transparent 78%)}
+      .login-brand::after{content:"";position:absolute;inset:auto -20% -55% auto;width:560px;height:560px;border-radius:50%;border:2px solid color-mix(in srgb,var(--hero-ink) 18%,transparent);box-shadow:0 0 0 60px color-mix(in srgb,var(--hero-ink) 4%,transparent),0 0 0 130px color-mix(in srgb,var(--hero-ink) 3%,transparent)}
+      .login-orb{position:absolute;border-radius:50%;filter:blur(46px);opacity:.5;pointer-events:none;animation:loginFloat 11s ease-in-out infinite alternate}
+      .login-orb.o1{width:300px;height:300px;top:-90px;right:6%;background:color-mix(in srgb,var(--green3) 65%,#ffffff)}
+      .login-orb.o2{width:220px;height:220px;bottom:-60px;left:-40px;background:color-mix(in srgb,var(--hero-ink) 38%,transparent);animation-delay:-5s}
+      @keyframes loginFloat{from{transform:translateY(0) scale(1)}to{transform:translateY(34px) scale(1.08)}}
+      .login-brand-in{position:relative;z-index:1;width:100%;max-width:640px;margin:0 auto;animation:loginRise .7s ease both}
+      @keyframes loginRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+      .login-emblem{position:relative;width:96px;height:96px;border:2px solid color-mix(in srgb,var(--hero-ink) 72%,transparent);border-radius:6px;background:color-mix(in srgb,var(--hero-ink) 9%,transparent);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.35),inset 0 0 0 5px color-mix(in srgb,var(--hero-ink) 14%,transparent)}
+      .login-emblem::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-70%;background:linear-gradient(105deg,transparent,color-mix(in srgb,var(--hero-ink) 34%,transparent),transparent);transform:skewX(-18deg);animation:loginShine 5.5s ease-in-out infinite}
+      @keyframes loginShine{0%,55%{left:-70%}85%,100%{left:130%}}
+      .login-emblem svg{width:64px;height:64px;color:var(--hero-ink)}
+      .login-emblem img{max-width:84%;max-height:84%;object-fit:contain;display:none}
+      .login-emblem.has-logo img{display:block}
+      .login-emblem.has-logo svg{display:none}
+      .login-eyebrow{margin-top:1.6rem;font-size:.7rem;font-weight:800;letter-spacing:.34em;text-transform:uppercase;opacity:.82}
+      .login-brand h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.7rem,5.2vw,4.4rem);line-height:1.02;font-weight:700;margin:.55rem 0 .8rem;letter-spacing:.01em}
+      .login-brand h1 em{font-style:normal;opacity:.86}
+      .login-tagline{font-size:1.02rem;line-height:1.65;opacity:.9;max-width:34rem;margin:0}
+      .login-rule{width:74px;height:3px;background:var(--hero-ink);opacity:.85;margin:1.5rem 0;border-radius:2px}
+      .login-features{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-width:600px}
+      .login-feature{border:1.5px solid color-mix(in srgb,var(--hero-ink) 30%,transparent);border-radius:6px;background:color-mix(in srgb,var(--hero-ink) 8%,transparent);padding:.85rem .95rem;display:flex;gap:.75rem;align-items:flex-start;backdrop-filter:blur(3px);transition:background .25s,transform .25s}
+      .login-feature:hover{background:color-mix(in srgb,var(--hero-ink) 15%,transparent);transform:translateY(-2px)}
+      .login-feature svg{width:24px;height:24px;flex:none;margin-top:.1rem}
+      .login-feature b{display:block;font-size:.88rem;line-height:1.3}
+      .login-feature small{display:block;font-size:.74rem;line-height:1.45;opacity:.82;margin-top:.18rem}
+      .login-brand-foot{margin-top:1.7rem;padding-top:1rem;border-top:1px solid color-mix(in srgb,var(--hero-ink) 28%,transparent);font-size:.74rem;letter-spacing:.06em;opacity:.78;display:flex;gap:1.2rem;flex-wrap:wrap}
+      .login-side{position:relative;display:flex;align-items:center;justify-content:center;padding:clamp(1.4rem,4vw,3.2rem);background:radial-gradient(620px 420px at 85% -5%,color-mix(in srgb,var(--green3) 20%,transparent),transparent 65%),linear-gradient(180deg,var(--surface2),var(--bg))}
+      .login-card{position:relative;max-width:452px;padding:2.1rem 2rem 1.7rem;box-shadow:0 26px 64px rgba(4,20,45,.28);animation:loginRise .7s .12s ease both}
+      .login-card-top{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:1.15rem}
+      .login-card .role{font-size:.66rem;letter-spacing:.3em}
+      .login-secure{display:inline-flex;align-items:center;gap:.35rem;font-size:.66rem;font-weight:800;letter-spacing:.05em;color:var(--green);border:1.5px solid var(--border);border-radius:5px;padding:.28rem .55rem;background:var(--surface2);white-space:nowrap}
+      .login-secure svg{width:13px;height:13px}
+      .login-card h2{font-family:"Playfair Display",Georgia,serif;font-size:1.85rem;margin:0 0 .35rem}
+      .login-card .sub{font-size:.86rem;line-height:1.55;margin-bottom:1.25rem}
+      .login-card form{gap:.85rem}
+      .login-card label{font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
+      .login-field{position:relative}
+      .login-field>svg{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);pointer-events:none}
+      .login-card input{min-height:50px;padding:.65rem 4.6rem .65rem 2.65rem;font-size:.95rem;border-radius:5px;transition:border-color .2s,box-shadow .2s}
+      .login-card input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--green3) 26%,transparent)}
+      .login-card input:not(.has-toggle){padding-right:.8rem}
+      .login-toggle{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);background:var(--surface2);border:1.5px solid var(--border);border-radius:5px;color:var(--ink);font-size:.68rem;font-weight:800;padding:.34rem .55rem;min-height:32px}
+      .login-toggle:hover{background:var(--gold-soft)}
+      .login-card .btn{position:relative;overflow:hidden;min-height:54px;font-size:.96rem;letter-spacing:.08em;text-transform:uppercase;margin-top:.25rem;background:linear-gradient(135deg,var(--green2),var(--green));box-shadow:0 12px 26px color-mix(in srgb,var(--green2) 42%,transparent);transition:transform .2s,box-shadow .2s,opacity .2s}
+      .login-card .btn::after{content:"";position:absolute;top:0;bottom:0;width:42%;left:-70%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);transition:left .55s ease}
+      .login-card .btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 32px color-mix(in srgb,var(--green2) 50%,transparent)}
+      .login-card .btn:hover:not(:disabled)::after{left:130%}
+      .login-card .btn:disabled{opacity:.62;cursor:wait}
+      .login-switch{margin-top:1.15rem;padding-top:1rem;border-top:1.5px solid var(--border)}
+      .login-card-foot{margin-top:1rem;text-align:center;font-size:.72rem;line-height:1.55;color:var(--muted)}
+      @media (max-width:920px){
+        .login-shell{grid-template-columns:1fr}
+        .login-brand{padding:2rem 1.3rem 1.6rem}
+        .login-brand-in{max-width:620px}
+        .login-emblem{width:72px;height:72px}
+        .login-emblem svg{width:48px;height:48px}
+        .login-eyebrow{margin-top:1.1rem}
+        .login-brand h1{font-size:2.35rem}
+        .login-tagline{font-size:.94rem}
+        .login-rule{margin:1.1rem 0}
+        .login-side{padding:1.3rem 1rem calc(1.6rem + env(safe-area-inset-bottom,0px));align-items:flex-start}
+        .login-card{padding:1.6rem 1.25rem 1.4rem}
+      }
+      @media (max-width:560px){
+        .login-features{grid-template-columns:1fr 1fr;gap:.5rem}
+        .login-feature{padding:.65rem .7rem;gap:.5rem}
+        .login-feature small{display:none}
+        .login-feature b{font-size:.78rem}
+        .login-brand-foot{display:none}
+        .login-card h2{font-size:1.55rem}
+      }
     </style>
     <script>window.TEMA_APP="admin";
 /* ===== Temas (presets + personalizado) ===== */
@@ -638,27 +716,68 @@ window.temaSalvo=function(chave){
          Supabase Auth usa um email interno invisível
          (usuario@example.com). O primeiro cadastro vira SuperAdmin. -->
     <div class="login-screen" id="loginScreen">
-      <div class="login-card">
-        <div class="role">PAINEL DO SUPERVISOR</div>
-        <h2>Escala de Funcionários</h2>
-        <div class="sub">Entre com seu usuário e senha para acessar o painel.</div>
-        <div class="auth-msg" id="authMsg" role="alert"></div>
-        <form id="loginForm">
-          <div><label for="liUsuario">Usuário</label><input id="liUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu nome de usuário" required /></div>
-          <div><label for="liSenha">Senha</label><input id="liSenha" type="password" autocomplete="current-password" placeholder="Sua senha" required /></div>
-          <button class="btn btn-gold" type="submit" id="btnLogin">Entrar</button>
-        </form>
-        <form id="signupForm" style="display:none">
-          <div><label for="suNome">Seu nome completo</label><input id="suNome" autocomplete="name" placeholder="Ex.: Rafael Silva" required /></div>
-          <div><label for="suUsuario">Nome de usuário</label><input id="suUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
-          <div><label for="suSenha">Senha (mínimo 6 caracteres)</label><input id="suSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha" required /></div>
-          <div><label for="suSenha2">Repita a senha</label><input id="suSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" required /></div>
-          <button class="btn btn-gold" type="submit" id="btnSignup">Criar conta de SuperAdmin</button>
-        </form>
-        <div class="login-switch">
-          <button type="button" id="btnShowSignup">Primeiro acesso — criar conta (SuperAdmin)</button>
-          <button type="button" id="btnShowLogin" style="display:none">Já tenho conta — entrar</button>
-        </div>
+      <div class="login-shell">
+        <section class="login-brand" aria-label="Apresentação do sistema">
+          <span class="login-orb o1" aria-hidden="true"></span>
+          <span class="login-orb o2" aria-hidden="true"></span>
+          <div class="login-brand-in">
+            <div class="login-emblem" id="loginEmblem">
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="7" y="10" width="50" height="44" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M7 22h50M19 5v10M45 5v10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M32 29v16M24 37h16" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></svg>
+              <img id="loginLogoImg" alt="Logo da empresa" />
+            </div>
+            <div class="login-eyebrow" id="loginEmpresaNome">Gestão de escalas</div>
+            <h1>Escala de<br /><em>Funcionários</em></h1>
+            <p class="login-tagline">O painel completo para organizar plantões, equipes e turnos com clareza — da escala do mês aos relatórios, com acesso seguro para cada perfil.</p>
+            <div class="login-rule" aria-hidden="true"></div>
+            <div class="login-features">
+              <div class="login-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M14 14h3M7 17.5h3"/></svg>
+                <div><b>Escalas hospitalares</b><small>12x36, 12x42, 12x44, 5x2, 6x1, 6x2 e padrões personalizados.</small></div>
+              </div>
+              <div class="login-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 15.4c1.5.7 2.4 2.2 2.7 4.6"/></svg>
+                <div><b>Categorias e turnos</b><small>Enfermagem, recepção, farmácia — diurno e noturno por pessoa.</small></div>
+              </div>
+              <div class="login-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+                <div><b>Relatórios e impressão</b><small>Escala do mês, folgas, cobertura e PDF com a logo da empresa.</small></div>
+              </div>
+              <div class="login-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>
+                <div><b>Acesso por perfil</b><small>Permissões por módulo e histórico de ações para o Superadmin.</small></div>
+              </div>
+            </div>
+            <div class="login-brand-foot"><span>PAINEL DO SUPERVISOR</span><span>ACESSO RESTRITO</span><span>ESCALAS · EQUIPES · RELATÓRIOS</span></div>
+          </div>
+        </section>
+        <section class="login-side">
+          <div class="login-card">
+            <div class="login-card-top">
+              <div class="role">PAINEL DO SUPERVISOR</div>
+              <span class="login-secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>AMBIENTE SEGURO</span>
+            </div>
+            <h2 id="loginTitle">Bem-vindo</h2>
+            <div class="sub" id="loginSub">Entre com seu usuário e senha para acessar o painel de escalas.</div>
+            <div class="auth-msg" id="authMsg" role="alert"></div>
+            <form id="loginForm">
+              <div><label for="liUsuario">Usuário</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><input id="liUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu nome de usuário" required /></div></div>
+              <div><label for="liSenha">Senha</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><input id="liSenha" class="has-toggle" type="password" autocomplete="current-password" placeholder="Sua senha" required /><button class="login-toggle" type="button" id="btnToggleSenha" aria-label="Mostrar senha">Mostrar</button></div></div>
+              <button class="btn btn-gold" type="submit" id="btnLogin">Entrar no painel</button>
+            </form>
+            <form id="signupForm" style="display:none">
+              <div><label for="suNome">Seu nome completo</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><input id="suNome" autocomplete="name" placeholder="Ex.: Rafael Silva" required /></div></div>
+              <div><label for="suUsuario">Nome de usuário</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.6 7.2"/></svg><input id="suUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div></div>
+              <div><label for="suSenha">Senha (mínimo 6 caracteres)</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><input id="suSenha" class="has-toggle" type="password" autocomplete="new-password" placeholder="Crie uma senha" required /><button class="login-toggle" type="button" id="btnToggleSuSenha" aria-label="Mostrar senha">Mostrar</button></div></div>
+              <div><label for="suSenha2">Repita a senha</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg><input id="suSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" required /></div></div>
+              <button class="btn btn-gold" type="submit" id="btnSignup">Criar conta de SuperAdmin</button>
+            </form>
+            <div class="login-switch">
+              <button type="button" id="btnShowSignup">Primeiro acesso — criar conta (SuperAdmin)</button>
+              <button type="button" id="btnShowLogin" style="display:none">Já tenho conta — entrar</button>
+            </div>
+            <div class="login-card-foot">Acesso somente para usuários autorizados.<br />Esqueceu a senha? Fale com o administrador do sistema.</div>
+          </div>
+        </section>
       </div>
     </div>
     <header class="topbar">
@@ -1306,6 +1425,18 @@ window.temaSalvo=function(chave){
       return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
         .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
     }
+    /* Logo/nome da empresa ativa ficam neste aparelho para a tela
+       de login mostrar a marca antes de entrar (anon nao le a
+       tabela empresas; sem cache, vale o brasao do sistema). */
+    function cacheLoginLogo(){
+      try{
+        var e = null;
+        for(var i = 0; i < empresas.length; i++) if(empresas[i].id === activeEmpresaId) e = empresas[i];
+        var lg = e && typeof imgSegura === 'function' ? imgSegura(e.logo) : '';
+        if(lg) localStorage.setItem('escala-login-logo', lg); else localStorage.removeItem('escala-login-logo');
+        if(e && e.nome) localStorage.setItem('escala-login-empresa', e.nome); else localStorage.removeItem('escala-login-empresa');
+      }catch(err){}
+    }
     function renderEmpresaSelect(){
       var sel = document.getElementById('empresaSelect');
       if(!sel) return;
@@ -1326,6 +1457,7 @@ window.temaSalvo=function(chave){
           activeEmpresaId = mine || null;
         }
         renderEmpresaSelect();
+        cacheLoginLogo();
       }).catch(function(){ empresas = []; activeEmpresaId = null; });
     }
     var sbLoaded = false;   /* true quando o load inicial leu o Supabase */
@@ -4846,11 +4978,38 @@ window.temaSalvo=function(chave){
     }
 
     /* ----- Tela de login / primeiro acesso ----- */
+    (function aplicarLogoLogin(){
+      try{
+        var lg = localStorage.getItem('escala-login-logo') || '';
+        var nome = localStorage.getItem('escala-login-empresa') || '';
+        if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(lg)){
+          var img = document.getElementById('loginLogoImg');
+          var emb = document.getElementById('loginEmblem');
+          if(img && emb){ img.src = lg; emb.classList.add('has-logo'); }
+        }
+        var eyebrow = document.getElementById('loginEmpresaNome');
+        if(eyebrow && nome) eyebrow.textContent = nome;
+      }catch(err){}
+    })();
+    [['btnToggleSenha','liSenha'],['btnToggleSuSenha','suSenha']].forEach(function(par){
+      var btn = document.getElementById(par[0]);
+      var input = document.getElementById(par[1]);
+      if(!btn || !input) return;
+      btn.addEventListener('click', function(){
+        var mostrar = input.type === 'password';
+        input.type = mostrar ? 'text' : 'password';
+        btn.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+        btn.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        input.focus();
+      });
+    });
     document.getElementById('btnShowSignup').addEventListener('click', function(){
       document.getElementById('loginForm').style.display = 'none';
       document.getElementById('signupForm').style.display = '';
       document.getElementById('btnShowSignup').style.display = 'none';
       document.getElementById('btnShowLogin').style.display = '';
+      document.getElementById('loginTitle').textContent = 'Primeiro acesso';
+      document.getElementById('loginSub').textContent = 'Crie a conta do SuperAdmin para começar a usar o painel.';
       showAuthMsg('Primeiro acesso: crie a conta do SuperAdmin. Só funciona enquanto nenhum usuário existir — depois, novos usuários são criados dentro do painel, em Configurações > Usuários.', true);
     });
     document.getElementById('btnShowLogin').addEventListener('click', function(){
@@ -4858,6 +5017,8 @@ window.temaSalvo=function(chave){
       document.getElementById('loginForm').style.display = '';
       document.getElementById('btnShowLogin').style.display = 'none';
       document.getElementById('btnShowSignup').style.display = '';
+      document.getElementById('loginTitle').textContent = 'Bem-vindo';
+      document.getElementById('loginSub').textContent = 'Entre com seu usuário e senha para acessar o painel de escalas.';
       showAuthMsg('', false);
     });
     document.getElementById('loginForm').addEventListener('submit', function(ev){
@@ -5438,6 +5599,7 @@ window.temaSalvo=function(chave){
             if(empresas[i].id === empresaId) empresas[i] = row;
         }
         renderEmpresaSelect();
+        cacheLoginLogo();
         renderConfigEmpresa();
         render();
         logAcao('editou', 'configuracoes', 'editou os dados da empresa ' + nome, { empresa: nome });
@@ -5504,6 +5666,7 @@ window.temaSalvo=function(chave){
         sbLoaded = false; sbBaseline = {};
         try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
         renderEmpresaSelect();
+        cacheLoginLogo();
         if(typeof renderConfigEmpresa === 'function') renderConfigEmpresa();
         logAcao('editou', 'empresas', 'trocou para a empresa ' + empresaNome(id), { empresa: empresaNome(id) });
         toast('Empresa ativa: ' + empresaNome(id));
