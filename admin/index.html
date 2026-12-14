@@ -439,6 +439,14 @@
       .usr-compact .sp{flex:1}
       .usr-scroll{max-height:46vh;overflow-y:auto;padding-right:.15rem}
       .perm-view{display:grid;gap:.4rem;margin:.6rem 0}
+      /* Perfis de permissão: seletor discreto (Usuário/Supervisor/Administrador) */
+      .perm-profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.45rem;margin:.55rem 0 .35rem}
+      .perm-profile{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem;color:var(--ink);cursor:pointer}
+      .perm-profile b{display:block;font-size:.84rem}
+      .perm-profile small{display:block;color:var(--muted);font-size:.68rem;line-height:1.3;margin-top:.15rem}
+      .perm-profile.sel{border-color:var(--green3);background:var(--surface2);box-shadow:inset 0 0 0 1px var(--green3)}
+      .perm-profile-now{font-size:.74rem;color:var(--muted);margin:.25rem 0 .1rem}
+      .perm-profile-now b{color:var(--ink)}
       .perm-matrix-wrap{overflow:visible;margin:.6rem 0;width:100%;max-width:100%}
       .perm-matrix{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:.74rem}
       .perm-matrix th,.perm-matrix td{border:1px solid var(--line);padding:.38rem .3rem;text-align:center;vertical-align:middle;overflow-wrap:break-word;word-break:break-word}
@@ -750,11 +758,11 @@
         <button class="cfg-entry" id="btnFuncionarios" type="button"><span>👥 Funcionários<small>Cadastro, importação, seleção em massa e cargos</small></span><span class="sp"></span><span>›</span></button>
         <button class="cfg-entry" id="btnUsers" type="button"><span>🔐 Usuários<small>Acessos, permissões e minha senha</small></span><span class="sp"></span><span>›</span></button>
       </div>
-      <div style="border-top:1px solid var(--line);padding-top:.9rem;margin-top:.2rem">
+      <div id="cfgDadosEmpresaSection" style="border-top:1px solid var(--line);padding-top:.9rem;margin-top:.2rem">
         <h3 style="font-size:1rem">Dados da Empresa</h3>
         <div class="sub" id="cfgEmpresaSub">Empresa ativa: —</div>
         <div class="notice" id="cfgSqlNotice" style="display:none">Os dados da empresa ainda não estão ativados no banco. Rode o SQL <b>sql/configuracoes-empresa.sql</b> no SQL Editor do Supabase e recarregue o painel — até lá, os campos ficam só para leitura e nada é perdido.</div>
-        <div class="notice" id="cfgReadOnlyNotice" style="display:none">Somente o SuperAdmin pode alterar os dados da empresa. Você pode visualizar os dados atuais.</div>
+        <div class="notice" id="cfgReadOnlyNotice" style="display:none">Somente o Superadmin Rafael pode alterar os dados da empresa.</div>
         <div class="auth-msg" id="cfgMsg" role="alert"></div>
         <form id="cfgForm">
           <div class="fgrid">
@@ -3901,7 +3909,7 @@
       ['ocorrencias', 'Ocorrências', 'Ocorrências dos funcionários e tipos de ocorrência.', ['visualizar','editar','cadastrar','excluir']],
       ['relatorios', 'Relatórios', 'Relatórios e escala para imprimir/PDF. Só visualização faz sentido aqui.', ['visualizar']],
       ['usuarios', 'Usuários', 'Enxerga a lista e as permissões. Criar/alterar usuário é só ADMIN (SuperAdmin).', ['visualizar']],
-      ['configuracoes', 'Configurações', 'Dados da empresa e logo. Alterar é só SuperAdmin.', ['visualizar']]
+      ['configuracoes', 'Configurações', 'Dados da empresa e logo. Só o Superadmin Rafael.', ['visualizar']]
     ];
 /*PERM-PURE-START*/
     function permModuleActions(mod){
@@ -3940,6 +3948,60 @@
       if(isSuper) return true;
       var n = normalizePerms(perms);
       return !!(n[mod] && n[mod][act]);
+    }
+    /* Perfis prontos (pedido do Rafael 2026-12-14):
+       Usuário só visualiza; Supervisor cadastra/edita, nunca exclui
+       e não acessa Configurações; Administrador cadastra/edita/exclui,
+       também sem Configurações. Configurações (dados da empresa) e
+       acesso total são só do Superadmin Rafael. Administrador NÃO
+       liga super_admin. A matriz continua editável para ajuste fino;
+       mexer nela vira "Personalizado". */
+    var PERM_PROFILES = [
+      ['usuario', 'Usuário', 'Só visualiza. Não cadastra, edita nem exclui.'],
+      ['supervisor', 'Supervisor', 'Cadastra e edita. Não exclui nada e não acessa Configurações.'],
+      ['administrador', 'Administrador', 'Cadastra, edita e exclui. Sem Configurações.']
+    ];
+    function presetPerms(key){
+      var out = {};
+      PERM_MODULES.forEach(function(m){
+        out[m[0]] = {visualizar:false, editar:false, cadastrar:false, excluir:false};
+      });
+      ['escala','funcionarios','escalas','ocorrencias'].forEach(function(mod){
+        out[mod].visualizar = true;
+        if(key === 'supervisor' || key === 'administrador'){
+          out[mod].editar = true; out[mod].cadastrar = true;
+        }
+        if(key === 'administrador') out[mod].excluir = true;
+      });
+      out.relatorios.visualizar = true;
+      if(key === 'administrador') out.usuarios.visualizar = true;
+      /* usuarios/configuracoes: sem acesso p/ Usuário e Supervisor;
+         Configurações sem acesso também p/ Administrador. */
+      return normalizePerms(out);
+    }
+    function detectProfile(perms){
+      var n = normalizePerms(perms || {});
+      for(var i=0;i<PERM_PROFILES.length;i++){
+        var key = PERM_PROFILES[i][0], pre = presetPerms(key), same = true;
+        PERM_MODULES.forEach(function(m){
+          PERM_ACTIONS.forEach(function(a){
+            if(!!n[m[0]][a[0]] !== !!pre[m[0]][a[0]]) same = false;
+          });
+        });
+        if(same) return key;
+      }
+      return '';
+    }
+    function profileLabel(key){
+      for(var i=0;i<PERM_PROFILES.length;i++)
+        if(PERM_PROFILES[i][0] === key) return PERM_PROFILES[i][1];
+      return 'Personalizado';
+    }
+    function userProfileLabel(u){
+      if(!u) return 'Personalizado';
+      if(String(u.username || '').trim().toLowerCase() === 'rafael') return 'Superadmin';
+      if(u.super_admin) return 'ADMIN (SuperAdmin)';
+      return profileLabel(detectProfile(u.permissoes || {}));
     }
 /*PERM-PURE-END*/
 /*USR-PURE-START*/
@@ -3984,7 +4046,11 @@
     var refreshInFlight = null;
 
     function can2(mod, act){
-      return !!(currentUser && permAllowed(currentUser.permissoes, mod, act, isAdminUser(currentUser)));
+      if(!currentUser) return false;
+      /* Exceção Configurações: só o Superadmin Rafael, mesmo para
+         Administrador/Supervisor e mesmo com super_admin de outro. */
+      if(mod === 'configuracoes') return isOwnerUser(currentUser);
+      return permAllowed(currentUser.permissoes, mod, act, isAdminUser(currentUser));
     }
     /* Compatibilidade: chamadas antigas can('chave') seguem valendo. */
     function can(perm){
@@ -4157,6 +4223,10 @@
       show('btnEscalas', can2('escalas','visualizar'));
       show('cargoForm', can2('funcionarios','cadastrar'));
       show('btnReset', isAdminUser(currentUser));
+      /* Configurações é a porta p/ Funcionários (quem tem acesso) e
+         p/ Minha senha (todos); Dados da Empresa só aparece p/ Rafael. */
+      show('btnConfig', !!currentUser);
+      show('btnUsers', !!currentUser);
       show('btnEmpresas', canSwitchEmpresa());
       show('empresaSelect', canSwitchEmpresa() && empresas.length > 0);
     }
@@ -4304,11 +4374,48 @@
       return '<div class="perm-matrix-wrap"><table class="perm-matrix"><thead>' + head
         + '</thead><tbody>' + rows + '</tbody></table></div>'
         + '<p class="mini">Editar, cadastrar ou excluir já libera o Visualizar do módulo. '
-        + 'Relatórios é só visualização; criar/alterar usuários é só ADMIN e dados da empresa só SuperAdmin.</p>';
+        + 'Relatórios é só visualização; criar/alterar usuários é só ADMIN e Configurações (dados da empresa) é só do Superadmin Rafael.</p>';
     }
     function permCheckboxesHtml(perms, disabled){
       return permMatrixHtml(perms, !disabled, false);
     }
+    /* Seletor discreto de perfil + matriz editável (ajuste fino). */
+    function profileSelectorHtml(perms){
+      var cur = detectProfile(perms || {});
+      var cards = PERM_PROFILES.map(function(pr){
+        return '<button type="button" class="perm-profile' + (cur === pr[0] ? ' sel' : '')
+          + '" data-perm-profile="' + pr[0] + '" aria-pressed="' + (cur === pr[0]) + '">'
+          + '<b>' + esc(pr[1]) + '</b><small>' + esc(pr[2]) + '</small></button>';
+      }).join('');
+      return '<div class="perm-profiles" role="group" aria-label="Perfil de permissão">' + cards + '</div>'
+        + '<p class="perm-profile-now">Perfil atual: <b data-profile-now>' + esc(profileLabel(cur)) + '</b>'
+        + ' · Configurações (dados da empresa) é só do Superadmin Rafael. '
+        + 'Ajuste fino na matriz abaixo; mexer nela vira Personalizado.</p>';
+    }
+    function permEditorHtml(perms){
+      return '<div data-perm-scope>' + profileSelectorHtml(perms)
+        + '<div data-perm-matrix>' + permCheckboxesHtml(perms, false) + '</div></div>';
+    }
+    function refreshProfileSelector(scope){
+      if(!scope) return;
+      var cur = detectProfile(readPerms(scope));
+      scope.querySelectorAll('[data-perm-profile]').forEach(function(b){
+        var on = b.getAttribute('data-perm-profile') === cur;
+        b.classList.toggle('sel', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var now = scope.querySelector('[data-profile-now]');
+      if(now) now.textContent = profileLabel(cur);
+    }
+    document.addEventListener('click', function(ev){
+      var btn = ev.target.closest ? ev.target.closest('[data-perm-profile]') : null;
+      if(!btn) return;
+      var scope = btn.closest('[data-perm-scope]');
+      if(!scope) return;
+      var box = scope.querySelector('[data-perm-matrix]');
+      if(box) box.innerHTML = permCheckboxesHtml(presetPerms(btn.getAttribute('data-perm-profile')), false);
+      refreshProfileSelector(scope);
+    });
     function readPerms(container){
       var out = normalizePerms({});
       PERM_MODULES.forEach(function(m){
@@ -4332,6 +4439,7 @@
       if(act === 'visualizar' && !inp.checked){
         ['editar','cadastrar','excluir'].forEach(function(a){ var b = box(a); if(b) b.checked = false; });
       }
+      refreshProfileSelector(inp.closest('[data-perm-scope]'));
     });
     function showUsersMsg(msg, ok){
       var el = document.getElementById('usersMsg');
@@ -4361,7 +4469,8 @@
         return '<div class="usr-compact">'
           + '<b>' + esc(u.nome || u.username) + '</b>'
           + (isSelf ? '<small>(você)</small>' : '')
-          + (isAdminUser(u) ? '<span class="super-badge">ADMIN</span>' : '')
+          + (isAdminUser(u) ? '<span class="super-badge">' + esc(userProfileLabel(u)) + '</span>'
+              : '<small>' + esc(userProfileLabel(u)) + '</small>')
           + (u.ativo === false ? '<span class="inactive-badge">Desativado</span>' : '')
           + (empresaNome(u.empresa_id) ? '<small>' + esc(empresaNome(u.empresa_id)) + '</small>' : '')
           + '<span class="sp"></span>'
@@ -4395,7 +4504,9 @@
       var body = document.getElementById('upBody');
       var actions = document.getElementById('upActions');
       if(!upEditing){
-        body.innerHTML = permMatrixHtml(u.permissoes || {}, false, isAdminUser(u))
+        body.innerHTML = '<p class="perm-profile-now">Perfil: <b>' + esc(userProfileLabel(u)) + '</b>'
+          + (isOwnerUser(u) ? ' · acesso total, incluindo Configurações' : '') + '</p>'
+          + permMatrixHtml(u.permissoes || {}, false, isAdminUser(u))
         + (canEditUsers(currentUser) ? ''
           : '<p class="mini">Somente usuário ADMIN (SuperAdmin) pode alterar permissões.</p>');
         actions.innerHTML = '<button type="button" class="btn btn-soft" data-close>Fechar</button>'
@@ -4409,7 +4520,10 @@
       var empOpts = empresas.map(function(e){
         return '<option value="' + esc(e.id) + '"' + (e.id === u.empresa_id ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
       }).join('');
-      body.innerHTML = '<div id="upPerms">' + permCheckboxesHtml(u.permissoes || {}, false)
+      body.innerHTML = '<div id="upPerms">' + (isOwnerUser(u)
+          ? '<p class="perm-profile-now">Perfil: <b>Superadmin</b> · acesso total, incluindo Configurações.</p>'
+            + permCheckboxesHtml(u.permissoes || {}, false)
+          : permEditorHtml(u.permissoes || {}))
         + '<label><input type="checkbox" data-super="1"' + (isAdminUser(u) ? ' checked' : '')
         + (isOwnerUser(u) ? ' disabled title="Dono do sistema: ADMIN permanente"'
           : lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
@@ -4434,7 +4548,8 @@
       if(!u) return;
       var superInp = document.querySelector('#upPerms input[data-super]');
       var want = {
-        permissoes: readPerms(document.getElementById('upPerms')),
+        permissoes: (function(){ var pp = readPerms(document.getElementById('upPerms'));
+          pp._perfil = detectProfile(pp) || 'personalizado'; return pp; })(),
         super_admin: isOwnerUser(u) ? true : (superInp ? !!superInp.checked : !!u.super_admin),
         ativo: !!document.getElementById('upAtivo').checked,
         empresa_id: document.getElementById('upEmpresa').value || u.empresa_id
@@ -4538,7 +4653,8 @@
         escalas: sup || n.escalas.visualizar,
         usuarios: !!user,
         usuariosAdmin: sup,  /* ADMIN: só SuperAdmin altera usuários */
-        dadosEmpresaEditar: sup,
+        dadosEmpresa: !!(user && String(user.username || '').trim().toLowerCase() === 'rafael'),
+        dadosEmpresaEditar: !!(user && String(user.username || '').trim().toLowerCase() === 'rafael'),
         empresas: !!(user && sup && String(user.username || '').trim().toLowerCase() === 'rafael')
       };
     }
@@ -4585,14 +4701,16 @@
     }
     function renderConfigEmpresa(){
       var e = activeEmpresa();
-      var canEdit = isAdminUser(currentUser) && empresaCfgOk && !!e;
+      var sec = document.getElementById('cfgDadosEmpresaSection');
+      if(sec) sec.style.display = isOwnerUser(currentUser) ? '' : 'none';
+      var canEdit = isOwnerUser(currentUser) && empresaCfgOk && !!e;
       var sub = document.getElementById('cfgEmpresaSub');
       if(sub) sub.textContent = 'Empresa ativa: ' + (e ? e.nome : '—')
         + ' · nome, CNPJ, telefone e logo saem nos relatórios e nas escalas impressas.';
       var sqlN = document.getElementById('cfgSqlNotice');
       if(sqlN) sqlN.style.display = empresaCfgOk ? 'none' : 'block';
       var roN = document.getElementById('cfgReadOnlyNotice');
-      if(roN) roN.style.display = (empresaCfgOk && !isAdminUser(currentUser)) ? 'block' : 'none';
+      if(roN) roN.style.display = (empresaCfgOk && !isOwnerUser(currentUser)) ? 'block' : 'none';
       var nomeEl = document.getElementById('cfgNome');
       if(!nomeEl) return;
       nomeEl.value = e ? (e.nome || '') : '';
@@ -4668,7 +4786,7 @@
       ev.preventDefault();
       var e = activeEmpresa();
       if(!empresaCfgOk){ showCfgMsg('Rode o SQL sql/configuracoes-empresa.sql no Supabase para ativar os dados da empresa.', false); return; }
-      if(!isAdminUser(currentUser)){ showCfgMsg('Somente o SuperAdmin pode alterar os dados da empresa.', false); return; }
+      if(!isOwnerUser(currentUser)){ showCfgMsg('Somente o Superadmin Rafael pode alterar os dados da empresa.', false); return; }
       if(!e){ showCfgMsg('Nenhuma empresa ativa selecionada.', false); return; }
       var nome = document.getElementById('cfgNome').value.trim();
       var cnpj = cfgDigits(document.getElementById('cfgCnpj').value);
@@ -4821,7 +4939,7 @@
       document.getElementById('npSenha2').value = '';
       if(admin){
         document.getElementById('nuPerms').innerHTML =
-          permCheckboxesHtml({ escala:{visualizar:true} }, false);
+          permEditorHtml(presetPerms('usuario'));
         var nuEmp = document.getElementById('nuEmpresa');
         var opts = canSwitchEmpresa() ? empresas
           : empresas.filter(function(e){ return e.id === activeEmpresaId; });
@@ -4849,6 +4967,7 @@
       var username = normUsername(document.getElementById('nuUsuario').value);
       var senha = document.getElementById('nuSenha').value;
       var perms = readPerms(document.getElementById('nuPerms'));
+      perms._perfil = detectProfile(perms) || 'personalizado';
       if(!nome){ showUsersMsg('Informe o nome completo do usuário.', false); return; }
       if(!validUsername(username)){ showUsersMsg(USERNAME_HINT, false); return; }
       if(senha.length < 6){ showUsersMsg('A senha inicial precisa ter pelo menos 6 caracteres.', false); return; }
@@ -4892,7 +5011,7 @@
           document.getElementById('nuUsuario').value = '';
           document.getElementById('nuSenha').value = '';
           document.getElementById('nuPerms').innerHTML =
-            permCheckboxesHtml({ escala:{visualizar:true} }, false);
+            permEditorHtml(presetPerms('usuario'));
           showUsersMsg('Usuário @' + username + ' criado. Passe a senha inicial para a pessoa; ela pode trocar depois em Usuários &gt; Minha senha.'
             + (d.access_token ? '' : ' Atenção: a confirmação de email ainda está ligada no Supabase — desligue "Confirm email" em Authentication > Providers > Email, senão o usuário não consegue entrar.'), true);
           loadUsers();
