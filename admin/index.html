@@ -189,6 +189,17 @@
       .imp-badge-warn{background:var(--red-soft,#5a231f);color:var(--red-ink,#f2b8b0);border-color:var(--red)}
       .imp-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.55rem 0}
 
+      /* Configurações / dados da empresa / submenus */
+      .cfg-entries{display:grid;grid-template-columns:1fr;gap:.5rem;margin:.7rem 0}
+      @media(min-width:640px){.cfg-entries{grid-template-columns:1fr 1fr}}
+      .cfg-entry{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;color:var(--ink);font-weight:800;font-size:.88rem;min-height:52px}
+      .cfg-entry small{display:block;font-weight:600;color:var(--muted);font-size:.7rem;margin-top:.1rem}
+      .cfg-entry .sp{flex:1}
+      .cfg-logo-row{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+      .cfg-logo-prev{width:76px;height:76px;object-fit:contain;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px}
+      .cfg-logo-empty{width:76px;height:76px;display:flex;align-items:center;justify-content:center;background:var(--surface2);border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.66rem;font-weight:800;text-align:center;padding:.3rem}
+      input:disabled{opacity:.55}
+
       /* Seleção em massa de funcionários */
       .bulk-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:-.3rem 0 .65rem}
       .bulk-tools .hint{font-size:.74rem;color:var(--muted);font-weight:700}
@@ -336,6 +347,9 @@
         #printSheet{display:block !important;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
         #printSheet .ps-head{border-bottom:2px solid #bd942a;padding-bottom:6px;margin-bottom:8px}
         #printSheet .ps-brand{font-size:9px;letter-spacing:.28em;color:#bd942a;font-weight:800;text-transform:uppercase}
+        #printSheet .ps-head-in{display:flex;gap:12px;align-items:center}
+        #printSheet .ps-logo{max-width:120px;max-height:56px;object-fit:contain;flex:none}
+        #printSheet .ps-company{font-size:10px;color:#444;margin-top:2px}
         #printSheet .ps-head h1{font-size:18px;color:#0d2f24;margin:3px 0 1px;font-family:Georgia,serif}
         #printSheet .ps-head p{font-size:10px;color:#555;margin:0}
         #printSheet .ps-kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
@@ -454,13 +468,10 @@
         <div class="menu-wrap">
           <button class="tbtn" id="btnMenu" type="button" aria-haspopup="true" aria-expanded="false">☰ Menu</button>
           <div class="menu-drop hidden" id="menuDrop">
-            <button class="menu-item" id="btnFuncionarios" type="button">Funcionários</button>
-            <button class="menu-item" id="btnCargos" type="button">Cargos</button>
-            <button class="menu-item" id="btnCategorias" type="button">Categorias de escala</button>
+            <button class="menu-item" id="btnConfig" type="button">⚙ Configurações</button>
             <button class="menu-item" id="btnEscalas" type="button">Escalas / Padrões</button>
             <button class="menu-item" id="btnOcc" type="button">Ocorrências</button>
             <button class="menu-item" id="btnReports" type="button">Relatórios</button>
-            <button class="menu-item" id="btnUsers" type="button">Usuários</button>
             <button class="menu-item" id="btnEmpresas" type="button">Empresas</button>
             <button class="menu-item" id="btnReset" type="button">Restaurar exemplo</button>
           </div>
@@ -669,9 +680,50 @@
       </div>
     </div></div>
 
-    <!-- Modal: funcionários (menu Funcionários) -->
+    <!-- Modal: configurações (dados da empresa + Funcionários + Usuários) -->
+    <div class="overlay" id="ovConfig"><div class="sheet sheet-wide">
+      <h3>Configurações</h3>
+      <div class="sub">Dados da empresa ativa (saem nos relatórios e nas escalas impressas) e acessos rápidos de administração.</div>
+      <div class="cfg-entries">
+        <button class="cfg-entry" id="btnFuncionarios" type="button"><span>👥 Funcionários<small>Cadastro, importação, seleção em massa e cargos</small></span><span class="sp"></span><span>›</span></button>
+        <button class="cfg-entry" id="btnUsers" type="button"><span>🔐 Usuários<small>Acessos, permissões e minha senha</small></span><span class="sp"></span><span>›</span></button>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:.9rem;margin-top:.2rem">
+        <h3 style="font-size:1rem">Dados da Empresa</h3>
+        <div class="sub" id="cfgEmpresaSub">Empresa ativa: —</div>
+        <div class="notice" id="cfgSqlNotice" style="display:none">Os dados da empresa ainda não estão ativados no banco. Rode o SQL <b>sql/configuracoes-empresa.sql</b> no SQL Editor do Supabase e recarregue o painel — até lá, os campos ficam só para leitura e nada é perdido.</div>
+        <div class="notice" id="cfgReadOnlyNotice" style="display:none">Somente o SuperAdmin pode alterar os dados da empresa. Você pode visualizar os dados atuais.</div>
+        <div class="auth-msg" id="cfgMsg" role="alert"></div>
+        <form id="cfgForm">
+          <div class="fgrid">
+            <div><label for="cfgNome">Nome da empresa *</label><input id="cfgNome" autocomplete="off" placeholder="Ex.: Hospital Santa Casa" /></div>
+            <div class="fgrid2">
+              <div><label for="cfgCnpj">CNPJ</label><input id="cfgCnpj" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" /></div>
+              <div><label for="cfgTelefone">Telefone / WhatsApp</label><input id="cfgTelefone" inputmode="tel" autocomplete="off" placeholder="(00) 00000-0000" /></div>
+            </div>
+            <div><label for="cfgLogoFile">Logo da empresa (sai nos relatórios e nas escalas)</label>
+              <div class="cfg-logo-row">
+                <div id="cfgLogoPrev"><div class="cfg-logo-empty">SEM LOGO</div></div>
+                <div style="flex:1;min-width:180px">
+                  <input id="cfgLogoFile" type="file" accept="image/*" />
+                  <button class="btn btn-soft btn-sm" type="button" id="cfgLogoRemove" style="display:none;margin-top:.45rem">Remover logo</button>
+                  <p class="mini" style="margin-top:.35rem">A imagem é reduzida no aparelho antes de salvar. PNG com fundo transparente fica melhor no relatório.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-soft" type="button" data-close>Fechar</button>
+            <button class="btn btn-gold" type="submit" id="btnSaveCfg">Salvar dados da empresa</button>
+          </div>
+        </form>
+      </div>
+    </div></div>
+
+    <!-- Modal: funcionários (Configurações > Funcionários) -->
     <div class="overlay" id="ovFuncionarios"><div class="sheet sheet-wide">
       <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
+        <button class="btn btn-soft btn-sm" id="btnCargos" type="button">Cargos</button>
         <button class="btn btn-soft btn-sm" id="btnImportEmp" type="button">⬆ Importar arquivo</button>
         <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo funcionário</button>
       </div>
@@ -747,7 +799,7 @@
     <!-- Modal: empresas (menu Empresas, só SuperAdmin) -->
     <div class="overlay" id="ovEmpresas"><div class="sheet sheet-wide">
       <h3>Empresas</h3>
-      <div class="sub">Cada empresa tem a própria escala, funcionários e usuários — os dados ficam isolados no banco. Para montar a escala de uma empresa, selecione ela na barra superior (ou toque em “Usar esta”) e trabalhe normalmente. Depois crie os usuários dela em Menu &gt; Usuários, escolhendo a empresa no cadastro.</div>
+      <div class="sub">Cada empresa tem a própria escala, funcionários e usuários — os dados ficam isolados no banco. Para montar a escala de uma empresa, selecione ela na barra superior (ou toque em “Usar esta”) e trabalhe normalmente. Depois crie os usuários dela em Configurações &gt; Usuários, escolhendo a empresa no cadastro.</div>
       <div class="auth-msg" id="empresasMsg" role="alert"></div>
       <div id="empresasList"></div>
       <div class="sec-head" style="margin-top:1rem"><h3 style="font-size:.95rem">Nova empresa</h3></div>
@@ -763,7 +815,7 @@
       </form>
     </div></div>
 
-    <!-- Modal: cargos (menu Cargos) -->
+    <!-- Modal: cargos (Funcionários > Cargos) -->
     <div class="overlay" id="ovCargos"><div class="sheet">
       <h3>Cargos</h3>
       <div class="sub">Crie aqui e escolha no cadastro do funcionário.</div>
@@ -779,7 +831,7 @@
       </div>
     </div></div>
 
-    <!-- Modal: categorias de escala (setores) -->
+    <!-- Modal: categorias de escala (Escalas / Padrões > Categorias) -->
     <div class="overlay" id="ovCategorias"><div class="sheet sheet-wide">
       <h3>Categorias de escala</h3>
       <div class="sub">Setores da empresa (ex.: Enfermeiros e Técnicos de Enfermagem, Recepção, Farmácia). Depois escolha a categoria no cadastro de cada funcionário e filtre a planilha e os relatórios por ela.</div>
@@ -809,6 +861,7 @@
       <div class="sub">Padrões de trabalho da empresa: 5x2 (folga fixa ou rodízio), 6x1, 6x2, 12x36, 12x42, 12x44 e personalizado — tudo editável. Depois atribua o padrão, o turno e o início do ciclo no cadastro de cada funcionário. No 12x42/12x44, plantão de 12h + descanso de 42h/44h faz o próximo plantão começar 6h/8h mais tarde a cada ciclo; o dia é T quando um plantão começa naquele dia.</div>
       <div class="notice" id="scNotice" style="display:none">Os padrões novos ainda não estão ativados no banco. Rode o SQL <b>sql/categorias-escala.sql</b> no SQL Editor do Supabase e recarregue o painel — até lá, tudo continua funcionando como hoje.</div>
       <div class="sheet-actions" style="margin:.2rem 0 .8rem">
+        <button class="btn btn-soft btn-sm" id="btnCategorias" type="button">Categorias de escala</button>
         <button class="btn btn-green btn-sm" id="btnScaleTemplate" type="button">Criar padrões do hospital (12x36, 12x42, 12x44, 5x2)</button>
         <button class="btn btn-soft btn-sm" id="btnNewScale" type="button">+ Novo padrão</button>
       </div>
@@ -3597,9 +3650,7 @@
         d.cov.forEach(function(c){ pCov += '<td class="num">'+c.work+'</td>'; });
         pCov += '<td class="num num-T">'+t.T+'</td><td class="num num-F">'+(t.F + t.FER + t.FC)+'</td><td class="num">'+fmtHoras(t.hours)+'</td></tr>';
         document.getElementById('printSheet').innerHTML =
-          '<div class="ps-head"><div class="ps-brand">'+esc(empresaNome(activeEmpresaId)||'Escala de Funcionários')+'</div>'
-          + '<h1>Escala de Funcionários</h1>'
-          + '<p>Escala do mês · '+esc(repMonthTitle(d.y, d.m))+(filterLabel() ? ' · '+esc(filterLabel()) : '')+'</p></div>'
+          empresaPrintHead('Escala do mês · '+esc(repMonthTitle(d.y, d.m))+(filterLabel() ? ' · '+esc(filterLabel()) : ''))
           + '<table class="pscale">'+pCol+'<thead>'+pH1+pH2+'</thead><tbody>'+pRows+'</tbody><tfoot>'+pCov+'</tfoot></table>'
           + '<div class="ps-legend"><span class="psc lg psc-T">T</span> Trabalha &nbsp; <span class="psc lg psc-F">F</span> Folga &nbsp; <span class="psc lg psc-AT">AT</span> Atestado &nbsp; <span class="psc lg psc-FER">FE</span> Férias &nbsp; <span class="psc lg psc-FC">FC</span> Folga coletiva &nbsp; <span class="psc lg psc-FA">FA</span> Falta &nbsp;·&nbsp; Cor forte = marcado à mão · cor clara = padrão da escala</div>'
           + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
@@ -3643,9 +3694,7 @@
           + '</tbody></table>';
       }
       document.getElementById('printSheet').innerHTML =
-        '<div class="ps-head"><div class="ps-brand">'+esc(empresaNome(activeEmpresaId)||'Escala de Funcionários')+'</div>'
-        + '<h1>Escala de Funcionários</h1>'
-        + '<p>'+esc(repTypeLabel())+' · '+esc(repMonthTitle(d.y, d.m))+(filterLabel() ? ' · '+esc(filterLabel()) : '')+'</p></div>'
+        empresaPrintHead(esc(repTypeLabel())+' · '+esc(repMonthTitle(d.y, d.m))+(filterLabel() ? ' · '+esc(filterLabel()) : ''))
         + kpis + body
         + '<div class="ps-foot"><div class="ps-sign"><div>Conferido e aprovado por: ______________________________</div>'
         + '<div>Data: ______ / ______ / __________</div></div>'
@@ -3739,7 +3788,7 @@
        Auth usa um email interno invisível (usuario@example.com).
        O primeiro cadastro (tabela "usuarios" vazia) vira SuperAdmin.
        Depois, só quem tem a permissão "gerenciar_usuarios" (ou o
-       SuperAdmin) cria usuários no menu Usuários. A sessão fica em
+       SuperAdmin) cria usuários em Configurações > Usuários. A sessão fica em
        localStorage neste aparelho; os dados continuam no Supabase. */
     var LS_AUTH = 'escalaAdmin.auth.v1';
     var PERMS = [
@@ -3751,7 +3800,7 @@
       ['gerenciar_usuarios', 'Gerenciar usuários']
     ];
     var currentUser = null;  /* linha de public.usuarios de quem logou */
-    var usersCache = [];     /* última lista carregada no menu Usuários */
+    var usersCache = [];     /* última lista carregada em Configurações > Usuários */
     var appLoaded = false;   /* load() inicial já rodou após o login */
     var refreshTimer = null;
     var refreshInFlight = null;
@@ -3857,7 +3906,7 @@
         .then(function(r2){
           if(isUsuariosTableMissing(r2)) throw { code:'no-table', message:NO_TABLE_MSG };
           if(r2.status >= 400) throw { code:'db', message:'Não foi possível verificar seu acesso (erro ' + r2.status + '). Tente de novo.' };
-          if((r2.data || []).length) throw { code:'no-access', message:'Usuário sem acesso — peça ao SuperAdmin para criar seu usuário no menu Usuários.' };
+          if((r2.data || []).length) throw { code:'no-access', message:'Usuário sem acesso — peça ao SuperAdmin para criar seu usuário em Configurações > Usuários.' };
           var row = { id: uid, username: authSession.username,
             nome: (nomePrimeiroAcesso || '').trim() || authSession.username,
             super_admin: true, permissoes: allPerms(), ativo: true };
@@ -3946,7 +3995,7 @@
       document.getElementById('signupForm').style.display = '';
       document.getElementById('btnShowSignup').style.display = 'none';
       document.getElementById('btnShowLogin').style.display = '';
-      showAuthMsg('Primeiro acesso: crie a conta do SuperAdmin. Só funciona enquanto nenhum usuário existir — depois, novos usuários são criados dentro do painel, no menu Usuários.', true);
+      showAuthMsg('Primeiro acesso: crie a conta do SuperAdmin. Só funciona enquanto nenhum usuário existir — depois, novos usuários são criados dentro do painel, em Configurações > Usuários.', true);
     });
     document.getElementById('btnShowLogin').addEventListener('click', function(){
       document.getElementById('signupForm').style.display = 'none';
@@ -4128,6 +4177,221 @@
         }
       });
     }
+
+    /* ----- Configurações: dados da empresa (nome/CNPJ/telefone/logo) -----
+       Menu limpo: Funcionários e Usuários viraram secundários de
+       Configurações; Cargos fica dentro de Funcionários e
+       Categorias dentro de Escalas / Padrões. Os dados da empresa
+       ficam na linha da empresa ATIVA em public.empresas e a logo
+       sai no cabeçalho dos relatórios/escala impressa.
+       Edição: só SuperAdmin — é quem o RLS de empresas permite
+       gravar (policy empresas_super_admin); os demais só veem.
+       Antes do sql/configuracoes-empresa.sql, a sonda falha e o
+       formulário fica somente leitura, sem quebrar nada. */
+/*CFG-PURE-START*/
+    function cfgDigits(v){ return String(v == null ? '' : v).replace(/\D/g, ''); }
+    function maskCnpj(v){
+      var d = cfgDigits(v).slice(0, 14);
+      if(d.length > 12) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/, '$1.$2.$3/$4-$5');
+      if(d.length > 8) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{0,4}).*/, '$1.$2.$3/$4');
+      if(d.length > 5) return d.replace(/^(\d{2})(\d{3})(\d{0,3}).*/, '$1.$2.$3');
+      if(d.length > 2) return d.replace(/^(\d{2})(\d{0,3}).*/, '$1.$2');
+      return d;
+    }
+    function validCnpj(v){
+      var d = cfgDigits(v);
+      if(d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+      function dig(pos){
+        var soma = 0, peso = pos - 7;
+        for(var i = 0; i < pos; i++){ soma += (+d[i]) * peso--; if(peso < 2) peso = 9; }
+        var r = soma % 11;
+        return r < 2 ? 0 : 11 - r;
+      }
+      return dig(12) === +d[12] && dig(13) === +d[13];
+    }
+    function maskTelefone(v){
+      var d = cfgDigits(v).slice(0, 11);
+      if(d.length > 10) return d.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3');
+      if(d.length > 6) return d.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+      if(d.length > 2) return d.replace(/^(\d{2})(\d{0,5}).*/, '($1) $2');
+      if(d.length) return '(' + d;
+      return '';
+    }
+    /* Quem vê o quê no menu reorganizado (testável isolado). */
+    function cfgMenuVisibility(user, perms){
+      var sup = !!(user && user.super_admin);
+      var p = perms || {};
+      return {
+        configuracoes: !!user,
+        funcionarios: sup || !!p.gerenciar_funcionarios,
+        cargos: sup || !!p.gerenciar_funcionarios,
+        categorias: sup || !!p.gerenciar_funcionarios,
+        escalas: sup || !!p.gerenciar_funcionarios,
+        usuarios: !!user,
+        usuariosAdmin: sup || !!p.gerenciar_usuarios,
+        dadosEmpresaEditar: sup,
+        empresas: !!(user && sup && user.username === 'rafael')
+      };
+    }
+/*CFG-PURE-END*/
+    var empresaCfgOk = false;   /* colunas cnpj/telefone/logo existem */
+    var cfgLogoData = null;     /* logo escolhida, ainda não salva */
+    var cfgLogoTouched = false;
+    function activeEmpresa(){
+      for(var i = 0; i < empresas.length; i++) if(empresas[i].id === activeEmpresaId) return empresas[i];
+      return null;
+    }
+    function probeEmpresaCfg(){
+      return sbGet('empresas', '?select=cnpj,telefone,logo&limit=1')
+        .then(function(){ empresaCfgOk = true; })
+        .catch(function(){ empresaCfgOk = false; });
+    }
+    function empresaPrintHead(subHtml){
+      var e = activeEmpresa() || {};
+      var nome = e.nome || empresaNome(activeEmpresaId) || 'Escala de Funcionários';
+      var dados = [];
+      if(e.cnpj) dados.push('CNPJ ' + esc(maskCnpj(e.cnpj)));
+      if(e.telefone) dados.push('Tel. ' + esc(maskTelefone(e.telefone)));
+      var logo = e.logo ? '<img class="ps-logo" src="' + esc(e.logo) + '" alt="Logo da empresa" />' : '';
+      return '<div class="ps-head"><div class="ps-head-in">' + logo
+        + '<div><div class="ps-brand">' + esc(nome) + '</div>'
+        + '<h1>Escala de Funcionários</h1>'
+        + (dados.length ? '<p class="ps-company">' + dados.join(' · ') + '</p>' : '')
+        + '<p>' + subHtml + '</p></div></div></div>';
+    }
+    function showCfgMsg(msg, ok){
+      var el = document.getElementById('cfgMsg');
+      if(!el) return;
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function renderCfgLogoPrev(){
+      var box = document.getElementById('cfgLogoPrev');
+      var rm = document.getElementById('cfgLogoRemove');
+      if(!box) return;
+      box.innerHTML = cfgLogoData
+        ? '<img class="cfg-logo-prev" src="' + esc(cfgLogoData) + '" alt="Logo da empresa" />'
+        : '<div class="cfg-logo-empty">SEM LOGO</div>';
+      if(rm) rm.style.display = cfgLogoData ? '' : 'none';
+    }
+    function renderConfigEmpresa(){
+      var e = activeEmpresa();
+      var canEdit = !!(currentUser && currentUser.super_admin) && empresaCfgOk && !!e;
+      var sub = document.getElementById('cfgEmpresaSub');
+      if(sub) sub.textContent = 'Empresa ativa: ' + (e ? e.nome : '—')
+        + ' · nome, CNPJ, telefone e logo saem nos relatórios e nas escalas impressas.';
+      var sqlN = document.getElementById('cfgSqlNotice');
+      if(sqlN) sqlN.style.display = empresaCfgOk ? 'none' : 'block';
+      var roN = document.getElementById('cfgReadOnlyNotice');
+      if(roN) roN.style.display = (empresaCfgOk && !(currentUser && currentUser.super_admin)) ? 'block' : 'none';
+      var nomeEl = document.getElementById('cfgNome');
+      if(!nomeEl) return;
+      nomeEl.value = e ? (e.nome || '') : '';
+      document.getElementById('cfgCnpj').value = e && e.cnpj ? maskCnpj(e.cnpj) : '';
+      document.getElementById('cfgTelefone').value = e && e.telefone ? maskTelefone(e.telefone) : '';
+      cfgLogoData = e && e.logo ? e.logo : null;
+      cfgLogoTouched = false;
+      var fileEl = document.getElementById('cfgLogoFile');
+      if(fileEl) fileEl.value = '';
+      ['cfgNome','cfgCnpj','cfgTelefone','cfgLogoFile'].forEach(function(id){
+        document.getElementById(id).disabled = !canEdit;
+      });
+      var saveBtn = document.getElementById('btnSaveCfg');
+      if(saveBtn) saveBtn.style.display = canEdit ? '' : 'none';
+      renderCfgLogoPrev();
+      var rm = document.getElementById('cfgLogoRemove');
+      if(rm) rm.disabled = !canEdit;
+    }
+    function downscaleLogo(file, cb){
+      var reader = new FileReader();
+      reader.onerror = function(){ cb(null); };
+      reader.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ cb(null); };
+        img.onload = function(){
+          try{
+            var max = 512, scale = Math.min(1, max / Math.max(img.width, img.height));
+            var cw = Math.max(1, Math.round(img.width * scale));
+            var ch = Math.max(1, Math.round(img.height * scale));
+            var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+            cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+            cb(cv.toDataURL('image/png'));
+          }catch(err){ cb(null); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    document.getElementById('btnConfig').addEventListener('click', function(){
+      showCfgMsg('', false);
+      probeEmpresaCfg().then(function(){
+        /* Recarrega as empresas para pegar cnpj/telefone/logo
+           atuais (loadEmpresas usa select=*). */
+        return loadEmpresas();
+      }).then(function(){
+        applyPermissions();
+        renderConfigEmpresa();
+        openOv('ovConfig');
+      });
+    });
+    document.getElementById('cfgCnpj').addEventListener('input', function(){
+      this.value = maskCnpj(this.value);
+    });
+    document.getElementById('cfgTelefone').addEventListener('input', function(){
+      this.value = maskTelefone(this.value);
+    });
+    document.getElementById('cfgLogoFile').addEventListener('change', function(){
+      var f = this.files && this.files[0];
+      if(!f) return;
+      downscaleLogo(f, function(dataUrl){
+        if(!dataUrl){ toast('Não foi possível ler essa imagem.'); return; }
+        cfgLogoData = dataUrl; cfgLogoTouched = true;
+        renderCfgLogoPrev();
+      });
+    });
+    document.getElementById('cfgLogoRemove').addEventListener('click', function(){
+      cfgLogoData = null; cfgLogoTouched = true;
+      var fileEl = document.getElementById('cfgLogoFile');
+      if(fileEl) fileEl.value = '';
+      renderCfgLogoPrev();
+    });
+    document.getElementById('cfgForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var e = activeEmpresa();
+      if(!empresaCfgOk){ showCfgMsg('Rode o SQL sql/configuracoes-empresa.sql no Supabase para ativar os dados da empresa.', false); return; }
+      if(!(currentUser && currentUser.super_admin)){ showCfgMsg('Somente o SuperAdmin pode alterar os dados da empresa.', false); return; }
+      if(!e){ showCfgMsg('Nenhuma empresa ativa selecionada.', false); return; }
+      var nome = document.getElementById('cfgNome').value.trim();
+      var cnpj = cfgDigits(document.getElementById('cfgCnpj').value);
+      var telefone = cfgDigits(document.getElementById('cfgTelefone').value);
+      if(!nome){ showCfgMsg('Informe o nome da empresa.', false); return; }
+      if(cnpj && !validCnpj(cnpj)
+        && !window.confirm('O CNPJ ' + maskCnpj(cnpj) + ' parece inválido (dígito verificador não confere). Salvar mesmo assim?')) return;
+      var btn = document.getElementById('btnSaveCfg');
+      btn.disabled = true; showCfgMsg('Salvando…', true);
+      var empresaId = e.id;
+      sbReq('empresas', { method:'PATCH', query:'?id=eq.' + encodeURIComponent(empresaId),
+        body:{ nome:nome, cnpj:cnpj || null, telefone:telefone || null, logo:cfgLogoData || null },
+        prefer:'return=representation' })
+      .then(function(rows){
+        btn.disabled = false;
+        var row = rows && rows[0];
+        if(row){
+          for(var i = 0; i < empresas.length; i++)
+            if(empresas[i].id === empresaId) empresas[i] = row;
+        }
+        renderEmpresaSelect();
+        renderConfigEmpresa();
+        render();
+        showCfgMsg('Dados da empresa salvos. A logo já sai nos relatórios e nas escalas impressas.', true);
+        toast('Dados da empresa salvos.');
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        showCfgMsg('Não foi possível salvar (' + (err && err.message ? err.message : 'erro desconhecido') + ').', false);
+      });
+    });
+
     /* ----- Menu suspenso da barra superior ----- */
     var menuDrop = document.getElementById('menuDrop');
     var btnMenu = document.getElementById('btnMenu');
@@ -4177,6 +4441,7 @@
       activeEmpresaId = id;
       try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
       renderEmpresaSelect();
+      if(typeof renderConfigEmpresa === 'function') renderConfigEmpresa();
       toast('Empresa ativa: ' + empresaNome(id));
       load().then(function(){ render(); });
     }
@@ -4225,7 +4490,7 @@
           applyPermissions();
           renderEmpresas();
           var nova = rows && rows[0];
-          showEmpresasMsg('Empresa "' + nome + '" criada. Toque em "Usar esta" para montar a escala dela e crie os usuários dela em Menu > Usuários.', true);
+          showEmpresasMsg('Empresa "' + nome + '" criada. Toque em "Usar esta" para montar a escala dela e crie os usuários dela em Configurações > Usuários.', true);
           if(nova) switchEmpresa(nova.id);
           renderEmpresas();
         });
