@@ -1984,12 +1984,15 @@
         closeOv(ov);
       });
     });
-    document.querySelectorAll('[data-close]').forEach(function(b){
-      b.addEventListener('click', function(){
-        var ov = b.closest('.overlay');
-        if(ov && ov.id === 'ovFuncionarios' && typeof bulkReset === 'function'){ bulkReset(); renderEmployees(); }
-        closeOv(ov);
-      });
+    /* Delegação: vale também para botões [data-close] criados depois (ex.: Fechar
+       do modal de Permissões, montado via innerHTML a cada abertura). */
+    document.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('[data-close]') : null;
+      if(!b) return;
+      var ov = b.closest('.overlay');
+      if(!ov) return;
+      if(ov.id === 'ovFuncionarios' && typeof bulkReset === 'function'){ bulkReset(); renderEmployees(); }
+      closeOv(ov);
     });
     var editingEmp = null;
     function openEmpForm(e){
