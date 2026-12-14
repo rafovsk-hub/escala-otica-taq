@@ -474,6 +474,13 @@
       .perm-item b{font-size:.82rem;display:block}
       .perm-item small{color:var(--muted);font-size:.7rem}
       .perm-item.off{opacity:.55}
+      .logs-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:.6rem 0}
+      .logs-wrap{overflow:auto;max-height:52vh;border:1px solid var(--line);border-radius:12px}
+      .logs-table{width:100%;border-collapse:collapse;font-size:.76rem;min-width:680px}
+      .logs-table th,.logs-table td{border-bottom:1px solid var(--line);padding:.42rem .5rem;text-align:left;vertical-align:top}
+      .logs-table th{background:var(--surface2);color:var(--ink);position:sticky;top:0}
+      .logs-table td{color:var(--muted)} .logs-table td b{color:var(--ink)}
+      .logs-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}
       .cell:disabled{cursor:default}
       .cell:disabled:hover{outline:none}
     </style>
@@ -696,7 +703,7 @@
     <div class="overlay" id="ovUsers"><div class="sheet sheet-users">
       <h3>Usuários</h3>
       <div id="usersAdminSection">
-      <div class="sub">Toque em <b>Permissões</b> para ver o que cada usuário pode fazer. Somente usuário <b>ADMIN</b> (SuperAdmin) cria usuários e altera permissões de outras pessoas. Para tirar o acesso de alguém, desative o usuário — excluir de verdade só pelo painel do Supabase.</div>
+      <div class="sub">Toque em <b>Permissões</b> para ver o que cada usuário pode fazer. <b>Administrador</b> e <b>ADMIN</b> (SuperAdmin) criam usuários e alteram permissões de outras pessoas — sem liberar Configurações, que é só do Superadmin Rafael. Para tirar o acesso de alguém, desative o usuário — excluir de verdade só pelo painel do Supabase.</div>
       <div class="auth-msg" id="usersMsg" role="alert"></div>
       <div style="display:flex;gap:.45rem;align-items:center;margin:.5rem 0">
         <input id="usersSearch" type="search" autocomplete="off" placeholder="Buscar por nome ou usuário…" style="flex:1" />
@@ -757,6 +764,7 @@
       <div class="cfg-entries">
         <button class="cfg-entry" id="btnFuncionarios" type="button"><span>👥 Funcionários<small>Cadastro, importação, seleção em massa e cargos</small></span><span class="sp"></span><span>›</span></button>
         <button class="cfg-entry" id="btnUsers" type="button"><span>🔐 Usuários<small>Acessos, permissões e minha senha</small></span><span class="sp"></span><span>›</span></button>
+        <button class="cfg-entry" id="btnLogs" type="button" style="display:none"><span>🧾 Logs<small>Histórico completo de ações · só Superadmin</small></span><span class="sp"></span><span>›</span></button>
       </div>
       <div id="cfgDadosEmpresaSection" style="border-top:1px solid var(--line);padding-top:.9rem;margin-top:.2rem">
         <h3 style="font-size:1rem">Dados da Empresa</h3>
@@ -787,6 +795,37 @@
             <button class="btn btn-gold" type="submit" id="btnSaveCfg">Salvar dados da empresa</button>
           </div>
         </form>
+      </div>
+    </div></div>
+
+    <!-- Modal: logs do sistema (Configurações > Logs, só Superadmin Rafael) -->
+    <div class="overlay" id="ovLogs"><div class="sheet sheet-wide">
+      <h3>Logs do sistema</h3>
+      <div class="sub">Histórico completo: quem fez, dia e horário e qual foi a ação. Somente o Superadmin Rafael visualiza, exporta e gera PDF. Os logs crescem com o uso — de tempos em tempos, o Rafael pode limpar os antigos direto no Supabase (sem exclusão automática).</div>
+      <div class="notice" id="logsSqlNotice" style="display:none">Os logs ainda não estão ativados no banco. Rode o SQL <b>sql/logs-e-admin-usuarios.sql</b> no SQL Editor do Supabase e recarregue o painel — até lá, nada é registrado e o resto do painel funciona normal.</div>
+      <div class="auth-msg" id="logsMsg" role="alert"></div>
+      <div class="logs-filters">
+        <div><label for="logsSearch">Buscar no histórico</label><input id="logsSearch" type="search" autocomplete="off" placeholder="Nome, ação, funcionário…" /></div>
+        <div><label for="logsUserFilter">Usuário</label><select id="logsUserFilter"><option value="">Todos</option></select></div>
+        <div><label for="logsModFilter">Módulo</label><select id="logsModFilter"><option value="">Todos</option></select></div>
+        <div><label for="logsAcaoFilter">Ação</label><select id="logsAcaoFilter"><option value="">Todas</option></select></div>
+        <div><label for="logsPeriodo">Período</label><select id="logsPeriodo">
+          <option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option><option value="tudo">Tudo</option>
+        </select></div>
+      </div>
+      <div class="logs-actions">
+        <button class="btn btn-soft btn-sm" type="button" id="btnLogsRefresh">↻ Atualizar</button>
+        <button class="btn btn-soft btn-sm" type="button" id="btnLogsCsv">⬇ Exportar CSV/Excel</button>
+        <button class="btn btn-gold btn-sm" type="button" id="btnLogsPdf">Gerar PDF</button>
+        <span class="mini" id="logsCount" style="align-self:center"></span>
+      </div>
+      <div class="logs-wrap"><table class="logs-table"><thead><tr>
+        <th>Dia e horário</th><th>Usuário</th><th>Ação</th><th>Módulo</th><th>Descrição</th>
+      </tr></thead><tbody id="logsList"></tbody></table></div>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" type="button" id="btnLogsMore" style="display:none">Carregar mais</button>
+        <button class="btn btn-soft" type="button" data-close>Fechar</button>
       </div>
     </div></div>
 
@@ -1164,6 +1203,92 @@
       el.textContent = ok ? 'Supabase: conectado' : 'Supabase: offline — verifique a conexão';
       el.style.color = ok ? '#3ecf83' : '#f0825f';
       el.style.borderColor = ok ? 'rgba(62,207,131,.5)' : 'rgba(240,130,95,.5)';
+    }
+
+    /* ---------- Logs do sistema (auditoria) ----------
+       Cada ação relevante grava uma linha em public.logs_sistema
+       (quem, quando, ação, módulo, descrição). Fire-and-forget:
+       nunca bloqueia nem quebra a ação; antes do
+       sql/logs-e-admin-usuarios.sql a gravação falha em silêncio.
+       Marcações da planilha são agrupadas e enviadas em lote. */
+/*LOG-PURE-START*/
+    function logDescricao(atorNome, texto){
+      var t = String(texto || '').trim();
+      var nome = String(atorNome || 'Usuário').trim() || 'Usuário';
+      return nome + ' ' + t;
+    }
+    function logFilterRows(rows, f){
+      f = f || {};
+      var q = String(f.busca || '').trim().toLowerCase();
+      return (rows || []).filter(function(r){
+        if(f.username && r.username !== f.username) return false;
+        if(f.modulo && r.modulo !== f.modulo) return false;
+        if(f.acao && r.acao !== f.acao) return false;
+        if(q){
+          var hay = [r.nome, r.username, r.acao, r.modulo, r.descricao]
+            .join(' ').toLowerCase();
+          if(hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+    }
+    function logCsv(rows){
+      function cell(v){
+        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      }
+      var lines = [['Dia e horário','Usuário','Login','Ação','Módulo','Descrição'].map(cell).join(';')];
+      (rows || []).forEach(function(r){
+        lines.push([r.quando || r.criado_em || '', r.nome || '', r.username || '',
+          r.acao || '', r.modulo || '', r.descricao || ''].map(cell).join(';'));
+      });
+      return lines.join('\r\n');
+    }
+/*LOG-PURE-END*/
+    var logsOk = null; /* null=não testado, false=tabela ausente */
+    var logQueue = [], logFlushTimer = null;
+    function logRow(acao, modulo, texto, detalhes){
+      var u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+      return {
+        empresa_id: activeEmpresaId || (u && u.empresa_id) || null,
+        usuario_id: u ? u.id : null,
+        username: u ? (u.username || '') : '',
+        nome: u ? (u.nome || u.username || '') : '',
+        acao: acao, modulo: modulo,
+        descricao: logDescricao(u ? (u.nome || u.username) : 'Usuário', texto),
+        detalhes: detalhes || {}
+      };
+    }
+    function logSend(rows){
+      if(!rows.length || logsOk === false) return;
+      if(!authSession || !authSession.access_token) return;
+      try{
+        fetch(SB_REST + 'logs_sistema', {
+          method: 'POST', keepalive: true,
+          headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + authSession.access_token,
+            'Prefer': 'return=minimal' },
+          body: JSON.stringify(rows)
+        }).then(function(res){
+          if(res.status === 404 || res.status === 400) logsOk = false;
+          else if(res.ok) logsOk = true;
+        }).catch(function(){});
+      }catch(err){}
+    }
+    function logAcao(acao, modulo, texto, detalhes){
+      try{ logSend([logRow(acao, modulo, texto, detalhes)]); }catch(err){}
+    }
+    function logAcaoLote(acao, modulo, texto, detalhes){
+      try{
+        logQueue.push(logRow(acao, modulo, texto, detalhes));
+        if(logFlushTimer) clearTimeout(logFlushTimer);
+        logFlushTimer = setTimeout(flushLogs, 4000);
+        if(logQueue.length >= 40) flushLogs();
+      }catch(err){}
+    }
+    function flushLogs(){
+      if(logFlushTimer){ clearTimeout(logFlushTimer); logFlushTimer = null; }
+      var rows = logQueue; logQueue = [];
+      logSend(rows);
     }
 
     /* ---------- Mapeamento front <-> Supabase ---------- */
@@ -1995,6 +2120,13 @@
       else if(cur === 'FER'){ state.marks[key] = 'FC'; } /* FC · folga coletiva (azul claro) */
       else if(cur === 'FC'){ delete state.marks[key]; }
       else { state.marks[key] = 'TX'; } /* FA antiga: primeiro clique vira T */
+      var novoCod = state.marks[key];
+      var codLabel = { TX:'T (trabalha)', FE:'F (folga)', AT:'AT (atestado)',
+        FER:'FE (férias)', FC:'FC (folga coletiva)' };
+      logAcaoLote('editou', 'escala',
+        'marcou ' + (novoCod ? codLabel[novoCod] : 'vazio (limpou a marcação)')
+        + ' para ' + e.nome + ' em ' + fmtBR(dateStr),
+        { funcionario: e.nome, data: dateStr, marcacao: novoCod || '' });
       save();
       render();
     }
@@ -2093,6 +2225,7 @@
         editingEmp.nome = nome; editingEmp.cpf = cpf; editingEmp.cargo = cargo;
         if(extra) Object.keys(extra).forEach(function(k){ editingEmp[k] = extra[k]; });
         toast('Funcionário atualizado.');
+        logAcao('editou', 'funcionarios', 'editou o funcionário ' + nome, { funcionario: nome, cargo: cargo });
       } else {
         var novo = { id: uid(), nome: nome, cpf: cpf, cargo: cargo,
           rg:'', setor:'', tel:'', email:'', adm:'', situacao:'ativo', obs:'', scaleId:'',
@@ -2100,6 +2233,7 @@
         if(extra) Object.keys(extra).forEach(function(k){ novo[k] = extra[k]; });
         state.employees.push(novo);
         toast('Funcionário cadastrado.');
+        logAcao('criou', 'funcionarios', 'criou o funcionário ' + nome, { funcionario: nome, cargo: cargo });
       }
       save(); closeOv(document.getElementById('ovEmp')); render();
     });
@@ -2112,6 +2246,7 @@
       state.occurrences = state.occurrences.filter(function(o){ return o.empId!==id; });
       state.notes = state.notes.filter(function(n){ return n.empId!==id; });
       Object.keys(state.marks).forEach(function(key){ if(key.indexOf(id+'|')===0) delete state.marks[key]; });
+      logAcao('excluiu', 'funcionarios', 'deletou o funcionário ' + editingEmp.nome, { funcionario: editingEmp.nome });
       save(); closeOv(document.getElementById('ovEmp')); render(); toast('Funcionário excluído.');
     });
 
@@ -2128,6 +2263,7 @@
       state.cargos.push({ id: 'cg'+uid(), nome: name });
       if(!cargosAvailable) saveLocalCargos(state.cargos);
       input.value = '';
+      logAcao('criou', 'funcionarios', 'criou o cargo ' + name, { cargo: name });
       save(); render(); toast('Cargo "' + name + '" criado.');
     });
 
@@ -2194,9 +2330,11 @@
       if(editingCat){
         editingCat.nome = nome; editingCat.cor = cor;
         toast('Categoria atualizada.');
+        logAcao('editou', 'escalas', 'editou a categoria ' + nome, { categoria: nome });
       } else {
         state.categorias.push({ id: newUuid(), nome: nome, cor: cor, ativo: true });
         toast('Categoria "' + nome + '" criada.');
+        logAcao('criou', 'escalas', 'criou a categoria ' + nome, { categoria: nome });
       }
       resetCatForm();
       save(); render();
@@ -2220,6 +2358,7 @@
         }
       });
       if(!criadas){ toast('As categorias do hospital já existem.'); return; }
+      logAcao('criou', 'escalas', 'criou ' + criadas + ' categoria(s) do modelo hospitalar', { quantidade: criadas });
       save(); render();
       toast(criadas + ' categoria(s) criada(s). Agora atribua cada funcionário no cadastro dele.');
     });
@@ -2413,10 +2552,12 @@
       if(editingScale){
         Object.keys(dados).forEach(function(k){ editingScale[k] = dados[k]; });
         toast('Padrão atualizado.');
+        logAcao('editou', 'escalas', 'editou o padrão de escala ' + nome, { padrao: nome, tipo: tipo });
       } else {
         dados.id = 'sc' + uid();
         state.scales.push(dados);
         toast('Padrão "' + nome + '" criado.');
+        logAcao('criou', 'escalas', 'criou o padrão de escala ' + nome, { padrao: nome, tipo: tipo });
       }
       resetScaleForm();
       save(); render();
@@ -2447,6 +2588,7 @@
         criados++;
       });
       if(!criados){ toast('Os padrões do hospital já existem.'); return; }
+      logAcao('criou', 'escalas', 'criou ' + criados + ' padrão(ões) do modelo hospitalar', { quantidade: criados });
       save(); render();
       toast(criados + ' padrão(ões) criado(s). Atribua no cadastro de cada funcionário.');
     });
@@ -2578,6 +2720,7 @@
       if(!tipo){ toast('Escolha o tipo da ocorrência.'); return; }
       var fotoDroppedNow = !!(occFotoData && !fotoColOk);
       if(fotoDroppedNow) occFotoDropped = true;
+      var occEmpNome = (empById(occSelEmp) || {}).nome || '';
       state.occurrences.push({ id: uid(), empId: occSelEmp, tipo: tipo, data: data,
         hora: hora || '', min: '', motivo: detalhes || tipo, obs: detalhes,
         foto: occFotoData || '', created: Date.now() });
@@ -2588,6 +2731,9 @@
       document.getElementById('occDetalhes').value = '';
       var fotoInp = document.getElementById('occFoto'); if(fotoInp) fotoInp.value = '';
       renderOccFotoPrev();
+      logAcao('criou', 'ocorrencias',
+        'criou uma ocorrência (' + tipo + ') para ' + occEmpNome + ' em ' + fmtBR(data),
+        { funcionario: occEmpNome, tipo: tipo, data: data });
       save(); renderOccurrences(); render();
       toast(fotoDroppedNow ? 'Ocorrência registrada (foto não salva — falta a coluna foto no Supabase).' : 'Ocorrência registrada.');
     });
@@ -2603,6 +2749,7 @@
       state.tiposOcc.push({ id: 'to'+uid(), nome: name });
       if(!tiposOccAvailable) saveLocalTiposOcc(state.tiposOcc);
       input.value = '';
+      logAcao('criou', 'ocorrencias', 'criou o tipo de ocorrência ' + name, { tipo: name });
       save(); renderOccurrences(); toast('Tipo de ocorrência "' + name + '" criado.');
     });
     document.getElementById('btnOcc').addEventListener('click', function(){
@@ -2629,6 +2776,7 @@
           state.occurrences = state.occurrences.filter(function(o){ return o.empId!==id; });
           state.notes = state.notes.filter(function(n){ return n.empId!==id; });
           Object.keys(state.marks).forEach(function(key){ if(key.indexOf(id+'|')===0) delete state.marks[key]; });
+          logAcao('excluiu', 'funcionarios', 'deletou o funcionário ' + emp2.nome, { funcionario: emp2.nome });
           save(); render(); toast('Funcionário excluído.');
         }
         return;
@@ -2639,6 +2787,7 @@
         var name = dc.getAttribute('data-del-cargo');
         state.cargos = state.cargos.filter(function(c){ return c.nome.toLowerCase() !== name.toLowerCase(); });
         if(!cargosAvailable) saveLocalCargos(state.cargos);
+        logAcao('excluiu', 'funcionarios', 'deletou o cargo ' + name, { cargo: name });
         save(); render(); toast('Cargo removido.');
         return;
       }
@@ -2664,6 +2813,7 @@
           if(gridCatFilter === cat2.id) gridCatFilter = '';
           if(empCatFilter === cat2.id) empCatFilter = '';
           resetCatForm();
+          logAcao('excluiu', 'escalas', 'deletou a categoria ' + cat2.nome, { categoria: cat2.nome });
           save(); render(); toast('Categoria excluída.');
         }
         return;
@@ -2684,6 +2834,7 @@
           } else if(window.confirm('Excluir o padrão "' + scDel.nome + '"?')){
             state.scales = state.scales.filter(function(sc){ return sc.id !== scDel.id; });
             if(editingScale && editingScale.id === scDel.id) resetScaleForm();
+            logAcao('excluiu', 'escalas', 'deletou o padrão de escala ' + scDel.nome, { padrao: scDel.nome });
             save(); render(); toast('Padrão excluído.');
           }
         }
@@ -2694,7 +2845,12 @@
       if(docc){
         var oid = docc.getAttribute('data-del-occ');
         if(window.confirm('Excluir esta ocorrência?')){
+          var occDel = state.occurrences.filter(function(o){ return o.id===oid; })[0];
+          var occDelEmp = occDel ? (empById(occDel.empId) || {}).nome || '' : '';
           state.occurrences = state.occurrences.filter(function(o){ return o.id!==oid; });
+          logAcao('excluiu', 'ocorrencias',
+            'deletou uma ocorrência' + (occDel ? ' (' + occDel.tipo + ') de ' + occDelEmp + ' em ' + fmtBR(occDel.data) : ''),
+            { funcionario: occDelEmp, tipo: occDel ? occDel.tipo : '' });
           save(); renderOccurrences(); render(); toast('Ocorrência excluída.');
         }
         return;
@@ -2705,6 +2861,7 @@
         var tname = dtoc.getAttribute('data-del-occtype');
         state.tiposOcc = state.tiposOcc.filter(function(t){ return t.nome.toLowerCase() !== tname.toLowerCase(); });
         if(!tiposOccAvailable) saveLocalTiposOcc(state.tiposOcc);
+        logAcao('excluiu', 'ocorrencias', 'deletou o tipo de ocorrência ' + tname, { tipo: tname });
         save(); renderOccurrences(); toast('Tipo de ocorrência removido.');
         return;
       }
@@ -2781,6 +2938,9 @@
         bulkApplying = false;
         btn.disabled = false;
         if(okList.length){
+          logAcao('editou', 'funcionarios',
+            'editou ' + okList.length + ' funcionário(s) em massa: ' + parts.join(' · '),
+            { quantidade: okList.length, alteracoes: parts });
           okList.forEach(function(j){ delete bulkSel[j.emp.id]; });
           toast(okList.length + ' funcionário(s) atualizado(s): ' + parts.join(' · '));
         }
@@ -3371,6 +3531,9 @@
               ? '<br><br><b>' + failList.length + ' não entraram:</b><br>'
                 + failList.map(function(f){ return '• ' + esc(f.nome) + ' — ' + esc(f.erro); }).join('<br>')
               : '');
+        if(okList.length) logAcao('criou', 'funcionarios',
+          'importou ' + okList.length + ' funcionário(s) de arquivo',
+          { quantidade: okList.length, falhas: failList.length });
         toast(okList.length + ' funcionário(s) cadastrado(s).');
         if(!failList.length){
           impRows = [];
@@ -3817,6 +3980,8 @@
     var FILL_LABELS = {TX:'T · Trabalha', FE:'F · Folga', AT:'AT · Atestado', FER:'FE · Férias', FC:'FC · Folga coletiva'};
     function saveNow(){
       if(!can2('escala','editar')){ toast('Você não tem permissão para editar a escala.'); return; }
+      flushLogs();
+      logAcao('editou', 'escala', 'salvou a escala' + (gridYM ? ' de ' + MONTHS[gridYM.m] + ' de ' + gridYM.y : ''), {});
       save();
       sbSyncChain.then(function(){
         var n = new Date();
@@ -3836,6 +4001,7 @@
       state.employees.forEach(function(e){
         for(var d=1; d<=days; d++){ state.marks[e.id+'|'+iso(new Date(gridYM.y, gridYM.m, d))] = code; }
       });
+      logAcao('criou', 'escala', 'preencheu o mês todo de ' + MONTHS[gridYM.m] + ' de ' + gridYM.y + ' com ' + label + ' para ' + state.employees.length + ' funcionário(s)', { marcacao: code, funcionarios: state.employees.length });
       save(); render();
       toast('Mês preenchido com '+label+'. Agora ajuste só os dias diferentes.');
     }
@@ -3847,14 +4013,15 @@
       state.employees.forEach(function(e){
         for(var d=1; d<=days; d++){ delete state.marks[e.id+'|'+iso(new Date(gridYM.y, gridYM.m, d))]; }
       });
+      logAcao('excluiu', 'escala', 'limpou as marcações manuais de ' + MONTHS[gridYM.m] + ' de ' + gridYM.y, {});
       save(); render();
       toast('Marcações do mês limpas.');
     }
     document.getElementById('btnSaveGrid').addEventListener('click', saveNow);
     document.getElementById('btnFillMonth').addEventListener('click', fillMonth);
     document.getElementById('btnClearMonth').addEventListener('click', clearMonth);
-    document.addEventListener('visibilitychange', function(){ if(document.hidden) save(); });
-    window.addEventListener('pagehide', function(){ save(); });
+    document.addEventListener('visibilitychange', function(){ if(document.hidden){ flushLogs(); save(); } });
+    window.addEventListener('pagehide', function(){ flushLogs(); save(); });
     document.getElementById('repChips').addEventListener('click', function(ev){
       var b = ev.target.closest('[data-rep-type]');
       if(!b) return;
@@ -3864,11 +4031,15 @@
     document.getElementById('repPrev').addEventListener('click', function(){ repYM.m--; if(repYM.m<0){ repYM.m=11; repYM.y--; } renderReport(); });
     document.getElementById('repNext').addEventListener('click', function(){ repYM.m++; if(repYM.m>11){ repYM.m=0; repYM.y++; } renderReport(); });
     document.getElementById('repToday').addEventListener('click', function(){ var n=new Date(); repYM={y:n.getFullYear(), m:n.getMonth()}; renderReport(); });
+    var printMode = 'relatorio';
     document.getElementById('btnExportPdf').addEventListener('click', function(){
+      printMode = 'relatorio';
       buildPrintSheet();
+      logAcao('exportou', 'relatorios', 'gerou o PDF/impressão do relatório ' + repTypeLabel() + (repYM ? ' de ' + repMonthTitle(repYM.y, repYM.m) : ''), { relatorio: repType });
       window.print();
     });
-    window.addEventListener('beforeprint', function(){ if(repYM) buildPrintSheet(); });
+    window.addEventListener('beforeprint', function(){ if(repYM && printMode === 'relatorio') buildPrintSheet(); });
+    window.addEventListener('afterprint', function(){ printMode = 'relatorio'; });
 
     /* ---------- PWA: manifesto + instalação ---------- */
     (function(){
@@ -3908,7 +4079,7 @@
       ['escalas', 'Escalas / Padrões', 'Padrões de escala (12x36, 5x2…) e categorias (setores).', ['visualizar','editar','cadastrar','excluir']],
       ['ocorrencias', 'Ocorrências', 'Ocorrências dos funcionários e tipos de ocorrência.', ['visualizar','editar','cadastrar','excluir']],
       ['relatorios', 'Relatórios', 'Relatórios e escala para imprimir/PDF. Só visualização faz sentido aqui.', ['visualizar']],
-      ['usuarios', 'Usuários', 'Enxerga a lista e as permissões. Criar/alterar usuário é só ADMIN (SuperAdmin).', ['visualizar']],
+      ['usuarios', 'Usuários', 'Lista e permissões. Cadastrar/editar = criar usuários e dar permissões (Administrador e ADMIN), sem liberar Configurações.', ['visualizar','editar','cadastrar','excluir']],
       ['configuracoes', 'Configurações', 'Dados da empresa e logo. Só o Superadmin Rafael.', ['visualizar']]
     ];
 /*PERM-PURE-START*/
@@ -3931,6 +4102,11 @@
         usuarios: onlyView(p.gerenciar_usuarios),
         configuracoes: onlyView(true)
       };
+      if(p._perfil === 'administrador' && p.usuarios && typeof p.usuarios === 'object'
+         && p.usuarios.visualizar){
+        p = JSON.parse(JSON.stringify(p));
+        p.usuarios.editar = true; p.usuarios.cadastrar = true; p.usuarios.excluir = true;
+      }
       PERM_MODULES.forEach(function(m){
         var mod = m[0], allowed = m[3], src = p[mod];
         var base = (src && typeof src === 'object') ? src : legacy[mod];
@@ -3959,7 +4135,7 @@
     var PERM_PROFILES = [
       ['usuario', 'Usuário', 'Só visualiza. Não cadastra, edita nem exclui.'],
       ['supervisor', 'Supervisor', 'Cadastra e edita. Não exclui nada e não acessa Configurações.'],
-      ['administrador', 'Administrador', 'Cadastra, edita e exclui. Sem Configurações.']
+      ['administrador', 'Administrador', 'Cadastra, edita e exclui; cria usuários e dá permissões. Sem Configurações.']
     ];
     function presetPerms(key){
       var out = {};
@@ -3974,7 +4150,12 @@
         if(key === 'administrador') out[mod].excluir = true;
       });
       out.relatorios.visualizar = true;
-      if(key === 'administrador') out.usuarios.visualizar = true;
+      if(key === 'administrador'){
+        /* Administrador cria usuários e dá permissões (2026-12-14),
+           menos Configurações. Excluir aqui = desativar usuário. */
+        out.usuarios.visualizar = true; out.usuarios.editar = true;
+        out.usuarios.cadastrar = true; out.usuarios.excluir = true;
+      }
       /* usuarios/configuracoes: sem acesso p/ Usuário e Supervisor;
          Configurações sem acesso também p/ Administrador. */
       return normalizePerms(out);
@@ -4018,18 +4199,44 @@
       return !!(u && String(u.username || '').trim().toLowerCase() === 'rafael');
     }
     function isAdminUser(u){ return !!(u && (u.super_admin || isOwnerUser(u))); }
-    function canEditUsers(u){ return isAdminUser(u); }
+    /* Administrador (perfil) cria usuários e dá permissões, menos
+       Configurações; não cria/promove SuperAdmin nem mexe no
+       rafael ou em outro SuperAdmin (pedido do Rafael 2026-12-14). */
+    function isAdministradorUser(u){
+      if(!u || isAdminUser(u)) return false;
+      var p = u.permissoes || {};
+      if(p._perfil === 'administrador') return true;
+      if(detectProfile(p) === 'administrador') return true;
+      var n = normalizePerms(p);
+      return !!(n.usuarios.cadastrar && n.usuarios.editar);
+    }
+    function canEditUsers(u){ return isAdminUser(u) || isAdministradorUser(u); }
     function canViewUsers(u){
-      return !!(u && permAllowed(u.permissoes, 'usuarios', 'visualizar', isAdminUser(u)));
+      return !!(u && (canEditUsers(u)
+        || permAllowed(u.permissoes, 'usuarios', 'visualizar', isAdminUser(u))));
     }
     function userEditBlock(actor, target, activeSupersCount, want){
-      if(!isAdminUser(actor)) return 'Somente usuário ADMIN (SuperAdmin) pode alterar outros usuários e suas permissões.';
+      if(!canEditUsers(actor)) return 'Somente Administrador ou ADMIN (SuperAdmin) pode alterar outros usuários e suas permissões.';
       if(!target) return 'Usuário não encontrado.';
       want = want || {};
       if(want.ativo === false && actor.id === target.id)
         return 'Você não pode desativar o próprio usuário.';
       if(isOwnerUser(target) && (want.ativo === false || want.super_admin === false))
         return 'O usuário rafael é o dono do sistema: não pode ser desativado nem perder o ADMIN.';
+      if(!isAdminUser(actor)){
+        /* Administrador: limites duros. */
+        if(isOwnerUser(target) || isAdminUser(target))
+          return 'Administrador não pode alterar o Superadmin Rafael nem outro SuperAdmin.';
+        if(actor.id === target.id)
+          return 'Administrador não pode alterar as próprias permissões.';
+        if(want.super_admin === true)
+          return 'Administrador não pode criar nem promover SuperAdmin.';
+        var wp = want.permissoes && want.permissoes.configuracoes;
+        if(wp && (wp.visualizar || wp.editar || wp.cadastrar || wp.excluir))
+          return 'Administrador não pode liberar o menu Configurações — é só do Superadmin Rafael.';
+        if(want.empresa_id && actor.empresa_id && want.empresa_id !== actor.empresa_id)
+          return 'Administrador só gerencia usuários da própria empresa.';
+      }
       if(isAdminUser(target) && target.ativo !== false && activeSupersCount <= 1){
         if(want.ativo === false)
           return 'Não é possível desativar o último SuperAdmin ativo.';
@@ -4040,6 +4247,7 @@
     }
 /*USR-PURE-END*/
     var currentUser = null;  /* linha de public.usuarios de quem logou */
+    var pendingLoginLog = false;
     var usersCache = [];     /* última lista carregada em Configurações > Usuários */
     var appLoaded = false;   /* load() inicial já rodou após o login */
     var refreshTimer = null;
@@ -4227,11 +4435,16 @@
          p/ Minha senha (todos); Dados da Empresa só aparece p/ Rafael. */
       show('btnConfig', !!currentUser);
       show('btnUsers', !!currentUser);
+      show('btnLogs', isOwnerUser(currentUser));
       show('btnEmpresas', canSwitchEmpresa());
       show('empresaSelect', canSwitchEmpresa() && empresas.length > 0);
     }
     function enterApp(profile){
       currentUser = profile;
+      if(pendingLoginLog){
+        pendingLoginLog = false;
+        logAcao('login', 'sistema', 'entrou no painel', {});
+      }
       document.getElementById('loginScreen').classList.add('hidden');
       showAuthMsg('', false);
       updateUserChip();
@@ -4285,6 +4498,7 @@
       .then(function(r){
         btn.disabled = false;
         if(r.status >= 200 && r.status < 300 && r.data && r.data.access_token){
+          pendingLoginLog = true;
           setSessionFrom(r.data, username);
           document.getElementById('liSenha').value = '';
           return afterAuth(null);
@@ -4350,12 +4564,14 @@
       });
     });
     document.getElementById('btnLogout').addEventListener('click', function(){
+      flushLogs();
+      logAcao('logout', 'sistema', 'saiu do painel', {});
       forceLogout('');
       showAuthMsg('Você saiu do painel.', true);
     });
 
     /* ----- Menu Usuários ----- */
-    function permMatrixHtml(perms, editing, isSuper){
+    function permMatrixHtml(perms, editing, isSuper, lockConfig){
       var n = normalizePerms(perms || {});
       var head = '<tr><th style="text-align:left">Módulo</th>' + PERM_ACTIONS.map(function(a){
         return '<th>' + a[1] + '</th>'; }).join('') + '</tr>';
@@ -4364,20 +4580,22 @@
         var cells = PERM_ACTIONS.map(function(a){
           var act = a[0];
           if(allowed.indexOf(act) < 0) return '<td class="off" title="Não se aplica a este módulo">—</td>';
-          var on = isSuper || n[mod][act];
+          var locked = lockConfig && mod === 'configuracoes';
+          var on = !locked && (isSuper || n[mod][act]);
           if(!editing) return '<td class="' + (on ? 'on' : 'off') + '">' + (on ? '✓' : '—') + '</td>';
           return '<td><input type="checkbox" data-perm-mod="' + mod + '" data-perm-act="' + act + '"'
-            + (on ? ' checked' : '') + ' aria-label="' + esc(m[1]) + ' — ' + a[1] + '" /></td>';
+            + (on ? ' checked' : '') + (locked ? ' disabled title="Configurações é só do Superadmin Rafael"' : '')
+            + ' aria-label="' + esc(m[1]) + ' — ' + a[1] + '" /></td>';
         }).join('');
         return '<tr><td class="mod">' + esc(m[1]) + '<small>' + esc(m[2]) + '</small></td>' + cells + '</tr>';
       }).join('');
       return '<div class="perm-matrix-wrap"><table class="perm-matrix"><thead>' + head
         + '</thead><tbody>' + rows + '</tbody></table></div>'
         + '<p class="mini">Editar, cadastrar ou excluir já libera o Visualizar do módulo. '
-        + 'Relatórios é só visualização; criar/alterar usuários é só ADMIN e Configurações (dados da empresa) é só do Superadmin Rafael.</p>';
+        + 'Relatórios é só visualização; Administrador e ADMIN criam usuários e dão permissões, e Configurações (dados da empresa) é só do Superadmin Rafael.</p>';
     }
-    function permCheckboxesHtml(perms, disabled){
-      return permMatrixHtml(perms, !disabled, false);
+    function permCheckboxesHtml(perms, disabled, lockConfig){
+      return permMatrixHtml(perms, !disabled, false, lockConfig);
     }
     /* Seletor discreto de perfil + matriz editável (ajuste fino). */
     function profileSelectorHtml(perms){
@@ -4392,9 +4610,10 @@
         + ' · Configurações (dados da empresa) é só do Superadmin Rafael. '
         + 'Ajuste fino na matriz abaixo; mexer nela vira Personalizado.</p>';
     }
-    function permEditorHtml(perms){
-      return '<div data-perm-scope>' + profileSelectorHtml(perms)
-        + '<div data-perm-matrix>' + permCheckboxesHtml(perms, false) + '</div></div>';
+    function permEditorHtml(perms, lockConfig){
+      return '<div data-perm-scope' + (lockConfig ? ' data-lock-config="1"' : '') + '>'
+        + profileSelectorHtml(perms)
+        + '<div data-perm-matrix>' + permCheckboxesHtml(perms, false, lockConfig) + '</div></div>';
     }
     function refreshProfileSelector(scope){
       if(!scope) return;
@@ -4413,7 +4632,8 @@
       var scope = btn.closest('[data-perm-scope]');
       if(!scope) return;
       var box = scope.querySelector('[data-perm-matrix]');
-      if(box) box.innerHTML = permCheckboxesHtml(presetPerms(btn.getAttribute('data-perm-profile')), false);
+      if(box) box.innerHTML = permCheckboxesHtml(presetPerms(btn.getAttribute('data-perm-profile')), false,
+        scope.getAttribute('data-lock-config') === '1');
       refreshProfileSelector(scope);
     });
     function readPerms(container){
@@ -4504,13 +4724,17 @@
       var body = document.getElementById('upBody');
       var actions = document.getElementById('upActions');
       if(!upEditing){
+        var podeEditarEste = canEditUsers(currentUser)
+          && !userEditBlock(currentUser, u, activeSupers().length, {});
         body.innerHTML = '<p class="perm-profile-now">Perfil: <b>' + esc(userProfileLabel(u)) + '</b>'
           + (isOwnerUser(u) ? ' · acesso total, incluindo Configurações' : '') + '</p>'
           + permMatrixHtml(u.permissoes || {}, false, isAdminUser(u))
-        + (canEditUsers(currentUser) ? ''
-          : '<p class="mini">Somente usuário ADMIN (SuperAdmin) pode alterar permissões.</p>');
+        + (podeEditarEste ? ''
+          : '<p class="mini">' + (canEditUsers(currentUser)
+              ? 'Você não pode alterar este usuário.'
+              : 'Somente Administrador ou ADMIN (SuperAdmin) pode alterar permissões.') + '</p>');
         actions.innerHTML = '<button type="button" class="btn btn-soft" data-close>Fechar</button>'
-          + (canEditUsers(currentUser)
+          + (podeEditarEste
             ? '<button type="button" class="btn btn-gold" id="btnUpEdit">Editar permissões</button>' : '');
         var be = document.getElementById('btnUpEdit');
         if(be) be.addEventListener('click', function(){ upEditing = true; showUpMsg('', false); renderUserPerms(); });
@@ -4520,14 +4744,18 @@
       var empOpts = empresas.map(function(e){
         return '<option value="' + esc(e.id) + '"' + (e.id === u.empresa_id ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
       }).join('');
+      var lockCfg = !isOwnerUser(currentUser);
       body.innerHTML = '<div id="upPerms">' + (isOwnerUser(u)
           ? '<p class="perm-profile-now">Perfil: <b>Superadmin</b> · acesso total, incluindo Configurações.</p>'
             + permCheckboxesHtml(u.permissoes || {}, false)
-          : permEditorHtml(u.permissoes || {}))
-        + '<label><input type="checkbox" data-super="1"' + (isAdminUser(u) ? ' checked' : '')
-        + (isOwnerUser(u) ? ' disabled title="Dono do sistema: ADMIN permanente"'
-          : lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
-        + ' /> ADMIN / SuperAdmin (acesso total)</label></div>'
+          : permEditorHtml(u.permissoes || {}, lockCfg))
+        + (isAdminUser(currentUser)
+          ? '<label><input type="checkbox" data-super="1"' + (isAdminUser(u) ? ' checked' : '')
+            + (isOwnerUser(u) ? ' disabled title="Dono do sistema: ADMIN permanente"'
+              : lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
+            + ' /> ADMIN / SuperAdmin (acesso total)</label>'
+          : '<p class="mini">Administrador não cria nem promove SuperAdmin, e não libera Configurações.</p>')
+        + '</div>'
         + '<div class="fgrid">'
         + '<div><label for="upEmpresa">Empresa do usuário</label><select id="upEmpresa">' + empOpts + '</select></div>'
         + '<div><label><input type="checkbox" id="upAtivo"' + (u.ativo !== false ? ' checked' : '')
@@ -4549,6 +4777,8 @@
       var superInp = document.querySelector('#upPerms input[data-super]');
       var want = {
         permissoes: (function(){ var pp = readPerms(document.getElementById('upPerms'));
+          if(!isOwnerUser(currentUser))
+            pp.configuracoes = {visualizar:false, editar:false, cadastrar:false, excluir:false};
           pp._perfil = detectProfile(pp) || 'personalizado'; return pp; })(),
         super_admin: isOwnerUser(u) ? true : (superInp ? !!superInp.checked : !!u.super_admin),
         ativo: !!document.getElementById('upAtivo').checked,
@@ -4562,7 +4792,18 @@
       btn.disabled = true; showUpMsg('Salvando…', true);
       patchUser(u.id, want).then(function(r){
         btn.disabled = false;
-        if(r.status >= 400){ showUpMsg('Não foi possível salvar (erro ' + r.status + ').', false); return; }
+        if(r.status >= 400){
+          showUpMsg('Não foi possível salvar (erro ' + r.status + ').'
+            + (r.status === 401 || r.status === 403
+              ? ' Se você é Administrador, o Rafael precisa rodar o SQL sql/logs-e-admin-usuarios.sql no Supabase.' : ''), false);
+          return;
+        }
+        logAcao(deactivating ? 'excluiu' : 'editou', 'usuarios',
+          (deactivating ? 'desativou' : 'editou as permissões d') + 'o usuário '
+          + (u.nome || u.username) + ' (@' + u.username + ') — nível '
+          + profileLabel(want.permissoes._perfil),
+          { usuario_alvo: u.username, perfil: want.permissoes._perfil,
+            ativo: want.ativo, super_admin: want.super_admin });
         upEditing = false;
         showUpMsg('Permissões de @' + u.username + ' salvas.', true);
         showUsersMsg('Permissões de @' + u.username + ' salvas.', true);
@@ -4652,7 +4893,9 @@
         categorias: sup || n.escalas.visualizar,
         escalas: sup || n.escalas.visualizar,
         usuarios: !!user,
-        usuariosAdmin: sup,  /* ADMIN: só SuperAdmin altera usuários */
+        usuariosAdmin: sup || n.usuarios.cadastrar && n.usuarios.editar
+          || (perms && perms._perfil === 'administrador'),
+        logs: !!(user && String(user.username || '').trim().toLowerCase() === 'rafael'),
         dadosEmpresa: !!(user && String(user.username || '').trim().toLowerCase() === 'rafael'),
         dadosEmpresaEditar: !!(user && String(user.username || '').trim().toLowerCase() === 'rafael'),
         empresas: !!(user && sup && String(user.username || '').trim().toLowerCase() === 'rafael')
@@ -4810,6 +5053,7 @@
         renderEmpresaSelect();
         renderConfigEmpresa();
         render();
+        logAcao('editou', 'configuracoes', 'editou os dados da empresa ' + nome, { empresa: nome });
         showCfgMsg('Dados da empresa salvos. A logo já sai nos relatórios e nas escalas impressas.', true);
         toast('Dados da empresa salvos.');
       })
@@ -4869,6 +5113,7 @@
       try{ localStorage.setItem(LS_EMPRESA, id); }catch(err){}
       renderEmpresaSelect();
       if(typeof renderConfigEmpresa === 'function') renderConfigEmpresa();
+      logAcao('editou', 'empresas', 'trocou para a empresa ' + empresaNome(id), { empresa: empresaNome(id) });
       toast('Empresa ativa: ' + empresaNome(id));
       load().then(function(){ render(); });
     }
@@ -4917,6 +5162,7 @@
           applyPermissions();
           renderEmpresas();
           var nova = rows && rows[0];
+          logAcao('criou', 'empresas', 'criou a empresa ' + nome, { empresa: nome });
           showEmpresasMsg('Empresa "' + nome + '" criada. Toque em "Usar esta" para montar a escala dela e crie os usuários dela em Configurações > Usuários.', true);
           if(nova) switchEmpresa(nova.id);
           renderEmpresas();
@@ -4939,7 +5185,7 @@
       document.getElementById('npSenha2').value = '';
       if(admin){
         document.getElementById('nuPerms').innerHTML =
-          permEditorHtml(presetPerms('usuario'));
+          permEditorHtml(presetPerms('usuario'), !isOwnerUser(currentUser));
         var nuEmp = document.getElementById('nuEmpresa');
         var opts = canSwitchEmpresa() ? empresas
           : empresas.filter(function(e){ return e.id === activeEmpresaId; });
@@ -4962,11 +5208,13 @@
     });
     document.getElementById('userForm').addEventListener('submit', function(ev){
       ev.preventDefault();
-      if(!canEditUsers(currentUser)){ showUsersMsg('Somente usuário ADMIN (SuperAdmin) pode criar usuários.', false); return; }
+      if(!canEditUsers(currentUser)){ showUsersMsg('Somente Administrador ou ADMIN (SuperAdmin) pode criar usuários.', false); return; }
       var nome = document.getElementById('nuNome').value.trim();
       var username = normUsername(document.getElementById('nuUsuario').value);
       var senha = document.getElementById('nuSenha').value;
       var perms = readPerms(document.getElementById('nuPerms'));
+      if(!isOwnerUser(currentUser))
+        perms.configuracoes = {visualizar:false, editar:false, cadastrar:false, excluir:false};
       perms._perfil = detectProfile(perms) || 'personalizado';
       if(!nome){ showUsersMsg('Informe o nome completo do usuário.', false); return; }
       if(!validUsername(username)){ showUsersMsg(USERNAME_HINT, false); return; }
@@ -5004,14 +5252,21 @@
           btn.disabled = false;
           if(isUsuariosTableMissing(r2)){ showUsersMsg(NO_TABLE_MSG, false); return; }
           if(r2.status >= 400){
-            showUsersMsg('A conta foi criada, mas não foi possível gravar as permissões (erro ' + r2.status + '). Confira se o SQL de usuários foi rodado por completo.', false);
+            showUsersMsg('A conta foi criada, mas não foi possível gravar as permissões (erro ' + r2.status + ').'
+              + (r2.status === 401 || r2.status === 403
+                ? ' Se você é Administrador, o Rafael precisa rodar o SQL sql/logs-e-admin-usuarios.sql no Supabase.'
+                : ' Confira se o SQL de usuários foi rodado por completo.'), false);
             return;
           }
+          logAcao('criou', 'usuarios',
+            'criou um usuário de nível ' + profileLabel(perms._perfil)
+            + ': ' + nome + ' (@' + username + ')',
+            { usuario_alvo: username, perfil: perms._perfil });
           document.getElementById('nuNome').value = '';
           document.getElementById('nuUsuario').value = '';
           document.getElementById('nuSenha').value = '';
           document.getElementById('nuPerms').innerHTML =
-            permEditorHtml(presetPerms('usuario'));
+            permEditorHtml(presetPerms('usuario'), !isOwnerUser(currentUser));
           showUsersMsg('Usuário @' + username + ' criado. Passe a senha inicial para a pessoa; ela pode trocar depois em Usuários &gt; Minha senha.'
             + (d.access_token ? '' : ' Atenção: a confirmação de email ainda está ligada no Supabase — desligue "Confirm email" em Authentication > Providers > Email, senão o usuário não consegue entrar.'), true);
           loadUsers();
@@ -5057,6 +5312,7 @@
         if(r.status >= 200 && r.status < 300){
           document.getElementById('npSenha').value = '';
           document.getElementById('npSenha2').value = '';
+          logAcao('editou', 'usuarios', 'trocou a própria senha', {});
           showPassMsg('Senha alterada com sucesso. Use a nova senha no próximo acesso.', true);
           toast('Senha alterada com sucesso.');
         } else if(authErrorText(r.data) === 'weak_password'){
@@ -5068,6 +5324,165 @@
         btn.disabled = false;
         showPassMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
       });
+    });
+
+
+    /* ----- Logs do sistema (só Superadmin Rafael) ----- */
+    var logsRows = [], logsOffset = 0, logsHasMore = false, logsLoading = false;
+    var LOG_PAGE = 100;
+    function showLogsMsg(msg, ok){
+      var el = document.getElementById('logsMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function logQuando(isoStr){
+      var d = new Date(isoStr);
+      if(isNaN(d.getTime())) return String(isoStr || '');
+      try{
+        return d.toLocaleString('pt-BR', { timeZone:'America/Sao_Paulo',
+          day:'2-digit', month:'2-digit', year:'numeric',
+          hour:'2-digit', minute:'2-digit', second:'2-digit' }).replace(',', '');
+      }catch(err){
+        return pad(d.getDate()) + '/' + pad(d.getMonth()+1) + '/' + d.getFullYear()
+          + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+    }
+    function logsFilters(){
+      return {
+        busca: document.getElementById('logsSearch').value,
+        username: document.getElementById('logsUserFilter').value,
+        modulo: document.getElementById('logsModFilter').value,
+        acao: document.getElementById('logsAcaoFilter').value
+      };
+    }
+    function logsFiltered(){
+      return logFilterRows(logsRows, logsFilters()).map(function(r){
+        var c = {}; Object.keys(r).forEach(function(k){ c[k] = r[k]; });
+        c.quando = logQuando(r.criado_em);
+        return c;
+      });
+    }
+    function fillLogFilter(id, values, label){
+      var sel = document.getElementById(id);
+      var cur = sel.value;
+      var uniq = [];
+      values.forEach(function(v){ if(v && uniq.indexOf(v) < 0) uniq.push(v); });
+      uniq.sort();
+      sel.innerHTML = '<option value="">' + label + '</option>' + uniq.map(function(v){
+        return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+      }).join('');
+      if(uniq.indexOf(cur) >= 0) sel.value = cur;
+    }
+    function renderLogs(){
+      fillLogFilter('logsUserFilter', logsRows.map(function(r){ return r.username; }), 'Todos');
+      fillLogFilter('logsModFilter', logsRows.map(function(r){ return r.modulo; }), 'Todos');
+      fillLogFilter('logsAcaoFilter', logsRows.map(function(r){ return r.acao; }), 'Todas');
+      var rows = logsFiltered();
+      document.getElementById('logsCount').textContent =
+        rows.length + ' registro(s) no filtro · ' + logsRows.length + ' carregado(s)';
+      document.getElementById('logsList').innerHTML = rows.length ? rows.map(function(r){
+        return '<tr><td style="white-space:nowrap">' + esc(r.quando) + '</td>'
+          + '<td><b>' + esc(r.nome || r.username || '—') + '</b>'
+          + (r.username ? '<br><small>@' + esc(r.username) + '</small>' : '') + '</td>'
+          + '<td>' + esc(r.acao || '') + '</td><td>' + esc(r.modulo || '') + '</td>'
+          + '<td>' + esc(r.descricao || '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5">Nenhum log neste filtro/período.</td></tr>';
+      document.getElementById('btnLogsMore').style.display = logsHasMore ? '' : 'none';
+    }
+    function loadLogs(reset){
+      if(!isOwnerUser(currentUser)) return;
+      if(logsLoading) return;
+      if(reset){ logsRows = []; logsOffset = 0; }
+      logsLoading = true;
+      showLogsMsg('Carregando logs…', true);
+      var periodo = document.getElementById('logsPeriodo').value;
+      var q = '?select=*&order=criado_em.desc&limit=' + LOG_PAGE + '&offset=' + logsOffset;
+      if(periodo !== 'tudo'){
+        var desde = new Date();
+        if(periodo === 'hoje') desde.setHours(0, 0, 0, 0);
+        else desde = new Date(Date.now() - (+periodo) * 86400000);
+        q += '&criado_em=gte.' + encodeURIComponent(desde.toISOString());
+      }
+      authReq('/rest/v1/logs_sistema' + q, 'GET', null,
+        authSession && authSession.access_token)
+      .then(function(r){
+        logsLoading = false;
+        var notice = document.getElementById('logsSqlNotice');
+        if(r.status === 404 || (r.data && /logs_sistema/.test(JSON.stringify(r.data)) && r.status >= 400)){
+          logsOk = false;
+          if(notice) notice.style.display = 'block';
+          showLogsMsg('', false);
+          renderLogs();
+          return;
+        }
+        if(r.status >= 400){
+          showLogsMsg('Não foi possível carregar os logs (erro ' + r.status + ').', false);
+          return;
+        }
+        logsOk = true;
+        if(notice) notice.style.display = 'none';
+        var page = r.data || [];
+        logsRows = logsRows.concat(page);
+        logsOffset += page.length;
+        logsHasMore = page.length === LOG_PAGE;
+        showLogsMsg('', false);
+        renderLogs();
+      })
+      .catch(function(){
+        logsLoading = false;
+        showLogsMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
+    }
+    document.getElementById('btnLogs').addEventListener('click', function(){
+      if(!isOwnerUser(currentUser)){ toast('Logs são só do Superadmin Rafael.'); return; }
+      openOv('ovLogs');
+      loadLogs(true);
+    });
+    document.getElementById('btnLogsRefresh').addEventListener('click', function(){ loadLogs(true); });
+    document.getElementById('btnLogsMore').addEventListener('click', function(){ loadLogs(false); });
+    document.getElementById('logsPeriodo').addEventListener('change', function(){ loadLogs(true); });
+    ['logsSearch','logsUserFilter','logsModFilter','logsAcaoFilter'].forEach(function(id){
+      document.getElementById(id).addEventListener('input', renderLogs);
+      document.getElementById(id).addEventListener('change', renderLogs);
+    });
+    document.getElementById('btnLogsCsv').addEventListener('click', function(){
+      if(!isOwnerUser(currentUser)) return;
+      var rows = logsFiltered();
+      if(!rows.length){ showLogsMsg('Nada para exportar neste filtro.', false); return; }
+      var blob = new Blob(['\ufeff' + logCsv(rows)], { type:'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'logs-escala-' + todayISO() + '.csv';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      logAcao('exportou', 'logs', 'exportou ' + rows.length + ' log(s) em CSV/Excel', { quantidade: rows.length });
+      showLogsMsg(rows.length + ' log(s) exportado(s) em CSV (abre no Excel).', true);
+    });
+    document.getElementById('btnLogsPdf').addEventListener('click', function(){
+      if(!isOwnerUser(currentUser)) return;
+      var rows = logsFiltered();
+      if(!rows.length){ showLogsMsg('Nada para gerar PDF neste filtro.', false); return; }
+      var pgStyle = document.getElementById('printPageStyle');
+      if(!pgStyle){
+        pgStyle = document.createElement('style');
+        pgStyle.id = 'printPageStyle';
+        document.head.appendChild(pgStyle);
+      }
+      pgStyle.textContent = '@media print{ @page{size:A4 landscape;margin:10mm} }';
+      document.getElementById('printSheet').innerHTML =
+        empresaPrintHead('Logs do sistema · histórico de ações · ' + rows.length + ' registro(s)')
+        + '<table><thead><tr><th>Dia e horário</th><th>Usuário</th><th>Ação</th><th>Módulo</th><th>Descrição</th></tr></thead><tbody>'
+        + rows.map(function(r){
+            return '<tr><td>' + esc(r.quando) + '</td><td>' + esc(r.nome || '')
+              + (r.username ? ' (@' + esc(r.username) + ')' : '') + '</td><td>' + esc(r.acao || '')
+              + '</td><td>' + esc(r.modulo || '') + '</td><td>' + esc(r.descricao || '') + '</td></tr>';
+          }).join('')
+        + '</tbody></table>'
+        + '<div class="ps-foot"><p class="ps-note">Gerado em ' + genDateStr()
+        + ' · Logs do sistema · somente Superadmin</p></div>';
+      printMode = 'logs';
+      logAcao('exportou', 'logs', 'gerou o PDF de ' + rows.length + ' log(s)', { quantidade: rows.length });
+      window.print();
     });
 
     /* ----- Início com login ----- */
