@@ -1076,7 +1076,7 @@
     var activeEmpresaId = null;
     var LS_EMPRESA = 'escalaAdmin.empresa.v1';
     function canSwitchEmpresa(){
-      return !!(currentUser && currentUser.super_admin && currentUser.username === 'rafael');
+      return !!(currentUser && isAdminUser(currentUser) && isOwnerUser(currentUser));
     }
     function empFilter(){
       return activeEmpresaId ? '&empresa_id=eq.' + encodeURIComponent(activeEmpresaId) : '';
@@ -3946,10 +3946,19 @@
     /* ADMIN = SuperAdmin. Só ADMIN cria usuários e altera outras
        pessoas/permissões (pedido do Rafael 2026-12-14). Quem tem
        gerenciar_usuarios apenas enxerga a lista, sem editar. */
-    function isAdminUser(u){ return !!(u && u.super_admin); }
+    /* Dono do sistema: o login 'rafael' tem acesso total sempre,
+       mesmo se a linha dele em public.usuarios estiver com
+       super_admin=false ou permissoes parciais (correção
+       2026-12-14 — ele não enxergava tudo liberado nem conseguia
+       editar permissões dos outros). O SQL
+       sql/liberar-rafael-admin.sql acerta também o banco. */
+    function isOwnerUser(u){
+      return !!(u && String(u.username || '').trim().toLowerCase() === 'rafael');
+    }
+    function isAdminUser(u){ return !!(u && (u.super_admin || isOwnerUser(u))); }
     function canEditUsers(u){ return isAdminUser(u); }
     function canViewUsers(u){
-      return !!(u && permAllowed(u.permissoes, 'usuarios', 'visualizar', u.super_admin));
+      return !!(u && permAllowed(u.permissoes, 'usuarios', 'visualizar', isAdminUser(u)));
     }
     function userEditBlock(actor, target, activeSupersCount, want){
       if(!isAdminUser(actor)) return 'Somente usuário ADMIN (SuperAdmin) pode alterar outros usuários e suas permissões.';
@@ -3957,7 +3966,9 @@
       want = want || {};
       if(want.ativo === false && actor.id === target.id)
         return 'Você não pode desativar o próprio usuário.';
-      if(target.super_admin && target.ativo !== false && activeSupersCount <= 1){
+      if(isOwnerUser(target) && (want.ativo === false || want.super_admin === false))
+        return 'O usuário rafael é o dono do sistema: não pode ser desativado nem perder o ADMIN.';
+      if(isAdminUser(target) && target.ativo !== false && activeSupersCount <= 1){
         if(want.ativo === false)
           return 'Não é possível desativar o último SuperAdmin ativo.';
         if(want.super_admin === false)
@@ -3973,7 +3984,7 @@
     var refreshInFlight = null;
 
     function can2(mod, act){
-      return !!(currentUser && permAllowed(currentUser.permissoes, mod, act, currentUser.super_admin));
+      return !!(currentUser && permAllowed(currentUser.permissoes, mod, act, isAdminUser(currentUser)));
     }
     /* Compatibilidade: chamadas antigas can('chave') seguem valendo. */
     function can(perm){
@@ -4125,7 +4136,7 @@
       if(!currentUser){ el.innerHTML = ''; return; }
       el.innerHTML = esc(currentUser.nome || currentUser.username)
         + ' <small style="color:var(--muted)">@' + esc(currentUser.username) + '</small>'
-        + (currentUser.super_admin ? ' <span class="super-badge">SuperAdmin</span>' : '');
+        + (isAdminUser(currentUser) ? ' <span class="super-badge">SuperAdmin</span>' : '');
     }
     function applyPermissions(){
       function show(id, ok){
@@ -4145,7 +4156,7 @@
       show('btnCategorias', can2('escalas','visualizar'));
       show('btnEscalas', can2('escalas','visualizar'));
       show('cargoForm', can2('funcionarios','cadastrar'));
-      show('btnReset', !!(currentUser && currentUser.super_admin));
+      show('btnReset', isAdminUser(currentUser));
       show('btnEmpresas', canSwitchEmpresa());
       show('empresaSelect', canSwitchEmpresa() && empresas.length > 0);
     }
@@ -4328,7 +4339,7 @@
       el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
     }
     function activeSupers(){
-      return usersCache.filter(function(u){ return u.super_admin && u.ativo !== false; });
+      return usersCache.filter(function(u){ return isAdminUser(u) && u.ativo !== false; });
     }
     function renderUsers(){
       var el = document.getElementById('usersList');
@@ -4350,7 +4361,7 @@
         return '<div class="usr-compact">'
           + '<b>' + esc(u.nome || u.username) + '</b>'
           + (isSelf ? '<small>(você)</small>' : '')
-          + (u.super_admin ? '<span class="super-badge">ADMIN</span>' : '')
+          + (isAdminUser(u) ? '<span class="super-badge">ADMIN</span>' : '')
           + (u.ativo === false ? '<span class="inactive-badge">Desativado</span>' : '')
           + (empresaNome(u.empresa_id) ? '<small>' + esc(empresaNome(u.empresa_id)) + '</small>' : '')
           + '<span class="sp"></span>'
@@ -4379,12 +4390,12 @@
       document.getElementById('upSub').innerHTML = '@' + esc(u.username)
         + (isSelf ? ' · você' : '')
         + (empresaNome(u.empresa_id) ? ' · ' + esc(empresaNome(u.empresa_id)) : '')
-        + (u.super_admin ? ' · <b>ADMIN (SuperAdmin, acesso total)</b>' : '')
+        + (isAdminUser(u) ? ' · <b>ADMIN (SuperAdmin, acesso total)</b>' : '')
         + (u.ativo === false ? ' · <b>Desativado</b>' : ' · Ativo');
       var body = document.getElementById('upBody');
       var actions = document.getElementById('upActions');
       if(!upEditing){
-        body.innerHTML = permMatrixHtml(u.permissoes || {}, false, !!u.super_admin)
+        body.innerHTML = permMatrixHtml(u.permissoes || {}, false, isAdminUser(u))
         + (canEditUsers(currentUser) ? ''
           : '<p class="mini">Somente usuário ADMIN (SuperAdmin) pode alterar permissões.</p>');
         actions.innerHTML = '<button type="button" class="btn btn-soft" data-close>Fechar</button>'
@@ -4394,13 +4405,14 @@
         if(be) be.addEventListener('click', function(){ upEditing = true; showUpMsg('', false); renderUserPerms(); });
         return;
       }
-      var lastSuper = u.super_admin && u.ativo !== false && activeSupers().length <= 1;
+      var lastSuper = isAdminUser(u) && u.ativo !== false && activeSupers().length <= 1;
       var empOpts = empresas.map(function(e){
         return '<option value="' + esc(e.id) + '"' + (e.id === u.empresa_id ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
       }).join('');
       body.innerHTML = '<div id="upPerms">' + permCheckboxesHtml(u.permissoes || {}, false)
-        + '<label><input type="checkbox" data-super="1"' + (u.super_admin ? ' checked' : '')
-        + (lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
+        + '<label><input type="checkbox" data-super="1"' + (isAdminUser(u) ? ' checked' : '')
+        + (isOwnerUser(u) ? ' disabled title="Dono do sistema: ADMIN permanente"'
+          : lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
         + ' /> ADMIN / SuperAdmin (acesso total)</label></div>'
         + '<div class="fgrid">'
         + '<div><label for="upEmpresa">Empresa do usuário</label><select id="upEmpresa">' + empOpts + '</select></div>'
@@ -4423,7 +4435,7 @@
       var superInp = document.querySelector('#upPerms input[data-super]');
       var want = {
         permissoes: readPerms(document.getElementById('upPerms')),
-        super_admin: superInp ? !!superInp.checked : !!u.super_admin,
+        super_admin: isOwnerUser(u) ? true : (superInp ? !!superInp.checked : !!u.super_admin),
         ativo: !!document.getElementById('upAtivo').checked,
         empresa_id: document.getElementById('upEmpresa').value || u.empresa_id
       };
@@ -4516,7 +4528,7 @@
     }
     /* Quem vê o quê no menu reorganizado (testável isolado). */
     function cfgMenuVisibility(user, perms){
-      var sup = !!(user && user.super_admin);
+      var sup = !!(user && (user.super_admin || String(user.username || '').trim().toLowerCase() === 'rafael'));
       var n = normalizePerms(perms || {});
       return {
         configuracoes: !!user,
@@ -4527,7 +4539,7 @@
         usuarios: !!user,
         usuariosAdmin: sup,  /* ADMIN: só SuperAdmin altera usuários */
         dadosEmpresaEditar: sup,
-        empresas: !!(user && sup && user.username === 'rafael')
+        empresas: !!(user && sup && String(user.username || '').trim().toLowerCase() === 'rafael')
       };
     }
 /*CFG-PURE-END*/
@@ -4573,14 +4585,14 @@
     }
     function renderConfigEmpresa(){
       var e = activeEmpresa();
-      var canEdit = !!(currentUser && currentUser.super_admin) && empresaCfgOk && !!e;
+      var canEdit = isAdminUser(currentUser) && empresaCfgOk && !!e;
       var sub = document.getElementById('cfgEmpresaSub');
       if(sub) sub.textContent = 'Empresa ativa: ' + (e ? e.nome : '—')
         + ' · nome, CNPJ, telefone e logo saem nos relatórios e nas escalas impressas.';
       var sqlN = document.getElementById('cfgSqlNotice');
       if(sqlN) sqlN.style.display = empresaCfgOk ? 'none' : 'block';
       var roN = document.getElementById('cfgReadOnlyNotice');
-      if(roN) roN.style.display = (empresaCfgOk && !(currentUser && currentUser.super_admin)) ? 'block' : 'none';
+      if(roN) roN.style.display = (empresaCfgOk && !isAdminUser(currentUser)) ? 'block' : 'none';
       var nomeEl = document.getElementById('cfgNome');
       if(!nomeEl) return;
       nomeEl.value = e ? (e.nome || '') : '';
@@ -4656,7 +4668,7 @@
       ev.preventDefault();
       var e = activeEmpresa();
       if(!empresaCfgOk){ showCfgMsg('Rode o SQL sql/configuracoes-empresa.sql no Supabase para ativar os dados da empresa.', false); return; }
-      if(!(currentUser && currentUser.super_admin)){ showCfgMsg('Somente o SuperAdmin pode alterar os dados da empresa.', false); return; }
+      if(!isAdminUser(currentUser)){ showCfgMsg('Somente o SuperAdmin pode alterar os dados da empresa.', false); return; }
       if(!e){ showCfgMsg('Nenhuma empresa ativa selecionada.', false); return; }
       var nome = document.getElementById('cfgNome').value.trim();
       var cnpj = cfgDigits(document.getElementById('cfgCnpj').value);
