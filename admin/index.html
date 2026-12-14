@@ -420,6 +420,18 @@
       .perm-grid label{display:flex;gap:.4rem;align-items:center;font-size:.76rem;color:var(--ink);font-weight:600;margin:0;letter-spacing:0}
       .perm-grid input{width:auto;flex:none}
       .usr-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.45rem}
+      .usr-compact{display:flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;margin-bottom:.4rem}
+      .usr-compact b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .usr-compact small{color:var(--muted);font-size:.68rem;white-space:nowrap}
+      .usr-compact .sp{flex:1}
+      .usr-scroll{max-height:46vh;overflow-y:auto;padding-right:.15rem}
+      .perm-view{display:grid;gap:.4rem;margin:.6rem 0}
+      .perm-item{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem;background:var(--surface)}
+      .perm-item .mark{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:900;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+      .perm-item.on .mark{background:var(--green2);color:#fff;border-color:var(--green2)}
+      .perm-item b{font-size:.82rem;display:block}
+      .perm-item small{color:var(--muted);font-size:.7rem}
+      .perm-item.off{opacity:.55}
       .cell:disabled{cursor:default}
       .cell:disabled:hover{outline:none}
     </style>
@@ -638,14 +650,20 @@
       </div>
     </div></div>
 
-    <!-- Modal: usuários, permissões e minha senha -->
-    <div class="overlay" id="ovUsers"><div class="sheet sheet-wide">
+    <!-- Modal: usuários (lista compacta) e minha senha -->
+    <div class="overlay" id="ovUsers"><div class="sheet">
       <h3>Usuários</h3>
       <div id="usersAdminSection">
-      <div class="sub">Crie usuários para outras pessoas acessarem o painel, cada uma com suas permissões. Para tirar o acesso de alguém, <b>desative</b> o usuário — excluir de verdade só é possível pelo painel do Supabase.</div>
+      <div class="sub">Toque em <b>Permissões</b> para ver o que cada usuário pode fazer. Somente usuário <b>ADMIN</b> (SuperAdmin) cria usuários e altera permissões de outras pessoas. Para tirar o acesso de alguém, desative o usuário — excluir de verdade só pelo painel do Supabase.</div>
       <div class="auth-msg" id="usersMsg" role="alert"></div>
-      <div id="usersList"></div>
-      <div style="margin-top:1.1rem">
+      <div style="display:flex;gap:.45rem;align-items:center;margin:.5rem 0">
+        <input id="usersSearch" type="search" autocomplete="off" placeholder="Buscar por nome ou usuário…" style="flex:1" />
+        <span class="mini" id="usersCount" style="flex:none"></span>
+      </div>
+      <div class="usr-scroll" id="usersList"></div>
+      <div id="usersCreateWrap" style="margin-top:.8rem">
+        <button class="btn btn-gold btn-sm" type="button" id="btnToggleCreate">＋ Novo usuário</button>
+        <div id="usersCreateSection" style="display:none;margin-top:.8rem">
         <h3 style="font-size:1rem">Criar usuário</h3>
         <div class="sub">A pessoa entra com o nome de usuário e a senha inicial abaixo, e pode trocar a senha depois aqui mesmo, em Usuários &gt; Minha senha.</div>
         <form id="userForm">
@@ -661,6 +679,7 @@
             <button class="btn btn-gold" type="submit" id="btnCreateUser">Criar usuário</button>
           </div>
         </form>
+        </div>
       </div>
       </div>
       <div style="margin-top:1.1rem;border-top:1px solid var(--line);padding-top:1rem">
@@ -678,6 +697,15 @@
           </div>
         </form>
       </div>
+    </div></div>
+
+    <!-- Modal: permissões de um usuário (ver / editar, edição só ADMIN) -->
+    <div class="overlay" id="ovUserPerms"><div class="sheet">
+      <h3 id="upTitle">Permissões</h3>
+      <div class="sub" id="upSub"></div>
+      <div class="auth-msg" id="upMsg" role="alert"></div>
+      <div id="upBody"></div>
+      <div class="sheet-actions" id="upActions"></div>
     </div></div>
 
     <!-- Modal: configurações (dados da empresa + Funcionários + Usuários) -->
@@ -3806,8 +3834,9 @@
        Login por nome de usuário (sem email): por baixo, o Supabase
        Auth usa um email interno invisível (usuario@example.com).
        O primeiro cadastro (tabela "usuarios" vazia) vira SuperAdmin.
-       Depois, só quem tem a permissão "gerenciar_usuarios" (ou o
-       SuperAdmin) cria usuários em Configurações > Usuários. A sessão fica em
+       Depois, só usuário ADMIN (SuperAdmin) cria usuários e altera
+       permissões em Configurações > Usuários; gerenciar_usuarios
+       apenas enxerga a lista (somente leitura). A sessão fica em
        localStorage neste aparelho; os dados continuam no Supabase. */
     var LS_AUTH = 'escalaAdmin.auth.v1';
     var PERMS = [
@@ -3818,6 +3847,38 @@
       ['relatorios', 'Relatórios e PDF'],
       ['gerenciar_usuarios', 'Gerenciar usuários']
     ];
+    var PERM_DESC = {
+      ver_escala: 'Abre o painel e enxerga a planilha do mês.',
+      editar_escala: 'Marca dias (T, F, AT, FE, FC), preenche/limpa o mês e salva.',
+      gerenciar_funcionarios: 'Cadastra e edita funcionários, cargos, categorias e padrões de escala.',
+      ocorrencias: 'Registra e consulta ocorrências dos funcionários.',
+      relatorios: 'Abre relatórios e a escala para imprimir/PDF.',
+      gerenciar_usuarios: 'Enxerga a lista de usuários e as permissões (somente leitura — alterar é só ADMIN).'
+    };
+/*USR-PURE-START*/
+    /* ADMIN = SuperAdmin. Só ADMIN cria usuários e altera outras
+       pessoas/permissões (pedido do Rafael 2026-12-14). Quem tem
+       gerenciar_usuarios apenas enxerga a lista, sem editar. */
+    function isAdminUser(u){ return !!(u && u.super_admin); }
+    function canEditUsers(u){ return isAdminUser(u); }
+    function canViewUsers(u){
+      return !!(u && (u.super_admin || (u.permissoes && u.permissoes.gerenciar_usuarios)));
+    }
+    function userEditBlock(actor, target, activeSupersCount, want){
+      if(!isAdminUser(actor)) return 'Somente usuário ADMIN (SuperAdmin) pode alterar outros usuários e suas permissões.';
+      if(!target) return 'Usuário não encontrado.';
+      want = want || {};
+      if(want.ativo === false && actor.id === target.id)
+        return 'Você não pode desativar o próprio usuário.';
+      if(target.super_admin && target.ativo !== false && activeSupersCount <= 1){
+        if(want.ativo === false)
+          return 'Não é possível desativar o último SuperAdmin ativo.';
+        if(want.super_admin === false)
+          return 'Não é possível remover o último SuperAdmin ativo.';
+      }
+      return '';
+    }
+/*USR-PURE-END*/
     var currentUser = null;  /* linha de public.usuarios de quem logou */
     var usersCache = [];     /* última lista carregada em Configurações > Usuários */
     var appLoaded = false;   /* load() inicial já rodou após o login */
@@ -4130,42 +4191,123 @@
     }
     function renderUsers(){
       var el = document.getElementById('usersList');
-      if(!usersCache.length){
-        el.innerHTML = '<div class="empty">Nenhum usuário encontrado.</div>';
+      var q = (document.getElementById('usersSearch').value || '').trim().toLowerCase();
+      var list = usersCache.filter(function(u){
+        if(!q) return true;
+        return String(u.nome || '').toLowerCase().indexOf(q) >= 0
+          || String(u.username || '').toLowerCase().indexOf(q) >= 0;
+      });
+      document.getElementById('usersCount').textContent =
+        list.length + (list.length === 1 ? ' usuário' : ' usuários');
+      if(!list.length){
+        el.innerHTML = '<div class="empty">' + (usersCache.length
+          ? 'Nenhum usuário com esse nome.' : 'Nenhum usuário encontrado.') + '</div>';
         return;
       }
-      var supers = activeSupers();
-      el.innerHTML = usersCache.map(function(u){
+      el.innerHTML = list.map(function(u){
         var isSelf = currentUser && u.id === currentUser.id;
-        var lockedSuper = u.super_admin && !(currentUser && currentUser.super_admin);
-        var lastSuper = u.super_admin && u.ativo !== false && supers.length <= 1;
-        var dis = lockedSuper ? ' disabled' : '';
-        var html = '<div class="usr-row" data-user-id="' + esc(u.id) + '">'
-          + '<div class="usr-head"><b>' + esc(u.nome || u.username) + '</b>'
-          + '<small>@' + esc(u.username) + (isSelf ? ' · você' : '')
-          + (empresaNome(u.empresa_id) ? ' · ' + esc(empresaNome(u.empresa_id)) : '') + '</small>'
-          + (u.super_admin ? '<span class="super-badge">SuperAdmin</span>' : '')
+        return '<div class="usr-compact">'
+          + '<b>' + esc(u.nome || u.username) + '</b>'
+          + (isSelf ? '<small>(você)</small>' : '')
+          + (u.super_admin ? '<span class="super-badge">ADMIN</span>' : '')
           + (u.ativo === false ? '<span class="inactive-badge">Desativado</span>' : '')
-          + '<span class="sp"></span></div>'
-          + '<div class="perm-grid">' + permCheckboxesHtml(u.permissoes || {}, lockedSuper);
-        if(currentUser && currentUser.super_admin){
-          html += '<label><input type="checkbox" data-super="1"'
-            + (u.super_admin ? ' checked' : '')
-            + (lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
-            + ' /> SuperAdmin (acesso total)</label>';
-        }
-        html += '</div><div class="usr-actions">'
-          + '<button type="button" class="btn btn-green btn-sm" data-save-user="' + esc(u.id) + '"' + dis + '>Salvar permissões</button>'
-          + '<button type="button" class="btn btn-soft btn-sm" data-toggle-user="' + esc(u.id) + '"'
-          + ((isSelf || lockedSuper || (lastSuper && u.ativo !== false)) ? ' disabled' : '') + '>'
-          + (u.ativo === false ? 'Reativar usuário' : 'Desativar usuário') + '</button>'
+          + (empresaNome(u.empresa_id) ? '<small>' + esc(empresaNome(u.empresa_id)) + '</small>' : '')
+          + '<span class="sp"></span>'
+          + '<button type="button" class="btn btn-soft btn-sm" data-perms-user="' + esc(u.id) + '">Permissões</button>'
           + '</div>';
-        if(lockedSuper) html += '<p class="mini">Somente um SuperAdmin pode alterar outro SuperAdmin.</p>';
-        else if(isSelf) html += '<p class="mini">Você não pode desativar o próprio usuário.</p>';
-        else if(lastSuper) html += '<p class="mini">É o último SuperAdmin ativo: ele não pode ser desativado nem perder o SuperAdmin.</p>';
-        html += '</div>';
-        return html;
       }).join('');
+    }
+    /* ----- Modal de permissões de um usuário ----- */
+    var upUserId = null, upEditing = false;
+    function showUpMsg(msg, ok){
+      var el = document.getElementById('upMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg' + (msg ? (ok ? ' ok' : ' err') : '');
+    }
+    function openUserPerms(id){
+      upUserId = id; upEditing = false;
+      showUpMsg('', false);
+      renderUserPerms();
+      openOv('ovUserPerms');
+    }
+    function renderUserPerms(){
+      var u = usersCache.filter(function(x){ return x.id === upUserId; })[0];
+      if(!u) return;
+      var isSelf = currentUser && u.id === currentUser.id;
+      document.getElementById('upTitle').textContent = 'Permissões — ' + (u.nome || u.username);
+      document.getElementById('upSub').innerHTML = '@' + esc(u.username)
+        + (isSelf ? ' · você' : '')
+        + (empresaNome(u.empresa_id) ? ' · ' + esc(empresaNome(u.empresa_id)) : '')
+        + (u.super_admin ? ' · <b>ADMIN (SuperAdmin, acesso total)</b>' : '')
+        + (u.ativo === false ? ' · <b>Desativado</b>' : ' · Ativo');
+      var body = document.getElementById('upBody');
+      var actions = document.getElementById('upActions');
+      if(!upEditing){
+        body.innerHTML = '<div class="perm-view">' + PERMS.map(function(p){
+          var on = u.super_admin || !!(u.permissoes && u.permissoes[p[0]]);
+          return '<div class="perm-item' + (on ? ' on' : ' off') + '">'
+            + '<span class="mark">' + (on ? '✓' : '—') + '</span>'
+            + '<span><b>' + esc(p[1]) + '</b><small>' + esc(PERM_DESC[p[0]] || '') + '</small></span></div>';
+        }).join('') + '</div>'
+        + (canEditUsers(currentUser) ? ''
+          : '<p class="mini">Somente usuário ADMIN (SuperAdmin) pode alterar permissões.</p>');
+        actions.innerHTML = '<button type="button" class="btn btn-soft" data-close>Fechar</button>'
+          + (canEditUsers(currentUser)
+            ? '<button type="button" class="btn btn-gold" id="btnUpEdit">Editar permissões</button>' : '');
+        var be = document.getElementById('btnUpEdit');
+        if(be) be.addEventListener('click', function(){ upEditing = true; showUpMsg('', false); renderUserPerms(); });
+        return;
+      }
+      var lastSuper = u.super_admin && u.ativo !== false && activeSupers().length <= 1;
+      var empOpts = empresas.map(function(e){
+        return '<option value="' + esc(e.id) + '"' + (e.id === u.empresa_id ? ' selected' : '') + '>' + esc(e.nome) + '</option>';
+      }).join('');
+      body.innerHTML = '<div class="perm-grid" id="upPerms">' + permCheckboxesHtml(u.permissoes || {}, false)
+        + '<label><input type="checkbox" data-super="1"' + (u.super_admin ? ' checked' : '')
+        + (lastSuper ? ' disabled title="É o último SuperAdmin ativo"' : '')
+        + ' /> ADMIN / SuperAdmin (acesso total)</label></div>'
+        + '<div class="fgrid">'
+        + '<div><label for="upEmpresa">Empresa do usuário</label><select id="upEmpresa">' + empOpts + '</select></div>'
+        + '<div><label><input type="checkbox" id="upAtivo"' + (u.ativo !== false ? ' checked' : '')
+        + (isSelf ? ' disabled title="Você não pode desativar o próprio usuário"' : '')
+        + ' /> Usuário ativo (desmarcar desativa o acesso)</label></div>'
+        + '</div>'
+        + (lastSuper ? '<p class="mini">É o último SuperAdmin ativo: ele não pode ser desativado nem perder o ADMIN.</p>' : '')
+        + (isSelf ? '<p class="mini">Você não pode desativar o próprio usuário.</p>' : '');
+      actions.innerHTML = '<button type="button" class="btn btn-soft" id="btnUpCancel">Cancelar</button>'
+        + '<button type="button" class="btn btn-gold" id="btnUpSave">Salvar permissões</button>';
+      document.getElementById('btnUpCancel').addEventListener('click', function(){
+        upEditing = false; showUpMsg('', false); renderUserPerms();
+      });
+      document.getElementById('btnUpSave').addEventListener('click', saveUserPerms);
+    }
+    function saveUserPerms(){
+      var u = usersCache.filter(function(x){ return x.id === upUserId; })[0];
+      if(!u) return;
+      var superInp = document.querySelector('#upPerms input[data-super]');
+      var want = {
+        permissoes: readPerms(document.getElementById('upPerms')),
+        super_admin: superInp ? !!superInp.checked : !!u.super_admin,
+        ativo: !!document.getElementById('upAtivo').checked,
+        empresa_id: document.getElementById('upEmpresa').value || u.empresa_id
+      };
+      var block = userEditBlock(currentUser, u, activeSupers().length, want);
+      if(block){ showUpMsg(block, false); return; }
+      var deactivating = u.ativo !== false && want.ativo === false;
+      if(deactivating && !window.confirm('Desativar o usuário @' + u.username + '? Ele não conseguirá mais entrar no painel (dá para reativar depois).')) return;
+      var btn = document.getElementById('btnUpSave');
+      btn.disabled = true; showUpMsg('Salvando…', true);
+      patchUser(u.id, want).then(function(r){
+        btn.disabled = false;
+        if(r.status >= 400){ showUpMsg('Não foi possível salvar (erro ' + r.status + ').', false); return; }
+        upEditing = false;
+        showUpMsg('Permissões de @' + u.username + ' salvas.', true);
+        showUsersMsg('Permissões de @' + u.username + ' salvas.', true);
+        afterUserChanged(u.id).then(function(){ renderUserPerms(); });
+      }).catch(function(){
+        btn.disabled = false;
+        showUpMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
+      });
     }
     function loadUsers(){
       showUsersMsg('Carregando usuários…', true);
@@ -4247,7 +4389,7 @@
         categorias: sup || !!p.gerenciar_funcionarios,
         escalas: sup || !!p.gerenciar_funcionarios,
         usuarios: !!user,
-        usuariosAdmin: sup || !!p.gerenciar_usuarios,
+        usuariosAdmin: sup,  /* ADMIN: só SuperAdmin altera usuários */
         dadosEmpresaEditar: sup,
         empresas: !!(user && sup && user.username === 'rafael')
       };
@@ -4520,8 +4662,12 @@
       });
     });
     document.getElementById('btnUsers').addEventListener('click', function(){
-      var admin = can('gerenciar_usuarios');
-      document.getElementById('usersAdminSection').style.display = admin ? '' : 'none';
+      var admin = canEditUsers(currentUser);
+      var viewer = canViewUsers(currentUser);
+      document.getElementById('usersAdminSection').style.display = viewer ? '' : 'none';
+      document.getElementById('usersCreateWrap').style.display = admin ? '' : 'none';
+      document.getElementById('usersCreateSection').style.display = 'none';
+      document.getElementById('usersSearch').value = '';
       showPassMsg('', false);
       document.getElementById('npSenha').value = '';
       document.getElementById('npSenha2').value = '';
@@ -4537,72 +4683,20 @@
         nuEmp.disabled = !canSwitchEmpresa();
       }
       openOv('ovUsers');
-      if(admin) loadUsers();
+      if(viewer) loadUsers();
+    });
+    document.getElementById('usersSearch').addEventListener('input', renderUsers);
+    document.getElementById('btnToggleCreate').addEventListener('click', function(){
+      var sec = document.getElementById('usersCreateSection');
+      sec.style.display = sec.style.display === 'none' ? '' : 'none';
     });
     document.getElementById('usersList').addEventListener('click', function(ev){
-      var saveBtn = ev.target.closest('[data-save-user]');
-      var toggleBtn = ev.target.closest('[data-toggle-user]');
-      if(saveBtn){
-        var sid = saveBtn.getAttribute('data-save-user');
-        var row = saveBtn.closest('[data-user-id]');
-        var target = usersCache.filter(function(u){ return u.id === sid; })[0];
-        if(!target || !row) return;
-        if(target.super_admin && !currentUser.super_admin){
-          showUsersMsg('Somente um SuperAdmin pode alterar outro SuperAdmin.', false); return;
-        }
-        var fields = { permissoes: readPerms(row) };
-        var superInp = row.querySelector('input[data-super]');
-        if(superInp && currentUser.super_admin){
-          var wantSuper = !!superInp.checked;
-          if(target.super_admin && !wantSuper && target.ativo !== false && activeSupers().length <= 1){
-            showUsersMsg('Não é possível remover o último SuperAdmin ativo.', false); return;
-          }
-          fields.super_admin = wantSuper;
-        }
-        saveBtn.disabled = true;
-        patchUser(sid, fields).then(function(r){
-          saveBtn.disabled = false;
-          if(r.status >= 400){ showUsersMsg('Não foi possível salvar as permissões (erro ' + r.status + ').', false); return; }
-          showUsersMsg('Permissões de @' + target.username + ' salvas.', true);
-          afterUserChanged(sid);
-        }).catch(function(){
-          saveBtn.disabled = false;
-          showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
-        });
-        return;
-      }
-      if(toggleBtn){
-        var tid = toggleBtn.getAttribute('data-toggle-user');
-        var t2 = usersCache.filter(function(u){ return u.id === tid; })[0];
-        if(!t2) return;
-        if(currentUser && tid === currentUser.id){
-          showUsersMsg('Você não pode desativar o próprio usuário.', false); return;
-        }
-        if(t2.super_admin && !currentUser.super_admin){
-          showUsersMsg('Somente um SuperAdmin pode alterar outro SuperAdmin.', false); return;
-        }
-        var deactivating = t2.ativo !== false;
-        if(deactivating && t2.super_admin && activeSupers().length <= 1){
-          showUsersMsg('Não é possível desativar o último SuperAdmin ativo.', false); return;
-        }
-        if(!window.confirm(deactivating
-          ? 'Desativar o usuário @' + t2.username + '? Ele não conseguirá mais entrar no painel (dá para reativar depois).'
-          : 'Reativar o usuário @' + t2.username + '?')) return;
-        toggleBtn.disabled = true;
-        patchUser(tid, { ativo: !deactivating }).then(function(r){
-          toggleBtn.disabled = false;
-          if(r.status >= 400){ showUsersMsg('Não foi possível ' + (deactivating ? 'desativar' : 'reativar') + ' o usuário (erro ' + r.status + ').', false); return; }
-          showUsersMsg('Usuário @' + t2.username + (deactivating ? ' desativado.' : ' reativado.'), true);
-          afterUserChanged(tid);
-        }).catch(function(){
-          toggleBtn.disabled = false;
-          showUsersMsg('Sem conexão com o Supabase. Verifique a internet e tente de novo.', false);
-        });
-      }
+      var btn = ev.target.closest('[data-perms-user]');
+      if(btn) openUserPerms(btn.getAttribute('data-perms-user'));
     });
     document.getElementById('userForm').addEventListener('submit', function(ev){
       ev.preventDefault();
-      if(!can('gerenciar_usuarios')){ showUsersMsg('Você não tem permissão para gerenciar usuários.', false); return; }
+      if(!canEditUsers(currentUser)){ showUsersMsg('Somente usuário ADMIN (SuperAdmin) pode criar usuários.', false); return; }
       var nome = document.getElementById('nuNome').value.trim();
       var username = normUsername(document.getElementById('nuUsuario').value);
       var senha = document.getElementById('nuSenha').value;
