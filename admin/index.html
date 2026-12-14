@@ -300,6 +300,19 @@
 
       /* ===== Relatórios ===== */
       .sheet-wide{max-width:920px}
+      /* Usuários / Novo usuário / Permissões: modais largos p/ matriz caber sem comprimir */
+      .sheet-users{max-width:840px}
+      .sheet-perms{max-width:880px}
+      @media (min-width:720px){
+        .fgrid-user{grid-template-columns:1fr 1fr}
+        .fgrid-user .span2{grid-column:1/-1}
+        .sheet-users,.sheet-perms{padding:1.25rem 1.4rem}
+        .sheet-perms .perm-matrix{font-size:.84rem}
+        .sheet-perms .perm-matrix th,.sheet-perms .perm-matrix td{padding:.55rem .7rem}
+        .sheet-users .perm-matrix{font-size:.84rem}
+        .sheet-users .perm-matrix th,.sheet-users .perm-matrix td{padding:.55rem .7rem}
+      }
+      @media (max-width:859px){.sheet-users,.sheet-perms{max-width:100%}}
       .rep-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
       .rep-chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:.4rem .7rem;font-size:.76rem;font-weight:800;color:var(--ink);min-height:34px}
       .rep-chip.active{background:var(--green2);color:#fff;border-color:var(--green2)}
@@ -660,7 +673,7 @@
     </div></div>
 
     <!-- Modal: usuários (lista compacta) e minha senha -->
-    <div class="overlay" id="ovUsers"><div class="sheet">
+    <div class="overlay" id="ovUsers"><div class="sheet sheet-users">
       <h3>Usuários</h3>
       <div id="usersAdminSection">
       <div class="sub">Toque em <b>Permissões</b> para ver o que cada usuário pode fazer. Somente usuário <b>ADMIN</b> (SuperAdmin) cria usuários e altera permissões de outras pessoas. Para tirar o acesso de alguém, desative o usuário — excluir de verdade só pelo painel do Supabase.</div>
@@ -676,12 +689,12 @@
         <h3 style="font-size:1rem">Criar usuário</h3>
         <div class="sub">A pessoa entra com o nome de usuário e a senha inicial abaixo, e pode trocar a senha depois aqui mesmo, em Usuários &gt; Minha senha.</div>
         <form id="userForm">
-          <div class="fgrid">
+          <div class="fgrid fgrid-user">
             <div><label for="nuNome">Nome completo *</label><input id="nuNome" autocomplete="off" placeholder="Ex.: Maria Souza" required /></div>
             <div><label for="nuUsuario">Nome de usuário *</label><input id="nuUsuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Letras minúsculas, números, ponto e underline" required /></div>
             <div><label for="nuSenha">Senha inicial (mínimo 6 caracteres) *</label><input id="nuSenha" type="text" autocomplete="off" placeholder="Senha que a pessoa vai usar no primeiro acesso" required /></div>
             <div><label for="nuEmpresa">Empresa do usuário *</label><select id="nuEmpresa"></select></div>
-            <div><label>Permissões</label><div class="perm-grid" id="nuPerms"></div></div>
+            <div class="span2"><label>Permissões</label><div class="perm-grid" id="nuPerms"></div></div>
           </div>
           <div class="sheet-actions">
             <button class="btn btn-soft" type="button" data-close>Fechar</button>
@@ -696,7 +709,7 @@
         <div class="sub">Troque a sua própria senha aqui. O SuperAdmin não redefine a senha de outra pessoa pelo aplicativo.</div>
         <div class="auth-msg" id="passMsg" role="alert"></div>
         <form id="passForm">
-          <div class="fgrid">
+          <div class="fgrid fgrid-user">
             <div><label for="npSenha">Nova senha (mínimo 6 caracteres)</label><input id="npSenha" type="password" autocomplete="new-password" required /></div>
             <div><label for="npSenha2">Repita a nova senha</label><input id="npSenha2" type="password" autocomplete="new-password" required /></div>
           </div>
@@ -709,7 +722,7 @@
     </div></div>
 
     <!-- Modal: permissões de um usuário (ver / editar, edição só ADMIN) -->
-    <div class="overlay" id="ovUserPerms"><div class="sheet">
+    <div class="overlay" id="ovUserPerms"><div class="sheet sheet-perms">
       <h3 id="upTitle">Permissões</h3>
       <div class="sub" id="upSub"></div>
       <div class="auth-msg" id="upMsg" role="alert"></div>
