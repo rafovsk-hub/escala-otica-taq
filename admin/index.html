@@ -169,6 +169,26 @@
       .wd-checks input{width:auto;flex:none}
       input[type=color]{padding:.15rem;height:38px}
 
+
+      /* Importação de funcionários por arquivo */
+      #ovImport{z-index:95}
+      .imp-drop{border:2px dashed var(--green3);border-radius:14px;padding:1.1rem .8rem;text-align:center;cursor:pointer;background:var(--surface2);transition:.2s}
+      .imp-drop:hover,.imp-drop-over{border-color:var(--gold);background:var(--gold-soft)}
+      .imp-drop b{font-size:.95rem;display:block}
+      .imp-drop small{color:var(--muted);font-size:.72rem;display:block;margin-top:.25rem;line-height:1.45}
+      .imp-list{display:flex;flex-direction:column;gap:.4rem;max-height:46vh;overflow-y:auto;padding-right:.15rem}
+      .imp-row{display:flex;gap:.55rem;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:.5rem .6rem}
+      .imp-row-dup{opacity:.62}
+      .imp-row>input[type=checkbox]{width:20px;height:20px;flex:none;margin-top:.45rem;accent-color:var(--green3)}
+      .imp-fields{flex:1;min-width:0;display:grid;grid-template-columns:1fr;gap:.35rem}
+      @media(min-width:640px){.imp-fields{grid-template-columns:1.4fr 1fr}}
+      .imp-fields small{color:var(--muted);font-size:.68rem}
+      .imp-badges{display:flex;gap:.3rem;flex-wrap:wrap}
+      .imp-badge{font-size:.62rem;font-weight:800;border-radius:99px;padding:.1rem .5rem;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+      .imp-badge-dup{background:var(--gold-soft);color:var(--gold);border-color:var(--gold)}
+      .imp-badge-warn{background:var(--red-soft,#5a231f);color:var(--red-ink,#f2b8b0);border-color:var(--red)}
+      .imp-tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.55rem 0}
+
       .overlay{position:fixed;inset:0;background:rgba(5,20,14,.6);z-index:80;display:none;align-items:flex-end;justify-content:center}
       #ovEmp{z-index:90}
       .overlay.open{display:flex}
@@ -639,6 +659,7 @@
     <!-- Modal: funcionários (menu Funcionários) -->
     <div class="overlay" id="ovFuncionarios"><div class="sheet sheet-wide">
       <div class="sec-head" style="margin-top:0"><h3>Funcionários</h3><span class="hint" id="empCount">—</span><div class="sp"></div>
+        <button class="btn btn-soft btn-sm" id="btnImportEmp" type="button">⬆ Importar arquivo</button>
         <button class="btn btn-gold btn-sm" id="btnNewEmp2" type="button">+ Novo funcionário</button>
       </div>
       <input id="empSearch" placeholder="Buscar por nome ou função…" autocomplete="off" style="margin:.15rem 0 .75rem" />
@@ -646,6 +667,41 @@
       <div id="empList"></div>
       <div class="sheet-actions">
         <button class="btn btn-soft" type="button" data-close>Fechar</button>
+      </div>
+    </div></div>
+
+    <!-- Modal: importar funcionários de arquivo (PDF/Word/Excel) -->
+    <div class="overlay" id="ovImport"><div class="sheet sheet-wide">
+      <h3>Importar funcionários de arquivo</h3>
+      <div class="sub">Envie a lista do hospital em <b>Excel</b> (.xlsx/.xls), <b>Word</b> (.docx), <b>PDF</b>, CSV ou TXT. O sistema lê <b>Nome</b> e <b>Documento/CPF</b> (e cargo, categoria/setor, turno, telefone e e-mail, se existirem) e cadastra todo mundo de uma vez na empresa ativa. O arquivo é lido aqui no aparelho — nada é enviado para servidor. Exemplo de colunas: <b>Nome | CPF | Cargo</b>.</div>
+      <div class="imp-drop" id="impDrop" role="button" tabindex="0">
+        <b>📄 Toque para escolher o arquivo</b>
+        <small>ou arraste e solte aqui · PDF, Word (.docx), Excel (.xlsx/.xls), CSV ou TXT<br>PDF de foto/escaneado não tem texto para ler — prefira Excel, Word ou PDF gerado pelo sistema.</small>
+      </div>
+      <input id="impFile" type="file" accept=".xlsx,.xls,.docx,.pdf,.csv,.txt" style="display:none" />
+      <div class="notice" id="impStatus" style="display:none"></div>
+      <div id="impPreview" style="display:none">
+        <div class="fgrid" style="margin-top:.8rem">
+          <div><label for="impDefCargo">Cargo padrão (para quem não tiver cargo no arquivo)</label><select id="impDefCargo"></select></div>
+          <div id="impDefCategoriaWrap"><label for="impDefCategoria">Categoria padrão (setor)</label><select id="impDefCategoria"></select></div>
+          <div id="impDefEscalaWrap"><label for="impDefEscala">Escala / padrão para todos</label><select id="impDefEscala"></select></div>
+          <div><label for="impDefTurno">Turno padrão</label><select id="impDefTurno">
+            <option value="">Turno do arquivo / padrão da escala</option>
+            <option value="diurno">☀ Diurno</option>
+            <option value="noturno">🌙 Noturno</option>
+          </select></div>
+        </div>
+        <div class="imp-tools">
+          <span class="hint" id="impSummary">—</span><div class="sp" style="flex:1"></div>
+          <button class="btn btn-soft btn-sm" id="impCheckAll" type="button">Marcar todos</button>
+          <button class="btn btn-soft btn-sm" id="impCheckNone" type="button">Desmarcar todos</button>
+        </div>
+        <div class="imp-list" id="impList"></div>
+      </div>
+      <div class="notice" id="impResult" style="display:none"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-soft" type="button" data-close>Fechar</button>
+        <button class="btn btn-gold" type="button" id="impRegister" disabled>Cadastrar funcionários</button>
       </div>
     </div></div>
 
@@ -2345,6 +2401,597 @@
       save(); try{localStorage.removeItem(LS_OLD);}catch(e){} gridYM=null; render(); toast('Dados de exemplo restaurados.');
     });
 
+    /* ---------- Importação de funcionários por arquivo ----------
+       PDF / Word (.docx) / Excel (.xlsx/.xls) / CSV / TXT.
+       O arquivo é lido NO APARELHO (nada é enviado para servidor):
+       bibliotecas são carregadas sob demanda de CDN só quando a
+       importação é usada. Extrai NOME e DOCUMENTO/CPF (e cargo,
+       categoria/setor, turno, telefone e e-mail quando existem),
+       mostra prévia com duplicados marcados e só cadastra o que
+       estiver marcado, na empresa ativa, sem tocar em quem já
+       existe. */
+/*IMPORT-PURE-START*/
+    function impNorm(s){
+      return String(s == null ? '' : s).normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    function impDigits(s){ return String(s == null ? '' : s).replace(/\D/g, ''); }
+    function impCpfValido(d){
+      d = impDigits(d);
+      if(d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+      var soma = 0, i, resto;
+      for(i = 0; i < 9; i++) soma += +d[i] * (10 - i);
+      resto = (soma * 10) % 11; if(resto === 10) resto = 0;
+      if(resto !== +d[9]) return false;
+      soma = 0;
+      for(i = 0; i < 10; i++) soma += +d[i] * (11 - i);
+      resto = (soma * 10) % 11; if(resto === 10) resto = 0;
+      return resto === +d[10];
+    }
+    function impFmtCpf(d){
+      d = impDigits(d);
+      if(d.length !== 11) return d;
+      return d.slice(0,3) + '.' + d.slice(3,6) + '.' + d.slice(6,9) + '-' + d.slice(9);
+    }
+    function impCleanName(s){
+      var n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+      n = n.replace(/^(nome|funcion[aá]rio|colaborador|cpf|documento|rg)\s*[:\-]\s*/i, '');
+      n = n.replace(/^\d{1,4}\s*[.)\-–]\s*/, '');          /* "1. ", "2) ", "3 - " */
+      n = n.replace(/^[•\-–—*|]+\s*/, '');
+      n = n.replace(/[\s,;|\-–—:]+$/, '').trim();
+      n = n.replace(/^[\s,;|]+/, '').trim();
+      /* NOME TODO EM MAIÚSCULAS vira Nome Próprio (de/da/do minúsculos) */
+      var letras = n.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, '');
+      if(letras && letras === letras.toUpperCase()){
+        n = n.toLowerCase().replace(/(^|\s)([a-zà-öø-ÿ])/g, function(m, p, c){ return p + c.toUpperCase(); })
+          .replace(/\s(De|Da|Do|Das|Dos|E)\s/g, function(m, p){ return ' ' + p.toLowerCase() + ' '; });
+      }
+      return n;
+    }
+    function impTurnoNorm(v){
+      var n = impNorm(v);
+      if(!n) return '';
+      if(n.indexOf('noturn') >= 0 || n.indexOf('noite') >= 0) return 'noturno';
+      if(n.indexOf('diurn') >= 0 || n.indexOf('manha') >= 0 || n.indexOf('tarde') >= 0) return 'diurno';
+      return '';
+    }
+    var IMP_HEADER_KEYS = [
+      ['nome',      ['nome', 'funcionario', 'colaborador', 'empregado', 'servidor', 'profissional']],
+      ['cpf',       ['cpf', 'documento', 'rg', 'identidade']],
+      ['cargo',     ['cargo', 'funcao', 'profissao', 'ocupacao']],
+      ['categoria', ['categoria', 'setor', 'departamento', 'unidade', 'lotacao', 'area']],
+      ['turno',     ['turno', 'periodo']],
+      ['tel',       ['telefone', 'celular', 'whatsapp', 'fone']],
+      ['email',     ['email', 'e-mail']]
+    ];
+    function impHeaderMap(row){
+      if(!row) return null;
+      var map = {}, used = {};
+      for(var c = 0; c < row.length; c++){
+        var cell = impNorm(row[c]);
+        if(!cell || cell.length > 40) continue;
+        for(var f = 0; f < IMP_HEADER_KEYS.length; f++){
+          var field = IMP_HEADER_KEYS[f][0], keys = IMP_HEADER_KEYS[f][1];
+          if(map[field] != null) continue;
+          for(var k = 0; k < keys.length; k++){
+            if(cell === keys[k] || cell.indexOf(keys[k]) === 0 || cell.indexOf(' ' + keys[k]) >= 0){
+              map[field] = c; used[c] = 1; break;
+            }
+          }
+          if(used[c]) break;
+        }
+      }
+      return map.nome != null ? map : null;
+    }
+    function impCellStr(v){
+      if(v == null) return '';
+      if(typeof v === 'number') return String(Math.round(v));
+      return String(v).trim();
+    }
+    function impDocFromCell(v){
+      var raw = impCellStr(v);
+      if(!raw) return { doc:'', docTipo:'' };
+      var d = impDigits(raw);
+      /* CPF gravado como número no Excel perde o zero da esquerda */
+      if(d.length >= 9 && d.length < 11 && /^[\d.\-\s]+$/.test(raw)) d = ('00000000000' + d).slice(-11);
+      if(d.length === 11) return { doc: impFmtCpf(d), docTipo:'cpf' };
+      return { doc: raw, docTipo:'rg' };
+    }
+    function impMakeRow(nome, docInfo, extra){
+      extra = extra || {};
+      var row = {
+        nome: impCleanName(nome),
+        doc: docInfo ? docInfo.doc : '',
+        docTipo: docInfo ? docInfo.docTipo : '',
+        cargo: String(extra.cargo || '').trim(),
+        categoriaNome: String(extra.categoria || '').trim(),
+        turno: impTurnoNorm(extra.turno),
+        tel: String(extra.tel || '').trim(),
+        email: String(extra.email || '').trim(),
+        checked: true, dup: ''
+      };
+      row.cpfOk = row.docTipo === 'cpf' ? impCpfValido(row.doc) : null;
+      return row;
+    }
+    function impNomeValido(nome){
+      var n = impNorm(nome);
+      if(!n || n.length < 3) return false;
+      if(n === 'nome' || n === 'funcionario' || n === 'colaborador' || n === 'cpf' || n === 'rg' || n === 'documento') return false;
+      if(n.indexOf('total') === 0) return false;
+      return /[a-z]/.test(n);
+    }
+    /* Tabela (Excel/CSV/Word com tabela): acha o cabeçalho e lê as linhas. */
+    function impRowsFromTable(rows){
+      if(!rows || !rows.length) return null;
+      var headIdx = -1, map = null;
+      for(var i = 0; i < Math.min(rows.length, 12); i++){
+        map = impHeaderMap(rows[i]);
+        if(map){ headIdx = i; break; }
+      }
+      if(!map) return null;
+      var out = [];
+      for(var r = headIdx + 1; r < rows.length; r++){
+        var cells = rows[r] || [];
+        var nome = impCellStr(cells[map.nome]);
+        if(!impNomeValido(nome)) continue;
+        var docInfo = map.cpf != null ? impDocFromCell(cells[map.cpf]) : { doc:'', docTipo:'' };
+        out.push(impMakeRow(nome, docInfo, {
+          cargo: map.cargo != null ? impCellStr(cells[map.cargo]) : '',
+          categoria: map.categoria != null ? impCellStr(cells[map.categoria]) : '',
+          turno: map.turno != null ? impCellStr(cells[map.turno]) : '',
+          tel: map.tel != null ? impCellStr(cells[map.tel]) : '',
+          email: map.email != null ? impCellStr(cells[map.email]) : ''
+        }));
+      }
+      return out;
+    }
+    /* Texto livre (PDF/Word sem tabela): nome + CPF/documento na linha. */
+    function impRowsFromText(text){
+      var lines = String(text || '').split(/\r?\n/);
+      var out = [];
+      var reCpf = /(\d{3})[.\s]?(\d{3})[.\s]?(\d{3})[-\s]?(\d{2})(?!\d)/g;
+      var reRg = /\b(\d{1,2}\.\d{3}\.\d{3}[-.\s]?[\dXx])\b/;
+      function nomeDaLinha(antes, depois, idx){
+        var cand = impCleanName(antes);
+        if(cand.split(' ').length >= 2 && !/\d/.test(cand)) return cand;
+        var cand2 = impCleanName(depois);
+        if(cand2.split(' ').length >= 2 && !/\d/.test(cand2)) return cand2;
+        if(cand && !/\d/.test(cand)) return cand;
+        for(var j = idx - 1; j >= Math.max(0, idx - 2); j--){
+          var prev = impCleanName(lines[j]);
+          if(prev.split(' ').length >= 2 && !/\d/.test(prev) && impNomeValido(prev)) return prev;
+        }
+        return cand || cand2;
+      }
+      lines.forEach(function(line, idx){
+        var achou = false, m;
+        reCpf.lastIndex = 0;
+        while((m = reCpf.exec(line)) !== null){
+          var digits = m[1] + m[2] + m[3] + m[4];
+          var nome = nomeDaLinha(line.slice(0, m.index), line.slice(m.index + m[0].length), idx);
+          if(impNomeValido(nome)){
+            out.push(impMakeRow(nome, { doc: impFmtCpf(digits), docTipo:'cpf' }));
+            achou = true;
+          }
+        }
+        if(!achou){
+          var rg = line.match(reRg);
+          if(rg){
+            var nomeRg = nomeDaLinha(line.slice(0, rg.index), line.slice(rg.index + rg[0].length), idx);
+            if(impNomeValido(nomeRg)) out.push(impMakeRow(nomeRg, { doc: rg[1], docTipo:'rg' }));
+          }
+        }
+      });
+      if(out.length) return out;
+      /* Sem documento nenhum: lista só de nomes (um por linha). */
+      var proibidas = ['hospital','escala','lista','relacao','funcionarios','colaboradores','setor','turno','pagina','nome','documento','cpf','cargo','categoria'];
+      lines.forEach(function(line){
+        var nome = impCleanName(line);
+        var n = impNorm(nome);
+        if(nome.split(' ').length < 2 || nome.split(' ').length > 6) return;
+        if(/\d/.test(nome) || !impNomeValido(nome)) return;
+        if(proibidas.some(function(p){ return n === p || n.indexOf(p + ' ') === 0; })) return;
+        if(!/^[A-Za-zÀ-ÖØ-öø-ÿ' ]+$/.test(nome)) return;
+        out.push(impMakeRow(nome, null));
+      });
+      return out;
+    }
+    function impParseCsv(text){
+      var first = (String(text || '').split(/\r?\n/)[0] || '');
+      var delims = [';', ',', '\t', '|'], delim = ';', best = -1;
+      delims.forEach(function(d){
+        var n = first.split(d).length - 1;
+        if(n > best){ best = n; delim = d; }
+      });
+      var rows = [], row = [], cur = '', inQ = false, s = String(text || '');
+      for(var i = 0; i < s.length; i++){
+        var ch = s[i];
+        if(inQ){
+          if(ch === '"'){ if(s[i+1] === '"'){ cur += '"'; i++; } else inQ = false; }
+          else cur += ch;
+        } else if(ch === '"'){ inQ = true; }
+        else if(ch === delim){ row.push(cur); cur = ''; }
+        else if(ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+        else if(ch !== '\r'){ cur += ch; }
+      }
+      if(cur !== '' || row.length){ row.push(cur); rows.push(row); }
+      return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); });
+    }
+    /* Marca duplicados: já cadastrado (empresa ativa) e repetido no arquivo. */
+    function impMarkDuplicates(rows, existingCpfs, existingNomes){
+      var seenDoc = {}, seenNome = {};
+      rows.forEach(function(r){
+        var d = impDigits(r.doc), n = impNorm(r.nome);
+        if(d && existingCpfs[d]) r.dup = 'existente';
+        else if(n && existingNomes[n]) r.dup = 'existente';
+        else if((d && seenDoc[d]) || (n && seenNome[n])) r.dup = 'arquivo';
+        if(r.dup) r.checked = false;
+        if(d) seenDoc[d] = 1;
+        if(n) seenNome[n] = 1;
+      });
+      return rows;
+    }
+/*IMPORT-PURE-END*/
+
+    var impRows = [];
+    var impScripts = {};
+    function impLoadScript(src){
+      if(impScripts[src]) return impScripts[src];
+      impScripts[src] = new Promise(function(resolve, reject){
+        var sc = document.createElement('script');
+        sc.src = src; sc.async = true;
+        sc.onload = function(){ resolve(); };
+        sc.onerror = function(){ delete impScripts[src]; reject(new Error('cdn')); };
+        document.head.appendChild(sc);
+      });
+      return impScripts[src];
+    }
+    function impSetStatus(msg, isErr){
+      var el = document.getElementById('impStatus');
+      if(!el) return;
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+      el.style.borderLeftColor = isErr ? 'var(--red)' : 'var(--green3)';
+    }
+    function impExistingSets(){
+      var cpfs = {}, nomes = {};
+      (state.employees || []).forEach(function(e){
+        var d = impDigits(e.cpf || e.rg);
+        if(d) cpfs[d] = 1;
+        var n = impNorm(e.nome);
+        if(n) nomes[n] = 1;
+      });
+      return { cpfs: cpfs, nomes: nomes };
+    }
+    function impFillDefaults(){
+      var cargoSel = document.getElementById('impDefCargo');
+      cargoSel.innerHTML = '<option value="">Cargo do arquivo (ou primeiro da lista)</option>'
+        + cargoNames().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('');
+      var catWrap = document.getElementById('impDefCategoriaWrap');
+      catWrap.style.display = categoriasOk ? '' : 'none';
+      if(categoriasOk){
+        document.getElementById('impDefCategoria').innerHTML = '<option value="">Categoria do arquivo / sem categoria</option>'
+          + (state.categorias || []).map(function(c){
+              return '<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>';
+            }).join('');
+      }
+      var escWrap = document.getElementById('impDefEscalaWrap');
+      escWrap.style.display = categoriasOk ? '' : 'none';
+      if(categoriasOk){
+        document.getElementById('impDefEscala').innerHTML = '<option value="">Sem escala</option>'
+          + state.scales.map(function(sc){
+              return '<option value="'+esc(sc.id)+'">'+esc(sc.nome)+' · '+esc(SCALE_LABEL[sc.tipo] || sc.tipo)+'</option>';
+            }).join('');
+      }
+    }
+    function impOpen(){
+      if(!can('gerenciar_funcionarios')){ toast('Você não tem permissão para gerenciar funcionários.'); return; }
+      impRows = [];
+      document.getElementById('impFile').value = '';
+      document.getElementById('impPreview').style.display = 'none';
+      document.getElementById('impResult').style.display = 'none';
+      impSetStatus('');
+      impFillDefaults();
+      openOv('ovImport');
+    }
+    function impRenderPreview(){
+      var wrap = document.getElementById('impPreview');
+      var list = document.getElementById('impList');
+      if(!impRows.length){ wrap.style.display = 'none'; return; }
+      wrap.style.display = '';
+      list.innerHTML = impRows.map(function(r, i){
+        var badges = '';
+        if(r.dup === 'existente') badges += '<span class="imp-badge imp-badge-dup">já cadastrado</span>';
+        else if(r.dup === 'arquivo') badges += '<span class="imp-badge imp-badge-dup">repetido no arquivo</span>';
+        if(r.docTipo === 'cpf' && r.cpfOk === false) badges += '<span class="imp-badge imp-badge-warn">CPF inválido — confira</span>';
+        if(!r.doc) badges += '<span class="imp-badge">sem documento</span>';
+        var extra = [r.cargo, r.categoriaNome, r.turno === 'noturno' ? '🌙 Noturno' : (r.turno === 'diurno' ? '☀ Diurno' : '')]
+          .filter(Boolean).join(' · ');
+        return '<div class="imp-row' + (r.dup ? ' imp-row-dup' : '') + '">'
+          + '<input type="checkbox" data-imp-check="' + i + '"' + (r.checked ? ' checked' : '') + ' aria-label="Cadastrar" />'
+          + '<div class="imp-fields">'
+          +   '<input data-imp-nome="' + i + '" value="' + esc(r.nome) + '" placeholder="Nome completo" autocomplete="off" />'
+          +   '<input data-imp-doc="' + i + '" value="' + esc(r.doc) + '" placeholder="CPF / documento" autocomplete="off" inputmode="numeric" />'
+          +   (extra ? '<small>' + esc(extra) + '</small>' : '')
+          +   (badges ? '<div class="imp-badges">' + badges + '</div>' : '')
+          + '</div></div>';
+      }).join('');
+      impUpdateSummary();
+    }
+    function impUpdateSummary(){
+      var sel = impRows.filter(function(r){ return r.checked && r.nome.trim(); }).length;
+      var dup = impRows.filter(function(r){ return r.dup; }).length;
+      document.getElementById('impSummary').textContent =
+        impRows.length + ' funcionário(s) lido(s) do arquivo · ' + sel + ' selecionado(s) para cadastrar'
+        + (dup ? ' · ' + dup + ' duplicado(s) desmarcado(s)' : '');
+      var btn = document.getElementById('impRegister');
+      btn.disabled = !sel;
+      btn.textContent = sel ? 'Cadastrar ' + sel + ' funcionário(s)' : 'Cadastrar funcionários';
+    }
+    function impShowRows(rows, origem){
+      var sets = impExistingSets();
+      impRows = impMarkDuplicates(rows, sets.cpfs, sets.nomes);
+      document.getElementById('impResult').style.display = 'none';
+      if(!impRows.length){
+        impSetStatus('Não encontrei nomes nem documentos nesse arquivo. Confira se ele tem uma lista com Nome e CPF/Documento (ex.: colunas Nome | CPF | Cargo) e tente de novo.', true);
+        document.getElementById('impPreview').style.display = 'none';
+        return;
+      }
+      impSetStatus('Arquivo lido (' + origem + '): confira a prévia abaixo, ajuste nome/CPF se precisar, escolha os padrões e toque em Cadastrar. Quem já está cadastrado vem desmarcado.');
+      impRenderPreview();
+    }
+    function impDecodeText(buf){
+      try{ return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+      catch(e){ return new TextDecoder('windows-1252').decode(buf); }
+    }
+    function impReadExcel(buf){
+      return impLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(function(){
+        var wb = XLSX.read(new Uint8Array(buf), { type:'array' });
+        var all = [];
+        wb.SheetNames.forEach(function(name){
+          var rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:'', raw:true });
+          var parsed = impRowsFromTable(rows);
+          if(parsed && parsed.length) all = all.concat(parsed);
+          else if(!all.length){
+            var txt = rows.map(function(r){ return (r || []).join(' '); }).join('\n');
+            var fromText = impRowsFromText(txt);
+            if(fromText.length) all = all.concat(fromText);
+          }
+        });
+        return all;
+      });
+    }
+    function impReadDocx(buf){
+      return impLoadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js').then(function(){
+        return mammoth.convertToHtml({ arrayBuffer: buf }).then(function(res){
+          var doc = new DOMParser().parseFromString(res.value || '', 'text/html');
+          var tables = doc.querySelectorAll('table'), all = [];
+          tables.forEach(function(tb){
+            var rows = [];
+            tb.querySelectorAll('tr').forEach(function(tr){
+              var cells = [];
+              tr.querySelectorAll('th,td').forEach(function(td){ cells.push(td.textContent.trim()); });
+              if(cells.length) rows.push(cells);
+            });
+            var parsed = impRowsFromTable(rows);
+            if(parsed && parsed.length) all = all.concat(parsed);
+          });
+          if(all.length) return all;
+          return mammoth.extractRawText({ arrayBuffer: buf }).then(function(raw){
+            return impRowsFromText(raw.value || '');
+          });
+        });
+      });
+    }
+    function impReadPdf(buf){
+      return impLoadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function(){
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise.then(function(pdf){
+          var pages = [];
+          for(var p = 1; p <= pdf.numPages; p++) pages.push(p);
+          return pages.reduce(function(chain, p){
+            return chain.then(function(lines){
+              return pdf.getPage(p).then(function(page){
+                return page.getTextContent().then(function(tc){
+                  var byY = {};
+                  tc.items.forEach(function(it){
+                    var y = Math.round(it.transform[5]);
+                    (byY[y] = byY[y] || []).push({ x: it.transform[4], s: it.str });
+                  });
+                  Object.keys(byY).sort(function(a,b){ return b - a; }).forEach(function(y){
+                    var line = byY[y].sort(function(a,b){ return a.x - b.x; })
+                      .map(function(o){ return o.s; }).join(' ').replace(/\s+/g,' ').trim();
+                    if(line) lines.push(line);
+                  });
+                  return lines;
+                });
+              });
+            });
+          }, Promise.resolve([])).then(function(lines){
+            var text = lines.join('\n');
+            if(text.replace(/\s/g,'').length < 20){
+              throw new Error('pdf-imagem');
+            }
+            return impRowsFromText(text);
+          });
+        });
+      });
+    }
+    function impHandleFile(file){
+      if(!file) return;
+      if(!can('gerenciar_funcionarios')){ toast('Você não tem permissão para gerenciar funcionários.'); return; }
+      var name = (file.name || '').toLowerCase();
+      impSetStatus('Lendo "' + file.name + '"…');
+      document.getElementById('impPreview').style.display = 'none';
+      file.arrayBuffer().then(function(buf){
+        if(/\.(xlsx|xls)$/.test(name)) return impReadExcel(buf).then(function(r){ impShowRows(r, 'Excel'); });
+        if(/\.docx$/.test(name)) return impReadDocx(buf).then(function(r){ impShowRows(r, 'Word'); });
+        if(/\.pdf$/.test(name)) return impReadPdf(buf).then(function(r){ impShowRows(r, 'PDF'); });
+        if(/\.(csv|txt)$/.test(name)){
+          var text = impDecodeText(buf);
+          var table = impRowsFromTable(impParseCsv(text));
+          impShowRows(table && table.length ? table : impRowsFromText(text), name.slice(-3).toUpperCase());
+          return null;
+        }
+        if(/\.doc$/.test(name)){
+          impSetStatus('Arquivo .doc antigo não é suportado. Salve como .docx, PDF ou Excel e tente de novo.', true);
+          return null;
+        }
+        impSetStatus('Formato não suportado. Envie PDF, Word (.docx), Excel (.xlsx/.xls), CSV ou TXT.', true);
+        return null;
+      }).catch(function(err){
+        if(err && err.message === 'pdf-imagem'){
+          impSetStatus('Esse PDF parece ser foto/imagem escaneada — não há texto para ler. Peça a lista em Excel, Word ou PDF gerado pelo sistema (com texto selecionável).', true);
+        } else if(err && err.message === 'cdn'){
+          impSetStatus('Não consegui carregar o leitor de arquivos (sem internet ou rede bloqueando). Confira a conexão e tente de novo — o cadastro manual continua funcionando.', true);
+        } else {
+          impSetStatus('Não consegui ler esse arquivo. Confira se ele não está protegido por senha e tente de novo, ou envie em Excel/CSV.', true);
+        }
+      });
+    }
+    function impCategoriaIdByNome(nome){
+      var n = impNorm(nome);
+      if(!n || !state.categorias) return '';
+      for(var i = 0; i < state.categorias.length; i++){
+        if(impNorm(state.categorias[i].nome) === n) return state.categorias[i].id;
+      }
+      return '';
+    }
+    function impRegister(){
+      if(!can('gerenciar_funcionarios')){ toast('Você não tem permissão para gerenciar funcionários.'); return; }
+      var defCargo = document.getElementById('impDefCargo').value;
+      var defCategoria = categoriasOk ? document.getElementById('impDefCategoria').value : '';
+      var defEscala = categoriasOk ? document.getElementById('impDefEscala').value : '';
+      var defTurno = document.getElementById('impDefTurno').value;
+      var chosen = impRows.filter(function(r){ return r.checked && r.nome.trim(); });
+      if(!chosen.length){ toast('Selecione ao menos um funcionário.'); return; }
+      var btn = document.getElementById('impRegister');
+      btn.disabled = true; btn.textContent = 'Cadastrando…';
+      var knownCargos = {};
+      cargoNames().forEach(function(n){ knownCargos[impNorm(n)] = n; });
+      var novos = chosen.map(function(r){
+        var cargo = r.cargo || defCargo || cargoNames()[0] || 'Funcionário';
+        if(!knownCargos[impNorm(cargo)]){
+          state.cargos.push({ id: 'cg' + uid(), nome: cargo });
+          knownCargos[impNorm(cargo)] = cargo;
+          if(!cargosAvailable) saveLocalCargos(state.cargos);
+        } else {
+          cargo = knownCargos[impNorm(cargo)];
+        }
+        var turno = r.turno || defTurno || '';
+        var horaInicio = '', horaFim = '';
+        if(categoriasOk && turno){
+          var scSel = scaleById(defEscala);
+          var eh12 = scSel && /^12x/.test(scSel.tipo || '');
+          if(turno === 'noturno'){ horaInicio = '19:00'; horaFim = '07:00'; }
+          else if(eh12){ horaInicio = '07:00'; horaFim = '19:00'; }
+        }
+        var docDigits = impDigits(r.doc);
+        return {
+          id: uid(), nome: r.nome.trim(),
+          cpf: docDigits.length === 11 ? impFmtCpf(docDigits) : '',
+          rg: docDigits.length === 11 ? '' : (r.doc || ''),
+          cargo: cargo, setor: r.categoriaNome || '', tel: r.tel || '', email: r.email || '',
+          adm: '', situacao: 'ativo', obs: '', scaleId: defEscala || '',
+          categoriaId: impCategoriaIdByNome(r.categoriaNome) || defCategoria || '',
+          turno: turno, horaInicio: horaInicio, horaFim: horaFim, cicloInicio: ''
+        };
+      });
+      /* Insere em lotes; se um lote falhar, tenta um a um para
+         dizer exatamente quem não entrou. Ninguém existente é
+         alterado: ids novos, empresa ativa. */
+      var okList = [], failList = [];
+      var chunks = [];
+      for(var i = 0; i < novos.length; i += 50) chunks.push(novos.slice(i, i + 50));
+      chunks.reduce(function(chain, chunk){
+        return chain.then(function(){
+          return sbUpsert('funcionarios', chunk.map(empToDb)).then(function(){
+            chunk.forEach(function(e){ okList.push(e); });
+          }).catch(function(){
+            return chunk.reduce(function(c2, e){
+              return c2.then(function(){
+                return sbUpsert('funcionarios', [empToDb(e)]).then(function(){
+                  okList.push(e);
+                }).catch(function(err){
+                  failList.push({ nome: e.nome, erro: String(err && err.message || err).slice(0, 140) });
+                });
+              });
+            }, Promise.resolve());
+          });
+        });
+      }, Promise.resolve()).then(function(){
+        okList.forEach(function(e){ state.employees.push(e); });
+        if(okList.length) save();
+        render();
+        var res = document.getElementById('impResult');
+        res.style.display = 'block';
+        res.innerHTML = '<b>' + okList.length + ' funcionário(s) cadastrado(s)</b> na empresa ativa.'
+          + (failList.length
+              ? '<br><br><b>' + failList.length + ' não entraram:</b><br>'
+                + failList.map(function(f){ return '• ' + esc(f.nome) + ' — ' + esc(f.erro); }).join('<br>')
+              : '');
+        toast(okList.length + ' funcionário(s) cadastrado(s).');
+        if(!failList.length){
+          impRows = [];
+          document.getElementById('impPreview').style.display = 'none';
+          document.getElementById('impFile').value = '';
+          impSetStatus('');
+        } else {
+          var okNames = {};
+          okList.forEach(function(e){ okNames[impNorm(e.nome)] = 1; });
+          impRows = impRows.filter(function(r){ return !(r.checked && okNames[impNorm(r.nome)]); });
+          impRenderPreview();
+        }
+        btn.disabled = false;
+        impUpdateSummary();
+      });
+    }
+    document.getElementById('btnImportEmp').addEventListener('click', impOpen);
+    document.getElementById('impFile').addEventListener('change', function(){
+      impHandleFile(this.files && this.files[0]);
+    });
+    var impDrop = document.getElementById('impDrop');
+    impDrop.addEventListener('click', function(){ document.getElementById('impFile').click(); });
+    impDrop.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); document.getElementById('impFile').click(); } });
+    ['dragenter','dragover'].forEach(function(ev){
+      impDrop.addEventListener(ev, function(e){ e.preventDefault(); impDrop.classList.add('imp-drop-over'); });
+    });
+    ['dragleave','drop'].forEach(function(ev){
+      impDrop.addEventListener(ev, function(e){ e.preventDefault(); impDrop.classList.remove('imp-drop-over'); });
+    });
+    impDrop.addEventListener('drop', function(e){
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      impHandleFile(f);
+    });
+    document.getElementById('impList').addEventListener('input', function(ev){
+      var nomeEl = ev.target.closest('[data-imp-nome]');
+      var docEl = ev.target.closest('[data-imp-doc]');
+      if(nomeEl) impRows[+nomeEl.getAttribute('data-imp-nome')].nome = nomeEl.value;
+      if(docEl){
+        var r = impRows[+docEl.getAttribute('data-imp-doc')];
+        r.doc = docEl.value;
+        var d = impDigits(r.doc);
+        r.docTipo = d.length === 11 ? 'cpf' : (r.doc ? 'rg' : '');
+        r.cpfOk = r.docTipo === 'cpf' ? impCpfValido(r.doc) : null;
+      }
+      impUpdateSummary();
+    });
+    document.getElementById('impList').addEventListener('change', function(ev){
+      var chk = ev.target.closest('[data-imp-check]');
+      if(chk){
+        impRows[+chk.getAttribute('data-imp-check')].checked = chk.checked;
+        impUpdateSummary();
+      }
+    });
+    document.getElementById('impCheckAll').addEventListener('click', function(){
+      impRows.forEach(function(r){ r.checked = true; }); impRenderPreview();
+    });
+    document.getElementById('impCheckNone').addEventListener('click', function(){
+      impRows.forEach(function(r){ r.checked = false; }); impRenderPreview();
+    });
+    document.getElementById('impRegister').addEventListener('click', impRegister);
+
     /* ---------- Relatórios ---------- */
     var REP_TYPES = [
       {id:'resumo', label:'Resumo por funcionário'},
@@ -2971,6 +3618,7 @@
       show('gridTools', can('editar_escala'));
       show('btnFuncionarios', can('gerenciar_funcionarios'));
       show('btnNewEmp2', can('gerenciar_funcionarios'));
+      show('btnImportEmp', can('gerenciar_funcionarios'));
       show('btnCargos', can('gerenciar_funcionarios'));
       show('btnCategorias', can('gerenciar_funcionarios'));
       show('btnEscalas', can('gerenciar_funcionarios'));
